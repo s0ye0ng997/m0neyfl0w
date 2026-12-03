@@ -201,7 +201,9 @@
           const refresh = async () => { try { const { data, error } = await read(); if (!error) next(snap(data)); } catch {} };
           const channel = sb.channel('vault-' + nameKey).on('postgres_changes', { event: '*', schema: 'public', table: 'vaults', filter: `name_id=eq.${nameKey}` }, refresh).subscribe();
           const timer = setInterval(refresh, 30000);
-          return () => { clearInterval(timer); sb.removeChannel(channel); };
+          const onShow = () => { if (!document.hidden) refresh(); };
+          document.addEventListener('visibilitychange', onShow); window.addEventListener('focus', onShow);
+          return () => { clearInterval(timer); sb.removeChannel(channel); document.removeEventListener('visibilitychange', onShow); window.removeEventListener('focus', onShow); };
         }
       };
     }
@@ -556,7 +558,7 @@
           unseal(k, vault).then(text => {
             if (key !== k || pending) return;
             lastRemoteCt = vault.ct; data = normalize(JSON.parse(text)); categories = data.categories;
-            store.set(vaultKey, JSON.stringify({ ...vault, synced: true }));
+            if (localKey) store.set(localKey, JSON.stringify({ ...vault, synced: true }));
             renderCategoryOptions(); render(); setSync('ok');
           }).catch(() => lock('changed'));
         }, () => {});
