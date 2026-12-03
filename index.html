@@ -72,6 +72,16 @@
       .metric-value{font-size:clamp(17px,5.4vw,25px);white-space:nowrap;letter-spacing:-.02em}
     }
     @media(max-width:520px){.day-sum{grid-template-columns:1fr;gap:6px}.day-sum div{display:flex;justify-content:space-between;align-items:center;padding:9px 13px}.day-sum b{font-size:15px}}
+    .donut-card{margin-bottom:24px}.dn-body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;align-items:center;padding:24px 30px 26px}
+    .dn-wrap{position:relative;width:220px;height:220px}.dn-wrap svg{width:100%;height:100%;display:block;overflow:visible;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.dn-wrap svg [data-i]{outline:none}
+    .dn-wrap svg [data-i]{cursor:pointer;transition:opacity .15s}.dn-wrap svg .dim{opacity:.35}
+    .dn-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}.dn-center span{font-size:12px;color:#647c9d}.dn-center b{font-size:22px;letter-spacing:-.03em;margin-top:3px;pointer-events:auto;white-space:nowrap}
+    .dn-tip{position:absolute;z-index:5;pointer-events:none;background:#142c52;color:#fff;font-size:13px;border-radius:10px;padding:8px 11px;white-space:nowrap;box-shadow:0 8px 20px #103d9133}.dn-tip[hidden]{display:none}
+    .dn-list{display:grid;gap:2px;min-width:0}.dn-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto 46px;gap:10px;align-items:center;min-height:38px;border-bottom:1px solid #edf3fc;font-size:14px;border-radius:6px;transition:background .15s}.dn-row:last-child{border-bottom:0}.dn-row.on{background:#f4f8ff}
+    .dn-sw{width:12px;height:12px;border-radius:3px}.dn-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dn-name small{color:#8399b8;font-size:12px}.dn-amt{text-align:right;font-weight:700;white-space:nowrap}.dn-pct{text-align:right;color:#647c9d}
+    .dn-empty{margin:0;color:#8399b8;font-size:14px;line-height:1.7}
+    @media(prefers-reduced-motion:reduce){.dn-wrap svg [data-i],.dn-row{transition:none}}
+    @media(max-width:700px){.donut-card{margin-bottom:16px}.donut-card .card-heading small{display:none}.dn-body{grid-template-columns:1fr;justify-items:center;gap:20px;padding:20px 18px}.dn-list{width:100%}}
   </style>
 </head>
 <body>
@@ -94,6 +104,7 @@
       <div class="tabs" role="tablist" aria-label="M0NEY FL0W 보기"><button class="tab" id="tab-calendar" role="tab" aria-selected="true" aria-controls="view-calendar" type="button">월간 일정표</button><button class="tab" id="tab-annual" role="tab" aria-selected="false" aria-controls="view-annual" type="button">월별 카드 사용금액</button></div>
       <section id="view-calendar" class="panel" role="tabpanel" aria-labelledby="tab-calendar">
         <div class="metrics"><div class="metric"><div class="metric-label">월 누적 사용액</div><div class="metric-value amt" tabindex="0" role="button" id="totalExpense">—</div><div class="metric-note">이달의 전체 지출</div></div><div class="metric"><div class="metric-label">18일 ~ 말일 사용액</div><div class="metric-value amt" tabindex="0" role="button" id="lateExpense">—</div><div class="metric-note">기간별 지출</div></div><div class="metric"><div class="metric-label">월 누적 수익금</div><div class="metric-value amt" tabindex="0" role="button" id="totalIncome">—</div><div class="metric-note">이달의 수익</div></div><div class="metric"><div class="metric-label">월 차액</div><div class="metric-value amt" tabindex="0" role="button" id="monthNet">—</div><div class="metric-note">수익 − 지출 (자동 계산)</div></div></div>
+        <section class="card donut-card" aria-labelledby="donutHeading"><div class="card-heading"><h2 id="donutHeading">소비분류별 지출</h2><small>큰 순서 · 상위 5개 + 그 외</small></div><div class="dn-body"><div class="dn-wrap" id="donutWrap"><svg id="donutSvg" viewBox="0 0 220 220" aria-hidden="true"></svg><div class="dn-center"><span id="donutCenterLabel">총지출</span><b class="amt" tabindex="0" role="button" id="donutTotal">—</b></div><div class="dn-tip" id="donutTip" role="status" hidden></div></div><div class="dn-list" id="donutLegend"></div></div></section>
         <div class="workspace"><section class="card calendar-card"><div class="card-heading"><h2 id="calendarHeading">월간 지출 일정</h2><small class="legend"><i class="lg spend" aria-hidden="true"></i>지출 많은 날<i class="lg earn" aria-hidden="true"></i>수익 많은 날</small></div><div class="calendar-scroll"><div class="calendar-inner"><div class="weekdays"><div class="weekday"><span class="wd-long">일요일</span><span class="wd-short">일</span></div><div class="weekday"><span class="wd-long">월요일</span><span class="wd-short">월</span></div><div class="weekday"><span class="wd-long">화요일</span><span class="wd-short">화</span></div><div class="weekday"><span class="wd-long">수요일</span><span class="wd-short">수</span></div><div class="weekday"><span class="wd-long">목요일</span><span class="wd-short">목</span></div><div class="weekday"><span class="wd-long">금요일</span><span class="wd-short">금</span></div><div class="weekday"><span class="wd-long">토요일</span><span class="wd-short">토</span></div></div><div id="weeks"></div></div></div></section><aside class="side"><section class="card"><div class="card-heading"><h2>소비분류</h2><small>누적 지출</small></div><div class="category-head"><span>분류</span><span>지출액</span><span>비율</span></div><div class="category-list" id="categories"></div><form id="categoryForm" class="category-form"><label for="newCategory">새 지출 항목</label><div><input id="newCategory" type="text" maxlength="20" required placeholder="예: 병원비" autocomplete="off"><button type="submit">항목 추가</button></div><p id="categoryError" role="alert" hidden></p></form></section><div class="note-card"><b>월간 관리 메모</b><p>날짜를 눌러 지출·수익 내역을 입력하세요. 입력값은 현재 브라우저에 자동 저장됩니다.</p></div></aside></div>
       </section>
       <section id="view-annual" class="panel" role="tabpanel" aria-labelledby="tab-annual" hidden><div class="annual"><section class="card"><div class="card-heading"><h2 id="annualHeading">월별 카드 사용금액</h2><small>단위 원</small></div><div id="annualList" class="annual-list"></div></section><div class="card annual-note"><h2>한 해의 카드 사용 현황</h2><p>원본 시트의 ‘월별 카드 사용금액’ 표를 별도 화면으로 정리했습니다. 월별 금액을 직접 입력할 수 있습니다. 입력값은 현재 브라우저에 자동 저장됩니다.</p><div class="year-total"><span>연간 합계</span><b class="amt" tabindex="0" role="button" id="yearTotal">—</b></div></div></div></section>
@@ -268,6 +279,7 @@
         const value = sum(expenses.filter(item => item.category === name)), total = sum(expenses);
         return `<div class="category"><span class="name"><i class="swatch" aria-hidden="true"></i>${escapeHtml(name)}</span><span class="amt" tabindex="0" role="button">${value ? escapeHtml(money(value)) : '—'}</span><span>${total ? Math.round(value / total * 100) + '%' : '—'}</span></div>`;
       }).join('');
+      renderDonut(expenses);
       document.getElementById('annualList').innerHTML = Array.from({length: 12}, (_, i) => {
         const monthId = `${year}-${pad(i + 1)}`, amount = data.cardAmounts[monthId];
         return `<label class="annual-row"><b>${pad(i + 1)}월</b><div class="bar" aria-hidden="true"></div><input type="number" min="0" step="1" inputmode="numeric" data-card-month="${monthId}" aria-label="${year}년 ${i + 1}월 카드 사용금액" placeholder="금액 입력" value="${amount ?? ''}"></label>`;
@@ -275,6 +287,61 @@
       document.getElementById('yearTotal').textContent = money(Array.from({length: 12}, (_, i) => Number(data.cardAmounts[`${year}-${pad(i + 1)}`] || 0)).reduce((a,b) => a + b, 0));
       if (dayDialog.open) renderDay();
     }
+    // 소비분류 도넛: 이번 달 지출을 큰 순서로 5개 + 그 외로 묶어 보여 줍니다.
+    const DONUT_COLORS = ['#7fa9ee', '#f5a98a', '#c9a8ef', '#7fcfb6', '#f1c86e'], DONUT_OTHER = '#a3adbd';
+    const donutSvg = document.getElementById('donutSvg'), donutLegend = document.getElementById('donutLegend'), donutTip = document.getElementById('donutTip'), donutWrap = document.getElementById('donutWrap');
+    let donutParts = [], donutSum = 0;
+    function renderDonut(expenses) {
+      document.getElementById('donutHeading').textContent = `${month + 1}월 소비분류별 지출`;
+      document.getElementById('donutCenterLabel').textContent = `${month + 1}월 총지출`;
+      const byCat = new Map();
+      expenses.forEach(item => { const name = item.category || '기타'; byCat.set(name, (byCat.get(name) || 0) + Number(item.amount)); });
+      const sorted = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
+      donutSum = sorted.reduce((t, [, v]) => t + v, 0);
+      document.getElementById('donutTotal').textContent = money(donutSum);
+      donutParts = sorted.slice(0, 5).map(([name, value], i) => ({ name, value, color: DONUT_COLORS[i] }));
+      if (sorted.length > 5) donutParts.push({ name: '그 외', value: sorted.slice(5).reduce((t, [, v]) => t + v, 0), color: DONUT_OTHER, note: sorted.slice(5).map(([n]) => n).join('·') });
+      hideDonutTip();
+      if (!donutSum) {
+        donutSvg.innerHTML = '<circle cx="110" cy="110" r="72" fill="none" stroke="#e8eef7" stroke-width="28"/>';
+        donutLegend.innerHTML = '<p class="dn-empty">이번 달 지출이 아직 없어요.<br>날짜를 눌러 지출을 입력하면 분류별로 나타나요.</p>';
+        return;
+      }
+      const R = 86, r = 58, cx = 110, cy = 110, pt = (rad, ang) => `${(cx + rad * Math.cos(ang)).toFixed(2)} ${(cy + rad * Math.sin(ang)).toFixed(2)}`;
+      let angle = -Math.PI / 2;
+      donutSvg.innerHTML = donutParts.map((part, i) => {
+        if (donutParts.length === 1) return `<circle data-i="0" cx="110" cy="110" r="72" fill="none" stroke="${part.color}" stroke-width="28"/>`;
+        const sweep = part.value / donutSum * Math.PI * 2, gap = Math.min(0.018, sweep * 0.3);
+        const a0 = angle + gap / 2, a1 = angle + sweep - gap / 2; angle += sweep;
+        const large = a1 - a0 > Math.PI ? 1 : 0;
+        return `<path data-i="${i}" fill="${part.color}" d="M${pt(R, a0)}A${R} ${R} 0 ${large} 1 ${pt(R, a1)}L${pt(r, a1)}A${r} ${r} 0 ${large} 0 ${pt(r, a0)}Z"/>`;
+      }).join('');
+      donutLegend.innerHTML = donutParts.map((part, i) => `<div class="dn-row" data-i="${i}"><i class="dn-sw" style="background:${part.color}" aria-hidden="true"></i><span class="dn-name" title="${escapeHtml(part.note || part.name)}">${escapeHtml(part.name)}${part.note ? ` <small>(${escapeHtml(part.note)})</small>` : ''}</span><span class="dn-amt amt-in">${escapeHtml(money(part.value))}</span><span class="dn-pct">${Math.round(part.value / donutSum * 100)}%</span></div>`).join('');
+    }
+    function setDonutActive(i) {
+      donutSvg.querySelectorAll('[data-i]').forEach(el => el.classList.toggle('dim', i !== null && el.dataset.i !== String(i)));
+      donutLegend.querySelectorAll('.dn-row').forEach(el => el.classList.toggle('on', el.dataset.i === String(i)));
+    }
+    function showDonutTip(i, x, y) {
+      const part = donutParts[i]; if (!part) return;
+      donutTip.innerHTML = `${escapeHtml(part.name)} · <span class="amt-in">${escapeHtml(money(part.value))}</span> · ${Math.round(part.value / donutSum * 100)}%`;
+      donutTip.hidden = false;
+      const box = donutWrap.getBoundingClientRect(), w = donutTip.offsetWidth;
+      const left = Math.max(-box.left + 8, Math.min(x - box.left - w / 2, window.innerWidth - box.left - w - 8));
+      donutTip.style.left = `${left}px`; donutTip.style.top = `${Math.max(-6, y - box.top - 52)}px`;
+    }
+    function hideDonutTip() { donutTip.hidden = true; setDonutActive(null); }
+    const onDonutPointer = event => {
+      const el = event.target.closest && event.target.closest('[data-i]');
+      if (!el) { hideDonutTip(); return; }
+      const i = Number(el.dataset.i); setDonutActive(i); showDonutTip(i, event.clientX, event.clientY);
+    };
+    donutSvg.addEventListener('pointermove', onDonutPointer);
+    donutSvg.addEventListener('pointerdown', onDonutPointer);
+    donutSvg.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') hideDonutTip(); });
+    document.addEventListener('pointerdown', event => { if (!donutWrap.contains(event.target)) hideDonutTip(); });
+    donutLegend.addEventListener('pointerover', event => { const row = event.target.closest('.dn-row'); setDonutActive(row ? Number(row.dataset.i) : null); });
+    donutLegend.addEventListener('pointerleave', () => setDonutActive(null));
     // 날짜 상세: 날짜 칸을 누르면 그날의 내역과 합계를 보여 줍니다.
     const dayDialog = document.getElementById('dayDialog');
     let openDayKey = null;
@@ -423,12 +490,12 @@
     function lock(reason) {
       if (dialog.open) dialog.close();
       if (dayDialog.open) dayDialog.close();
-      openDayKey = null;
+      openDayKey = null; donutTip.hidden = true;
       flush();
       if (unsubscribe) { unsubscribe(); unsubscribe = null; }
       key = null; data = null; categories = []; vaultSalt = null; remoteRef = null; remoteOk = false; localKey = null; setupName = null;
-      ['weeks', 'categories', 'annualList', 'entryCategory', 'userName'].forEach(id => { $(id).innerHTML = ''; });
-      ['totalExpense', 'lateExpense', 'totalIncome', 'monthNet', 'yearTotal'].forEach(id => { $(id).textContent = '—'; });
+      ['weeks', 'categories', 'annualList', 'entryCategory', 'userName', 'donutSvg', 'donutLegend'].forEach(id => { $(id).innerHTML = ''; });
+      ['totalExpense', 'lateExpense', 'totalIncome', 'monthNet', 'yearTotal', 'donutTotal'].forEach(id => { $(id).textContent = '—'; });
       shell.hidden = true; gate.hidden = false;
       gateForm.reset();
       refreshMode(reason);
