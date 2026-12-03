@@ -82,12 +82,13 @@
     .dn-empty{margin:0;color:#8399b8;font-size:14px;line-height:1.7}
     @media(prefers-reduced-motion:reduce){.dn-wrap svg [data-i],.dn-row{transition:none}}
     @media(max-width:700px){.donut-card{margin-bottom:16px}.donut-card .card-heading small{display:none}.dn-body{grid-template-columns:1fr;justify-items:center;gap:20px;padding:20px 18px}.dn-list{width:100%}}
+    .brand-icon.brand-plain{background:none;font-size:30px}@media(max-width:700px){.brand-icon.brand-plain{font-size:25px}}
   </style>
 </head>
 <body>
   <div id="gate" class="gate">
     <form id="gateForm" class="gate-card" novalidate>
-      <div class="brand"><span class="brand-icon" aria-hidden="true">▦</span><span>M0NEY FL0W</span></div>
+      <div class="brand"><span class="brand-icon brand-plain" aria-hidden="true">💸</span><span>M0NEY FL0W</span></div>
       <div><h1 id="gateTitle">로그인</h1><p id="gateHint">이름과 숫자 6자리 비밀번호를 입력하세요.</p></div>
       <label>이름<input id="gateName" type="text" maxlength="20" autocomplete="username" required></label>
       <label>비밀번호 (숫자 6자리)<input id="gatePin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label>
@@ -98,7 +99,7 @@
     </form>
   </div>
   <div class="shell" hidden>
-    <header class="topbar"><div class="brand"><span class="brand-icon" aria-hidden="true">▦</span><span>M0NEY FL0W</span></div><div class="top-right"><span class="top-hint">MONTHLY MONEY PLANNER</span><span class="status" id="userName"></span><label class="auto-lock"><span>자동 잠금</span><select id="autoLock" aria-label="자동 잠금 시간"><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option><option value="30">30분</option><option value="0">끄기</option></select></label><button type="button" id="lockBtn" class="lock-btn">잠금</button></div></header>
+    <header class="topbar"><div class="brand"><span class="brand-icon brand-plain" aria-hidden="true">💸</span><span>M0NEY FL0W</span></div><div class="top-right"><span class="top-hint">MONTHLY MONEY PLANNER</span><span class="status" id="userName"></span><label class="auto-lock"><span>자동 잠금</span><select id="autoLock" aria-label="자동 잠금 시간"><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option><option value="30">30분</option><option value="0">끄기</option></select></label><button type="button" id="lockBtn" class="lock-btn">잠금</button></div></header>
     <main>
       <section class="intro"><div><div class="eyebrow">MONTHLY OVERVIEW</div><h1>내 자금의 행방👁️</h1><p>일자별 내역과 주간 합계, 소비 분류를 살펴보는 월간 일정표입니다.</p><p class="sync" id="syncStatus" role="status"></p></div><div class="month-control" aria-label="표시 월 선택"><button id="previous" type="button" aria-label="이전 달">‹</button><strong id="monthTitle" aria-live="polite"></strong><button id="next" type="button" aria-label="다음 달">›</button></div></section>
       <div class="tabs" role="tablist" aria-label="M0NEY FL0W 보기"><button class="tab" id="tab-calendar" role="tab" aria-selected="true" aria-controls="view-calendar" type="button">월간 일정표</button><button class="tab" id="tab-annual" role="tab" aria-selected="false" aria-controls="view-annual" type="button">월별 카드 사용금액</button></div>
