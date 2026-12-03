@@ -336,12 +336,12 @@
       const sum = items => items.reduce((total, item) => total + Number(item.amount), 0);
       const interestThisMonth = sum(expenses.filter(item => item.category === '대출이자')), counted = data.loan.exclude ? expenses.filter(item => item.category !== '대출이자') : expenses;
       document.getElementById('totalExpense').textContent = money(sum(counted));
-      document.getElementById('expenseNote').textContent = data.loan.exclude && interestThisMonth ? `이달의 전체 지출 · 대출이자 ${money(interestThisMonth)} 제외` : '이달의 전체 지출';
+      document.getElementById('expenseNote').textContent = data.loan.exclude && interestThisMonth ? '이달의 전체 지출 · 대출이자 제외' : '이달의 전체 지출';
       document.getElementById('savingSum').textContent = money(savedSoFar());
       const savingThisMonth = sum(current.filter(item => item.kind === 'saving')), incomeTotal = sum(current.filter(item => item.kind === 'income')), savingOut = data.savings.exclude ? savingThisMonth : 0;
       document.getElementById('totalIncome').textContent = money(incomeTotal);
       document.getElementById('incomeNote').textContent = '이달의 수입';
-      document.getElementById('netNote').textContent = savingOut ? `수입 − 지출 − 적금 ${money(savingOut)}` : '수입 − 지출 (자동 계산)';
+      document.getElementById('netNote').textContent = savingOut ? '수입 − 지출 − 적금' : '수입 − 지출 (자동 계산)';
       const net = incomeTotal - savingOut - sum(counted);
       document.getElementById('monthNet').textContent = (net > 0 ? '+' : net < 0 ? '−' : '') + money(Math.abs(net));
       const start = new Date(year, month, 1).getDay(), days = new Date(year, month + 1, 0).getDate(), count = Math.ceil((start + days) / 7);
