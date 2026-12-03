@@ -49,7 +49,7 @@
     .category-head,.category{grid-template-columns:1fr 82px 46px 24px!important}.cat-del{border:0;background:transparent;color:#a3b4cc;font-size:17px;line-height:1;width:24px;height:24px;border-radius:7px;padding:0;cursor:pointer;justify-self:end}.cat-del:hover,.cat-del:focus-visible{background:#ffdde8;color:#d0587e;outline:none}#catDelDialog{width:min(400px,calc(100vw - 24px));border:1px solid #dce6f5;border-radius:20px;padding:0;color:#142c52;box-shadow:0 24px 70px #103d9133}#catDelDialog::backdrop{background:#09255288}.cat-del-msg{margin:0;font-size:14px;line-height:1.6;color:#4b6688;word-break:keep-all}.cat-del-msg b{color:#142c52}.cat-del-move{display:grid;gap:7px;font-size:13px;font-weight:700;color:#46648c}.cat-del-move[hidden]{display:none}#catDelTarget{font:inherit;font-size:15px;font-weight:600;width:100%;min-height:44px;border:1px solid #cbdcf2;border-radius:10px;padding:9px 11px;color:#142c52;background:#fff}#catDelOk{background:#ffdde8;color:#a3355a}#catDelOk:hover{background:#ffd0de}
     .cat-handle{flex:none;display:grid;gap:3px;align-content:center;width:24px;height:30px;margin:0 -3px 0 -7px;padding:0 6px;border:0;border-radius:7px;background:transparent;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.cat-handle i{display:block;height:2px;border-radius:2px;background:#b5c4d8}.cat-handle:hover i,.cat-handle:focus-visible i,.category.dragging .cat-handle i{background:#1975ff}.cat-handle:focus-visible{outline:2px solid #1975ff}.category.dragging{position:relative;z-index:2;background:#f1f6ff;border-radius:10px;box-shadow:0 6px 18px rgba(28,66,130,.14);border-bottom-color:transparent}.category.dragging .cat-handle{cursor:grabbing}body.cat-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
     .receipt-row{display:flex}.receipt-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1.5px dashed #9cc2ff;border-radius:10px;background:#f3f8ff;color:#1975ff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.receipt-btn:hover{background:#e8f1ff}.receipt-btn[disabled]{opacity:.6;cursor:progress}.receipt-btn[hidden]{display:none}.receipt-status{margin:-6px 0 0;font-size:13px;font-weight:600;line-height:1.5;color:#1d5fc4;background:#eef5ff;border-radius:9px;padding:9px 11px;word-break:keep-all}.receipt-status[data-tone=warn]{color:#a3355a;background:#ffeef3}.receipt-status[hidden]{display:none}.entry-form label.filled input,.entry-form label.filled select{background:#eef5ff;border-color:#8fb8ff}
-    #entryDate{-webkit-appearance:none;appearance:none;text-align:left;display:block}#entryDate::-webkit-date-and-time-value{text-align:left}
+    #entryDate{text-align:left;min-height:43px}#entryDate::-webkit-date-and-time-value{text-align:left}
     footer{margin-top:26px;color:#879dba;font-size:12px;text-align:right}
     @media(max-width:1100px){.shell{padding:0 25px 50px}.workspace{grid-template-columns:1fr}.side{grid-template-columns:minmax(0,1fr) 280px}.annual{grid-template-columns:1fr}.annual-note{display:none}}
     @media(max-width:700px){.shell{padding:0 16px 44px}.topbar{height:70px}.brand{font-size:17px}.brand-icon{width:32px;height:32px;font-size:19px}.top-right .top-hint{display:none}.status{font-size:11px;padding:7px 9px}.intro{padding:33px 0 20px;display:block}.intro p{font-size:13px}.month-control{width:max-content;margin-top:22px}.tabs{margin-bottom:19px}.tab{font-size:13px;padding:13px 11px}.metrics{grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:16px}.metric{min-height:134px;padding:17px}.metric-label{font-size:12px}.metric-value{font-size:25px;margin:19px 0 7px}.metric-note{font-size:11px}.workspace,.side,.annual{gap:16px}.side{grid-template-columns:1fr}.card-heading{padding:18px}.card-heading h2{font-size:17px}.card-heading small{font-size:11px}.day{min-height:145px}.note-card{display:none}footer{text-align:center}.annual-list{padding:8px 18px 18px}.annual-row{grid-template-columns:44px 1fr 40px;gap:12px}}
@@ -724,46 +724,66 @@
     document.getElementById('entryKind').addEventListener('change', event => { document.getElementById('categoryField').hidden = event.target.value !== 'expense'; });
     document.getElementById('closeDialog').addEventListener('click', () => dialog.close());
     // 영수증으로 자동 입력: 사진에서 금액·날짜·상호를 읽고 분류를 추천해요. 저장 전에 직접 확인해요.
-    function parseReceipt(text, today) {
-      const lines = text.split(/\n+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      const STRONG = /(합\s*계|총\s*액|총\s*금\s*액|결\s*제\s*금\s*액|받\s*을\s*금\s*액|청\s*구|총\s*구\s*매|총\s*결\s*제|판\s*매\s*금\s*액|승\s*인\s*금\s*액|결제\s*요청|TOTAL)/i;
+    // 영수증 인식 결과(한국어 줄 + 숫자만 따로 읽은 결과)에서 금액·날짜·상호를 고르는 규칙이에요.
+    function receiptLines(data) {
+      const out = [];
+      const joinWords = ws => ws.reduce((acc, w, i) => { if (!i) return w.text; const prev = ws[i - 1], h = Math.max(8, w.bbox.y1 - w.bbox.y0); return acc + (w.bbox.x0 - prev.bbox.x1 > h * 0.45 ? ' ' : '') + w.text; }, '');
+      for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) {
+        const words = (l.words || []).filter(w => w.text && w.text.trim());
+        if (!words.length) continue;
+        const segs = []; let cur = [words[0]];
+        for (let i = 1; i < words.length; i++) { const h = Math.max(8, words[i].bbox.y1 - words[i].bbox.y0); if (words[i].bbox.x0 - words[i - 1].bbox.x1 > h * 1.6) { segs.push(cur); cur = []; } cur.push(words[i]); }
+        segs.push(cur);
+        out.push({ text: joinWords(words), segs: segs.map(s => ({ text: joinWords(s), conf: s.reduce((t, w) => t + (w.confidence || 0), 0) / s.length })), y0: l.bbox.y0, y1: l.bbox.y1 });
+      }
+      return out;
+    }
+    function receiptNumbers(data) {
+      const out = [];
+      for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) for (const w of l.words || []) if (/\d/.test(w.text)) out.push({ text: w.text, y0: w.bbox.y0, y1: w.bbox.y1, h: w.bbox.y1 - w.bbox.y0 });
+      return out;
+    }
+    function parseReceipt(lines, nums, today) {
+      const STRONG = /(합\s*계|총\s*액|총\s*금\s*액|결\s*제\s*금\s*액|받\s*을\s*금\s*액|청\s*구|총\s*구\s*매|총\s*결\s*제|판\s*매\s*금\s*액|승\s*인\s*금\s*액|매\s*출|결제\s*요청|TOTAL)/i;
       const PAY = /(카\s*드|신\s*용|현\s*금|결\s*제|체\s*크|간편|페이)/;
-      const SKIP = /(부\s*가|과\s*세|면\s*세|공\s*급|세\s*액|승\s*인\s*번|사\s*업\s*자|전\s*화|TEL|카\s*드\s*번|할\s*부|거\s*스\s*름|잔\s*액|포\s*인\s*트|적\s*립|주\s*소|번\s*호|No\.)/i;
+      const SKIP = /(부\s*가|과\s*세|면\s*세|공\s*급|세\s*액|승\s*인\s*번|사\s*업\s*자|전\s*화|TEL|카\s*드\s*번|할\s*부|거\s*스\s*름|잔\s*액|포\s*인\s*트|적\s*립|주\s*소|번\s*호|No\.|영\s*수\s*번|테\s*이\s*블|POS)/i;
+      const lineAt = (y0, y1) => { const c = (y0 + y1) / 2; let best = null, bd = Infinity; for (const l of lines) { const lc = (l.y0 + l.y1) / 2, tol = Math.max(10, (l.y1 - l.y0) * 0.6); if (Math.abs(lc - c) <= tol && Math.abs(lc - c) < bd) { best = l; bd = Math.abs(lc - c); } } return best; };
       const cands = new Map();
-      lines.forEach(line => {
-        if (SKIP.test(line)) return;
-        const clean = line.replace(/\d{2,4}[-.\/]\d{1,2}[-.\/]\d{1,2}/g, ' ').replace(/\d{1,2}:\d{2}(:\d{2})?/g, ' ').replace(/\d{2,4}-\d{3,4}-\d{4}/g, ' ');
-        const nums = clean.match(/\d{1,3}(?:[,.]\d{3})+|\d+/g) || [];
-        nums.forEach((raw, idx) => {
-          const formed = /^\d{1,3}(?:,\d{3})+$/.test(raw), v = Number(raw.replace(/[,.]/g, ''));
-          if (!(v >= 100 && v <= 10000000)) return;
-          if (!formed && raw.length > 7) return;
-          let score = 0;
-          if (STRONG.test(line)) score += 4; else if (PAY.test(line)) score += 2;
-          if (formed) score += 2;
-          if (idx === nums.length - 1) score += 1;
-          const c = cands.get(v) || { v, score: 0, n: 0 };
-          c.score = Math.max(c.score, score); c.n++; cands.set(v, c);
-        });
-      });
+      const add = (raw, label, h, last) => {
+        const formed = /^\d{1,3}(?:,\d{3})+$/.test(raw), v = Number(raw.replace(/[,.]/g, ''));
+        if (!(v >= 100 && v <= 10000000) || (!formed && raw.length > 7)) return;
+        if (label && SKIP.test(label)) return;
+        let score = 0;
+        if (label && STRONG.test(label)) score += 4; else if (label && PAY.test(label)) score += 2;
+        if (formed) score += 2;
+        if (last) score += 1;
+        const c = cands.get(v) || { v, score: 0, n: 0, h: 0 };
+        c.score = Math.max(c.score, score); c.n++; c.h = Math.max(c.h, h || 0); cands.set(v, c);
+      };
+      const strip = s => s.replace(/\d{2,4}[-.\/]\d{1,2}[-.\/]\d{1,2}/g, ' ').replace(/\d{1,2}:\d{2}(:\d{2})?/g, ' ').replace(/\d{2,4}-\d{3,4}-\d{4}/g, ' ');
+      lines.forEach(l => { const ns = strip(l.text).match(/\d{1,3}(?:[,.]\d{3})+|\d+/g) || []; ns.forEach((raw, i) => add(raw, l.text, 0, i === ns.length - 1)); });
+      nums.forEach(w => { const raw = w.text.replace(/^[^\d]+|[^\d]+$/g, ''); if (!/^\d{1,3}(?:,\d{3})+$|^\d{3,7}$/.test(raw)) return; const l = lineAt(w.y0, w.y1); add(raw, l ? l.text : '', w.h, true); });
+      const formedH = [...cands.values()].filter(c => c.h).map(c => c.h).sort((a, b) => a - b), medH = formedH.length ? formedH[formedH.length >> 1] : 0;
       let amount = null;
-      [...cands.values()].map(c => ({ ...c, total: c.score + (c.n - 1) * 1.5 })).sort((a, b) => b.total - a.total || b.v - a.v).slice(0, 1).forEach(c => { amount = c.v; });
-      // 날짜
+      [...cands.values()].map(c => ({ ...c, total: c.score + (c.n - 1) * 1.5 + (medH && c.h >= medH * 1.4 ? 3 : 0) })).sort((a, b) => b.total - a.total || b.v - a.v).slice(0, 1).forEach(c => { amount = c.v; });
+      // 날짜: 2026-12-03, 2026.12.3, 26/12/03, 20261203 같은 모양을 찾아요.
       let date = null;
       const t = today || new Date(), max = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1), min = new Date(t.getFullYear() - 2, t.getMonth(), t.getDate());
       const tryDate = (y, m, d) => { y = Number(y); m = Number(m); d = Number(d); if (y < 100) y += 2000; const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1 || dt < min || dt > max) return null; return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
-      for (const line of lines) {
-        let m = line.match(/(20\d{2})\s*[.\-\/년]?\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/) || line.match(/(?:^|\D)(\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})(?!\d)/) || line.match(/(?:^|\D)(2\d)(\d{2})\s*[.\-\/]\s*(\d{2})(?!\d)/);
-        if (m) { date = tryDate(m[1], m[2], m[3]); if (date) break; }
-      }
-      // 상호: 위쪽 줄 중 글자가 충분한 첫 줄
+      const texts = [...lines.map(l => l.text), ...nums.map(w => w.text)];
+      const pats = [/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/, /(?:^|\D)(\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})(?!\d)/, /(20\d{2})\s*(\d{2})\s*[.\-\/]\s*(\d{2})(?!\d)/, /(?:^|\D)(2\d)(\d{2})\s*[.\-\/]\s*(\d{2})(?!\d)/, /(?:^|\D)(20\d{2})(\d{2})(\d{2})(?!\d)/];
+      outer: for (const re of pats) for (const s of texts) { const m = s.match(re); if (m && (date = tryDate(m[1], m[2], m[3]))) break outer; }
+      // 상호: 위쪽 줄에서 글자가 또렷한 첫 조각
       let store = '';
-      for (const line of lines.slice(0, 6)) {
-        if (/(영\s*수\s*증|사\s*업\s*자|대\s*표|TEL|전\s*화|주\s*소|일\s*시|\d{2,4}-\d{3,4}|\d{4}[.\-\/]\d)/i.test(line)) continue;
-        const letters = (line.match(/[가-힣A-Za-z]/g) || []).length;
-        if (letters >= 2) { store = line.replace(/^[^가-힣A-Za-z0-9(]+|[^가-힣A-Za-z0-9)]+$/g, '').slice(0, 40); break; }
+      const BAD = /(영\s*수\s*증|열\s*수|고\s*객|카\s*드|판\s*매|매\s*출|전\s*표|사\s*업\s*자|대\s*표|TEL|전\s*화|주\s*소|일\s*시|번\s*호|특별시|광역시|[시군구]\s|[로길]\s*\d|\d{2,4}-\d{2,4}|\d{4}[.\-\/]\d)/i;
+      outer2: for (const l of lines.slice(0, 8)) for (const seg of l.segs || [{ text: l.text, conf: 100 }]) {
+        if (seg.conf < 65) continue;
+        const s = seg.text.replace(/^[^가-힣A-Za-z0-9(]+|[^가-힣A-Za-z0-9)]+$/g, '').trim();
+        const han = (s.match(/[가-힣]/g) || []).length, lat = (s.match(/[A-Za-z]/g) || []).length, good = (s.match(/[가-힣A-Za-z0-9 ]/g) || []).length;
+        if (BAD.test(s) || (han < 2 && lat < 3) || good / Math.max(1, s.length) < 0.85) continue;
+        store = s.slice(0, 40); break outer2;
       }
-      return { amount, date, store, text };
+      return { amount, date, store, text: lines.map(l => l.text).join('\n') };
     }
     const CAT_RULES = [
       ['카페', /(스타벅스|STARBUCKS|커피|COFFEE|카페|CAFE|이디야|투썸|메가\s*MGC|메가커피|컴포즈|빽다방|폴바셋|블루보틀|할리스|파스쿠찌|공차|베이커리|파리바게뜨|뚜레쥬르|던킨|배스킨)/i],
@@ -775,12 +795,12 @@
       ['통신', /(SKT|SK텔레콤|KT\b|LG\s*U|유플러스|통신|알뜰폰)/i],
       ['생활용품', /(다이소|이마트|홈플러스|롯데마트|마트|생활|약국|올리브영|리브영|드럭|철물)/i],
       ['쇼핑', /(백화점|아울렛|무신사|유니클로|UNIQLO|ZARA|자라|H&M|탑텐|스파오|에이블리|지그재그|29CM|쇼핑)/i],
-      ['식사', /(식당|김밥|국밥|국수|칼국수|냉면|치킨|피자|버거|맥도날드|롯데리아|버거킹|맘스터치|분식|한식|중식|일식|양식|고기|갈비|삼겹|족발|보쌈|떡볶이|샐러드|서브웨이|도시락|반점|횟집|돈까스|돈가스|라멘|우동|쌀국수|교자|만두|BBQ|bhc|교촌|본죽|식사|짜장|짬뽕|감자탕|순대|곱창|찌개|정식|뷔페)/i],
+      ['식사', /(식당|김밥|국밥|국수|칼국수|냉면|치킨|피자|버거|맥도날드|롯데리아|버거킹|맘스터치|분식|한식|중식|일식|양식|고기|갈비|삼겹|족발|보쌈|떡볶이|샐러드|서브웨이|도시락|반점|횟집|돈까스|돈가스|스시|초밥|오마카세|사시미|이자카야|라멘|우동|쌀국수|교자|만두|BBQ|bhc|교촌|본죽|식사|짜장|짬뽕|감자탕|순대|곱창|찌개|정식|뷔페)/i],
     ];
     function suggestCategory(store, text, categories, entries) {
       const s = (store || '').replace(/\s+/g, '');
       if (s) { const prev = [...entries].reverse().find(e => e.kind === 'expense' && e.category && categories.includes(e.category) && e.memo && e.memo.replace(/\s+/g, '') === s); if (prev) return { name: prev.category, why: 'past' }; }
-      for (const src of [store, text]) for (const [name, re] of CAT_RULES) if (categories.includes(name) && src && re.test(src)) return { name, why: 'rule' };
+      for (const src of [store, text]) for (const [name, re] of CAT_RULES) if (categories.includes(name) && src && (re.test(src) || re.test(src.replace(/\s+/g, '')))) return { name, why: 'rule' };
       return null;
     }
     const receiptDateOk = ymd => { const t = new Date(), d = new Date(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))); return d.getMonth() === Number(ymd.slice(5, 7)) - 1 && d <= new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1) && d >= new Date(t.getFullYear() - 2, t.getMonth(), t.getDate()); };
@@ -795,34 +815,46 @@
       const canvas = document.createElement('canvas'); canvas.width = Math.round(src.width * scale); canvas.height = Math.round(src.height * scale);
       canvas.getContext('2d').drawImage(src, 0, 0, canvas.width, canvas.height); return canvas;
     }
-    // 도메인 사이트: 휴대폰 안에서 글자를 읽어요(Tesseract, 한국어). 인식 파일은 처음 한 번만 받아요.
+    // 도메인 사이트: 휴대폰 안에서 글자를 읽어요(Tesseract). 한국어로 한 번, 숫자만 따로 한 번 더 읽어서 큰 글씨 합계도 놓치지 않게 해요.
     const ocrBase = new URL('ocr/', location.href).href;
-    let ocrWorkerP = null, ocrProgress = null;
+    let ocrWorkersP = null, ocrProgress = null, ocrStage = 0;
     const loadScript = src => new Promise((resolve, reject) => { const s = document.createElement('script'); s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('script')); document.head.appendChild(s); });
-    function getOcrWorker() {
-      if (!ocrWorkerP) ocrWorkerP = (async () => {
+    function getOcrWorkers() {
+      if (!ocrWorkersP) ocrWorkersP = (async () => {
         if (!window.Tesseract) await loadScript(ocrBase + 'tesseract.min.js');
-        return window.Tesseract.createWorker('kor', 1, { workerPath: ocrBase + 'worker.min.js', corePath: ocrBase, langPath: ocrBase.replace(/\/$/, ''), gzip: true, workerBlobURL: false,
-          logger: m => { if (!ocrProgress) return; if (m.status === 'recognizing text') ocrProgress(Math.round(m.progress * 100)); else ocrProgress(null, '처음 한 번은 인식 파일을 받느라 조금 걸려요'); } });
-      })().catch(error => { ocrWorkerP = null; throw error; });
-      return ocrWorkerP;
+        const opts = { workerPath: ocrBase + 'worker.min.js', corePath: ocrBase, langPath: ocrBase.replace(/\/$/, ''), gzip: true, workerBlobURL: false,
+          logger: m => { if (!ocrProgress) return; if (m.status === 'recognizing text') ocrProgress(Math.round(ocrStage === 0 ? m.progress * 70 : 70 + m.progress * 30)); else ocrProgress(null, '처음 한 번은 인식 파일을 받느라 조금 걸려요'); } };
+        const [kor, eng] = await Promise.all([window.Tesseract.createWorker('kor', 1, opts), window.Tesseract.createWorker('eng', 1, opts)]);
+        await kor.setParameters({ tessedit_pageseg_mode: '4' });
+        await eng.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '0123456789,.-:/' });
+        return { kor, eng };
+      })().catch(error => { ocrWorkersP = null; throw error; });
+      return ocrWorkersP;
     }
-    function enhanceReceipt(canvas) {
-      const ctx = canvas.getContext('2d'), img = ctx.getImageData(0, 0, canvas.width, canvas.height), px = img.data, hist = new Uint32Array(256);
-      for (let i = 0; i < px.length; i += 4) { const g = (px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000 | 0; px[i] = g; hist[g]++; }
-      const cut = (px.length / 4) * 0.01; let lo = 0, hi = 255, acc = 0;
-      while (lo < 255 && (acc += hist[lo]) < cut) lo++;
-      acc = 0; while (hi > 0 && (acc += hist[hi]) < cut) hi--;
-      const span = Math.max(1, hi - lo);
-      for (let i = 0; i < px.length; i += 4) { const v = Math.max(0, Math.min(255, (px[i] - lo) * 255 / span)); px[i] = px[i + 1] = px[i + 2] = v; }
+    // 그림자·조명이 고르지 않은 사진도 읽히게, 주변 밝기와 비교해 글자만 검게 남겨요.
+    function binarizeReceipt(canvas) {
+      const w = canvas.width, h = canvas.height, ctx = canvas.getContext('2d'), img = ctx.getImageData(0, 0, w, h), px = img.data;
+      const gray = new Float32Array(w * h), sum = new Float64Array((w + 1) * (h + 1));
+      for (let i = 0, j = 0; i < px.length; i += 4, j++) gray[j] = px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114;
+      for (let y = 1; y <= h; y++) { let row = 0; for (let x = 1; x <= w; x++) { row += gray[(y - 1) * w + x - 1]; sum[y * (w + 1) + x] = sum[(y - 1) * (w + 1) + x] + row; } }
+      const r = Math.max(8, Math.round(w / 50));
+      for (let y = 0; y < h; y++) {
+        const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+        for (let x = 0; x < w; x++) {
+          const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1), n = (x1 - x0) * (y1 - y0);
+          const mean = (sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0]) / n;
+          const v = gray[y * w + x] < mean - 15 ? 0 : 255, k = (y * w + x) * 4; px[k] = px[k + 1] = px[k + 2] = v; px[k + 3] = 255;
+        }
+      }
       ctx.putImageData(img, 0, 0); return canvas;
     }
     async function readReceipt(file, onProgress) {
       ocrProgress = onProgress;
       try {
-        const canvas = enhanceReceipt(await receiptCanvas(file, 2000, 1600)), worker = await getOcrWorker();
-        const result = await worker.recognize(canvas);
-        return parseReceipt(result.data.text);
+        const canvas = binarizeReceipt(await receiptCanvas(file, 2400, 1600)), { kor, eng } = await getOcrWorkers();
+        ocrStage = 0; const a = await kor.recognize(canvas, {}, { text: true, blocks: true });
+        ocrStage = 1; const b = await eng.recognize(canvas, {}, { blocks: true });
+        return parseReceipt(receiptLines(a.data), receiptNumbers(b.data));
       } finally { ocrProgress = null; }
     }
     receiptBtn.hidden = false;
@@ -846,7 +878,7 @@
         if (sug) { catSelect.value = sug.name; filled.push(catSelect); }
         filled.forEach(el => { const label = el.closest('label'); label.classList.add('filled'); setTimeout(() => label.classList.remove('filled'), 2400); });
         if (!r.amount && !r.date) setReceiptStatus('영수증 글자를 잘 읽지 못했어요. 밝은 곳에서 영수증이 화면에 꽉 차게 다시 찍어 주세요.', 'warn');
-        else setReceiptStatus([r.amount ? `금액 ${money(r.amount)}` : '금액은 직접 입력해 주세요', moved ? `날짜를 ${moved}로 바꿨어요` : '', sug ? `분류는 ‘${sug.name}’ 추천${sug.why === 'past' ? '(예전 기록 기준)' : ''}` : '분류는 직접 골라 주세요'].filter(Boolean).join(' · ') + '. 틀린 곳은 아래 칸에서 바로 고친 뒤 저장해 주세요.');
+        else setReceiptStatus([r.amount ? `금액 ${money(r.amount)}` : '금액은 직접 입력해 주세요', moved ? `날짜를 ${moved}로 바꿨어요` : r.date ? '' : '날짜는 못 읽었어요', sug ? `분류는 ‘${sug.name}’ 추천${sug.why === 'past' ? '(예전 기록 기준)' : ''}` : '분류는 직접 골라 주세요'].filter(Boolean).join(' · ') + '. 틀린 곳은 아래 칸에서 바로 고친 뒤 저장해 주세요.');
       } catch (error) {
         setReceiptStatus(error && (error.code === 'not_granted') ? '지금은 영수증 읽기를 쓸 수 없어요.' : error && error.code === 'rate_limited' ? '잠시 후 다시 시도해 주세요.' : '영수증을 읽지 못했어요. 다시 시도해 주세요.', 'warn');
       } finally { receiptBusy = false; receiptBtn.disabled = false; }
