@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1975ff">
+  <meta name="description" content="M0NEY FL0W · 월별 일정과 소비 분류를 한눈에 보는 자금관리 일정표">
+  <title>M0NEY FL0W</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
+    :root{font-family:'DM Sans','Noto Sans KR',sans-serif;color:#142c52;background:#f4f8ff;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0;min-width:320px}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #1975ff;outline-offset:3px}
+    .shell{max-width:1640px;margin:auto;padding:0 46px 72px}.topbar{height:88px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d5e2f4;gap:20px}
+    .brand{display:flex;align-items:center;gap:13px;font-weight:800;letter-spacing:-.04em;font-size:21px}.brand-icon{height:38px;width:38px;border-radius:12px;background:#1975ff;display:grid;place-items:center;color:#fff;font-size:22px;line-height:1}
+    .top-right{display:flex;align-items:center;gap:14px;color:#647c9d;font-size:13px}.status{padding:8px 12px;border-radius:99px;border:1px solid #d5e2f4;background:#fff;color:#46648c;font-weight:600}
+    .intro{padding:42px 0 25px;display:flex;align-items:end;justify-content:space-between;gap:24px}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.17em;color:#1975ff;margin:0 0 12px}.intro h1{font-size:clamp(29px,3.1vw,44px);letter-spacing:-.06em;line-height:1.2;margin:0}.intro p{font-size:15px;color:#627c9f;margin:13px 0 0;line-height:1.6}
+    .month-control{display:flex;align-items:center;gap:16px;background:white;border:1px solid #d9e5f6;border-radius:15px;padding:7px;box-shadow:0 3px 16px #1147a80a}.month-control button{width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:#24528e;font-size:26px;line-height:1}.month-control button:hover{background:#eaf3ff}.month-control strong{font-size:16px;min-width:117px;text-align:center;white-space:nowrap}
+    .tabs{display:flex;gap:5px;border-bottom:1px solid #cfddf1;margin-bottom:27px}.tab{border:0;background:none;padding:16px 21px;color:#657fa1;font-size:15px;font-weight:700;border-bottom:3px solid transparent;margin-bottom:-1px}.tab[aria-selected=true]{color:#1975ff;border-bottom-color:#1975ff}.tab:hover{color:#1975ff}
+    .panel[hidden]{display:none!important}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:24px}.metric{background:#fff;border:1px solid #dce7f6;border-radius:19px;min-height:154px;padding:23px 24px;position:relative;overflow:hidden}.metric:first-child{background:#103d91;color:#fff;border-color:#103d91}.metric:first-child .metric-label,.metric:first-child .metric-note{color:#dceaff}.metric:nth-child(4){background:#e8f2ff;border-color:#d3e6ff}.metric-label{font-size:14px;color:#557195;font-weight:700;display:flex;align-items:center;gap:8px}.metric-label:before{content:"";width:7px;height:7px;background:#75b1ff;border-radius:50%;display:inline-block}.metric-value{font-size:30px;font-weight:700;margin:20px 0 6px;line-height:1.1}.metric-note{color:#839ab8;font-size:12px}.metric:nth-child(4) .metric-note{color:#6683aa}
+    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 295px;gap:22px;align-items:start}.card{background:#fff;border:1px solid #dce6f5;border-radius:20px;box-shadow:0 7px 27px #1975ff0a}.calendar-card{overflow:hidden}.card-heading{padding:24px 27px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e1eaf7}.card-heading h2{font-size:19px;letter-spacing:-.04em;margin:0}.card-heading small{color:#8399b8;font-size:13px}.calendar-scroll{overflow-x:auto}.calendar-inner{min-width:790px}.weekdays{display:grid;grid-template-columns:repeat(7,1fr);background:#eaf3ff;border-bottom:1px solid #d4e3f8}.weekday{text-align:center;padding:13px 0;font-size:13px;font-weight:700;color:#4d6484}.weekday:first-child{color:#326cbb}.weekday:last-child{color:#326cbb}
+    .week{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid #e4ecf8}.week:last-child{border-bottom:0}.day{min-height:168px;padding:13px 12px 11px;border-right:1px solid #e4ecf8;display:flex;flex-direction:column;gap:10px}.day:last-child{border-right:0}.day.outside{background:#f6faff;color:#a2b5ce}.day.today{background:#edf5ff}.date{font-size:14px;font-weight:700;width:29px;height:29px;display:grid;place-items:center;border-radius:9px}.today .date{background:#1975ff;color:#ffffff}.day:nth-child(7n+1) .date{color:#326cbb}.day:nth-child(7n) .date{color:#1975ff}.today .date{color:#ffffff!important}.day.outside .date{color:#a5b7cf}.entry{margin-top:1px;display:flex;align-items:center;gap:7px;font-size:12px;color:#8ba4c4;white-space:nowrap}.entry:before{content:"";width:5px;height:5px;background:#bdcce3;border-radius:50%}.day-total{margin-top:auto;padding-top:10px;border-top:1px dashed #dce8f8;display:flex;align-items:center;justify-content:space-between;color:#8198b6;font-size:12px}.day-total b{font-size:14px;color:#9aafca;font-weight:500}.outside .entry,.outside .day-total{visibility:hidden}.week-total{grid-column:1/-1;background:#edf5ff;display:flex;justify-content:flex-end;gap:20px;padding:12px 19px;color:#56759d;font-size:13px;font-weight:700;border-top:1px solid #dce8f8}.week-total b{min-width:75px;text-align:right;color:#829abc;font-size:14px;font-weight:500}
+    .side{display:grid;gap:20px}.side .card-heading{padding:24px 22px 17px;border-bottom:0}.side .card-heading h2{font-size:17px}.category-head{display:grid;grid-template-columns:1fr 82px 46px;gap:6px;color:#8198b6;font-size:12px;padding:0 22px 10px;border-bottom:1px solid #e5edf9}.category-head span:not(:first-child){text-align:right}.category-list{padding:5px 22px 18px}.category{display:grid;grid-template-columns:1fr 82px 46px;gap:6px;align-items:center;min-height:39px;border-bottom:1px solid #edf3fc;font-size:13px;color:#314d73}.category:last-child{border-bottom:0}.category span:not(:first-child){text-align:right;color:#8da4c1}.category .name{display:flex;align-items:center;gap:9px;white-space:nowrap}.swatch{height:7px;width:7px;border-radius:2px;background:#1975ff;flex:none}.category:nth-child(4n+2) .swatch{background:#7db4ff}.category:nth-child(4n+3) .swatch{background:#527fe4}.category:nth-child(4n+4) .swatch{background:#a6ccff}.note-card{background:#e8f2ff;border:1px solid #d3e5ff;border-radius:19px;padding:23px}.note-card b{font-size:15px}.note-card p{font-size:13px;line-height:1.7;color:#5677a5;margin:10px 0 0}
+    .annual{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px}.annual .card-heading{border-bottom:1px solid #e1eaf7}.annual-list{padding:10px 27px 23px}.annual-row{display:grid;grid-template-columns:82px 1fr 90px;align-items:center;min-height:64px;border-bottom:1px solid #e9f0fa;gap:22px;font-size:15px}.annual-row:last-child{border:0}.annual-row .bar{height:9px;border-radius:20px;background:#edf4ff}.annual-row .amount{text-align:right;color:#879fbe}.annual-note{padding:26px}.annual-note h2{font-size:18px;margin:0 0 12px}.annual-note p{font-size:14px;color:#657fa1;line-height:1.8;margin:0}.year-total{background:#103d91;color:white;border-radius:16px;padding:19px 21px;margin-top:23px;display:flex;justify-content:space-between;font-size:14px}.year-total b{font-size:18px;font-weight:500;color:#dceaff}
+    footer{margin-top:26px;color:#879dba;font-size:12px;text-align:right}
+    @media(max-width:1100px){.shell{padding:0 25px 50px}.workspace{grid-template-columns:1fr}.side{grid-template-columns:minmax(0,1fr) 280px}.annual{grid-template-columns:1fr}.annual-note{display:none}}
+    @media(max-width:700px){.shell{padding:0 16px 44px}.topbar{height:70px}.brand{font-size:17px}.brand-icon{width:32px;height:32px;font-size:19px}.top-right .top-hint{display:none}.status{font-size:11px;padding:7px 9px}.intro{padding:33px 0 20px;display:block}.intro p{font-size:13px}.month-control{width:max-content;margin-top:22px}.tabs{margin-bottom:19px}.tab{font-size:13px;padding:13px 11px}.metrics{grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:16px}.metric{min-height:134px;padding:17px}.metric-label{font-size:12px}.metric-value{font-size:25px;margin:19px 0 7px}.metric-note{font-size:11px}.workspace,.side,.annual{gap:16px}.side{grid-template-columns:1fr}.card-heading{padding:18px}.card-heading h2{font-size:17px}.card-heading small{font-size:11px}.day{min-height:145px}.note-card{display:none}footer{text-align:center}.annual-list{padding:8px 18px 18px}.annual-row{grid-template-columns:44px 1fr 40px;gap:12px}}
+
+    .day{min-width:0}.day .entries{display:grid;gap:5px}.entry-item,.add-entry{width:100%;text-align:left;border:0;border-radius:7px;padding:5px 6px;font-size:12px;background:#edf5ff;color:#234d88;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entry-item.income{background:#e3f0ff;color:#124c99}.add-entry{background:transparent;border:1px dashed #b9d3f5;color:#1975ff;text-align:center}.entry-item:hover,.add-entry:hover{background:#dceaff}.day-total b,.week-total b{color:#315f9f}.annual-row input{width:100%;min-width:0;text-align:right;border:1px solid #dce6f5;border-radius:8px;padding:7px 8px;color:#142c52;background:#fff;font:inherit}.annual-row input:focus-visible{outline:2px solid #1975ff}.annual-row{grid-template-columns:58px 1fr 128px}.annual-row .bar{min-width:20px}.annual-row input::placeholder{color:#879fbe}
+    .category-form{border-top:1px solid #e5edf9;padding:17px 22px 21px}.category-form label{display:block;font-size:13px;font-weight:700;color:#46648c;margin-bottom:9px}.category-form>div{display:flex;gap:7px}.category-form input{min-width:0;flex:1;width:100%;border:1px solid #cbdcf2;border-radius:8px;padding:9px 10px;font:inherit;font-size:13px;color:#142c52}.category-form button{flex:none;border:0;border-radius:8px;background:#1975ff;color:#fff;padding:9px 12px;font-weight:700;font-size:13px}.category-form input:focus-visible,.category-form button:focus-visible{outline:2px solid #1975ff;outline-offset:2px}.category-form p{margin:8px 0 0;color:#9b3f4c;font-size:12px}.category .name{min-width:0;overflow:hidden;text-overflow:ellipsis}.category .name i{flex:none}
+    #entryDialog{width:min(420px,calc(100vw - 32px));border:1px solid #dce6f5;border-radius:20px;padding:0;color:#142c52;box-shadow:0 24px 70px #103d9133}#entryDialog::backdrop{background:#09255288}.entry-form{padding:25px;display:grid;gap:17px}.dialog-heading{display:flex;justify-content:space-between;align-items:start}.dialog-heading small{color:#1975ff;font-weight:700}.dialog-heading h2{margin:5px 0 0;font-size:22px}.dialog-heading button{border:0;background:transparent;color:#647c9d;font-size:26px}.entry-form label{display:grid;gap:7px;font-size:14px;font-weight:700}.entry-form input,.entry-form select{font:inherit;width:100%;min-height:43px;border:1px solid #cbdcf2;border-radius:9px;padding:9px 11px;color:#142c52;background:#fff}.entry-form input:focus-visible,.entry-form select:focus-visible{outline:2px solid #1975ff}.dialog-actions{display:flex;gap:10px;margin-top:5px}.dialog-actions button{border:0;border-radius:10px;padding:12px 17px;font-weight:700}.save-entry{background:#1975ff;color:white;flex:1}.delete-entry{background:#f1f5fb;color:#385b88}
+    @media(max-width:700px){.annual-row{grid-template-columns:44px 1fr 110px}.day{min-height:165px}}
+    .gate{min-height:100vh;display:grid;place-items:center;padding:24px 16px}.gate[hidden],.shell[hidden]{display:none}
+    .gate-card{width:min(400px,100%);background:#fff;border:1px solid #dce6f5;border-radius:22px;padding:30px 26px;display:grid;gap:16px;box-shadow:0 24px 70px #103d911a}
+    .gate-card h1{margin:8px 0 0;font-size:26px;letter-spacing:-.04em}.gate-card p{margin:0;color:#627c9f;font-size:14px;line-height:1.6}
+    .gate-card label{display:grid;gap:7px;font-size:14px;font-weight:700;color:#314d73}.gate-card label[hidden]{display:none}
+    .gate-card input{font:inherit;font-size:16px;min-height:46px;border:1px solid #cbdcf2;border-radius:10px;padding:10px 12px;color:#142c52;width:100%}
+    #gatePin,#gatePin2{letter-spacing:.4em}.gate-card input:focus-visible{outline:2px solid #1975ff;outline-offset:1px}
+    .gate-submit{min-height:48px;border:0;border-radius:11px;background:#1975ff;color:#fff;font-weight:700;font-size:15px}.gate-submit:disabled{opacity:.6;cursor:wait}
+    .gate-card .gate-error{color:#b3263a;font-weight:600}.gate-reset{display:grid;gap:8px}
+    .link{border:0;background:none;color:#46648c;font-size:13px;text-decoration:underline;padding:4px 0;justify-self:start}
+    .reset-box{display:grid;gap:8px;background:#fff4f5;border:1px solid #f3d2d7;border-radius:12px;padding:14px}.reset-box[hidden]{display:none}.gate-card .reset-box p{color:#8a2f3c;font-size:13px}
+    .reset-box button{border:0;border-radius:9px;padding:10px;font-weight:700;font-size:13px}.danger{background:#c3364a;color:#fff}.ghost{background:#f1f5fb;color:#385b88}
+    .lock-btn{border:1px solid #1975ff;background:#1975ff;color:#fff;border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px}.lock-btn:hover{background:#0f63e0}
+    .auto-lock{display:flex;align-items:center;gap:6px;font-weight:600;color:#46648c}.auto-lock select{font:inherit;font-size:13px;border:1px solid #d5e2f4;border-radius:99px;padding:7px 10px;background:#fff;color:#24528e;cursor:pointer}.auto-lock select:focus-visible{outline:2px solid #1975ff;outline-offset:2px}
+    .intro p.sync{font-size:13px;margin-top:8px;color:#2f7a4f;font-weight:600}.intro p.sync[data-state=fail],.intro p.sync[data-state=big]{color:#b3263a}.intro p.sync[data-state=local],.intro p.sync[data-state=saving]{color:#647c9d}
+    .amt{cursor:pointer;border-radius:6px;transition:filter .2s}.amt:focus-visible{outline:2px solid #1975ff;outline-offset:2px}.amt-in{transition:filter .2s;display:inline-block}
+    body.masked .amt,body.masked .amt-in{filter:blur(7px)}body.masked .annual-row input:not(:focus){filter:blur(6px)}
+    @media(prefers-reduced-motion:reduce){.amt,.amt-in{transition:none}}
+    @media(max-width:700px){.top-right{gap:7px}.auto-lock>span{display:none}.auto-lock select{font-size:12px;padding:6px 8px}.lock-btn{font-size:12px;padding:7px 11px}.status{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+    .wd-short{display:none}.day[data-day]{cursor:pointer}.day[data-day]:focus-visible{outline:2px solid #1975ff;outline-offset:-2px}
+    .day.spend{background:#dbe9ff}.day.earn{background:#ffe1ed}.mini{display:none}
+    .entry-item.income{background:#ffd6e6;color:#a3245a}.day.spend .entry-item:not(.income){background:#c9ddff}
+    .legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.lg{width:11px;height:11px;border-radius:3px;display:inline-block;margin-left:6px}.lg.spend{background:#dbe9ff;border:1px solid #8fb5ee}.lg.earn{background:#ffe1ed;border:1px solid #ef9fbf}
+    #dayDialog{width:min(440px,calc(100vw - 24px));border:1px solid #dce6f5;border-radius:20px;padding:0;color:#142c52;box-shadow:0 24px 70px #103d9133}#dayDialog::backdrop{background:#09255288}
+    .day-sheet{padding:22px;display:grid;gap:16px}.day-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.day-sum div{background:#f4f8ff;border-radius:12px;padding:10px 12px;display:grid;gap:4px}.day-sum span{font-size:12px;color:#647c9d}.day-sum b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .day-list{display:grid;gap:7px;max-height:48vh;overflow:auto}.day-row{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid #e1eaf7;border-radius:12px;padding:10px 13px;background:#fff;text-align:left;min-height:52px;font-size:15px;color:#142c52;width:100%}.day-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.day-row small{display:block;color:#8399b8;font-size:12px;margin-top:2px}.day-row b{white-space:nowrap;flex:none}.day-row.expense{border-left:4px solid #5b93ea}.day-row.income{border-left:4px solid #e6649a}.day-row.expense b{color:#1d5fc4}.day-row.income b{color:#b8266a}.day-row:hover{background:#f4f8ff}.day-empty{color:#8399b8;font-size:14px;text-align:center;padding:16px;margin:0}
+    .day-add{border:0;border-radius:11px;padding:13px;min-height:48px;font-weight:700;font-size:15px;background:#1975ff;color:#fff}
+    @media(max-width:700px){
+      .calendar-inner{min-width:0}.weekdays,.week{grid-template-columns:repeat(7,minmax(0,1fr))}
+      .wd-long{display:none}.wd-short{display:inline}.weekday{padding:9px 0;font-size:12px}
+      .day{min-height:70px;padding:6px 2px 5px;gap:3px;align-items:center}
+      .day .entries,.day .add-entry,.day .day-total{display:none}
+      .date{width:24px;height:24px;font-size:12px;border-radius:7px}
+      .mini{display:grid;gap:1px;width:100%;text-align:center;font-size:10px;line-height:1.3;font-weight:700}
+      .mini i{font-style:normal;white-space:nowrap;overflow:hidden}.mx{color:#1d5fc4}.mi{color:#b8266a}
+      .week-total{padding:9px 12px;font-size:12px}.card-heading .legend{font-size:11px}
+      .calendar-card .card-heading{flex-wrap:wrap}
+      .metric-value{font-size:clamp(17px,5.4vw,25px);white-space:nowrap;letter-spacing:-.02em}
+    }
+    @media(max-width:520px){.day-sum{grid-template-columns:1fr;gap:6px}.day-sum div{display:flex;justify-content:space-between;align-items:center;padding:9px 13px}.day-sum b{font-size:15px}}
+  </style>
+</head>
+<body>
+  <div id="gate" class="gate">
+    <form id="gateForm" class="gate-card" novalidate>
+      <div class="brand"><span class="brand-icon" aria-hidden="true">▦</span><span>M0NEY FL0W</span></div>
+      <div><h1 id="gateTitle">로그인</h1><p id="gateHint">이름과 숫자 6자리 비밀번호를 입력하세요.</p></div>
+      <label>이름<input id="gateName" type="text" maxlength="20" autocomplete="username" required></label>
+      <label>비밀번호 (숫자 6자리)<input id="gatePin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label>
+      <label id="gateConfirmField" hidden>비밀번호 확인<input id="gatePin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+      <p id="gateError" class="gate-error" role="alert" hidden></p>
+      <button id="gateSubmit" class="gate-submit" type="submit">로그인</button>
+      <div class="gate-reset" id="gateReset"><button type="button" id="resetStart" class="link">비밀번호를 잊으셨나요?</button><div id="resetBox" class="reset-box" hidden><p>비밀번호는 복구할 수 없어요. 초기화하면 위에 입력한 이름의 내역이 휴대폰·컴퓨터 등 모든 기기에서 삭제되고 새로 시작합니다. 다른 이름의 내역은 그대로예요.</p><button type="button" id="resetConfirm" class="danger">모든 데이터 삭제 후 새로 시작</button><button type="button" id="resetCancel" class="ghost">취소</button></div></div>
+    </form>
+  </div>
+  <div class="shell" hidden>
+    <header class="topbar"><div class="brand"><span class="brand-icon" aria-hidden="true">▦</span><span>M0NEY FL0W</span></div><div class="top-right"><span class="top-hint">MONTHLY MONEY PLANNER</span><span class="status" id="userName"></span><label class="auto-lock"><span>자동 잠금</span><select id="autoLock" aria-label="자동 잠금 시간"><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option><option value="30">30분</option><option value="0">끄기</option></select></label><button type="button" id="lockBtn" class="lock-btn">잠금</button></div></header>
+    <main>
+      <section class="intro"><div><div class="eyebrow">MONTHLY OVERVIEW</div><h1>한 달의 자금 흐름을 한눈에</h1><p>일자별 내역과 주간 합계, 소비 분류를 살펴보는 월간 일정표입니다.</p><p class="sync" id="syncStatus" role="status"></p></div><div class="month-control" aria-label="표시 월 선택"><button id="previous" type="button" aria-label="이전 달">‹</button><strong id="monthTitle" aria-live="polite"></strong><button id="next" type="button" aria-label="다음 달">›</button></div></section>
+      <div class="tabs" role="tablist" aria-label="M0NEY FL0W 보기"><button class="tab" id="tab-calendar" role="tab" aria-selected="true" aria-controls="view-calendar" type="button">월간 일정표</button><button class="tab" id="tab-annual" role="tab" aria-selected="false" aria-controls="view-annual" type="button">월별 카드 사용금액</button></div>
+      <section id="view-calendar" class="panel" role="tabpanel" aria-labelledby="tab-calendar">
+        <div class="metrics"><div class="metric"><div class="metric-label">월 누적 사용액</div><div class="metric-value amt" tabindex="0" role="button" id="totalExpense">—</div><div class="metric-note">이달의 전체 지출</div></div><div class="metric"><div class="metric-label">18일 ~ 말일 사용액</div><div class="metric-value amt" tabindex="0" role="button" id="lateExpense">—</div><div class="metric-note">기간별 지출</div></div><div class="metric"><div class="metric-label">월 누적 수익금</div><div class="metric-value amt" tabindex="0" role="button" id="totalIncome">—</div><div class="metric-note">이달의 수익</div></div><div class="metric"><div class="metric-label">월 차액</div><div class="metric-value amt" tabindex="0" role="button" id="monthNet">—</div><div class="metric-note">수익 − 지출 (자동 계산)</div></div></div>
+        <div class="workspace"><section class="card calendar-card"><div class="card-heading"><h2 id="calendarHeading">월간 지출 일정</h2><small class="legend"><i class="lg spend" aria-hidden="true"></i>지출 많은 날<i class="lg earn" aria-hidden="true"></i>수익 많은 날</small></div><div class="calendar-scroll"><div class="calendar-inner"><div class="weekdays"><div class="weekday"><span class="wd-long">일요일</span><span class="wd-short">일</span></div><div class="weekday"><span class="wd-long">월요일</span><span class="wd-short">월</span></div><div class="weekday"><span class="wd-long">화요일</span><span class="wd-short">화</span></div><div class="weekday"><span class="wd-long">수요일</span><span class="wd-short">수</span></div><div class="weekday"><span class="wd-long">목요일</span><span class="wd-short">목</span></div><div class="weekday"><span class="wd-long">금요일</span><span class="wd-short">금</span></div><div class="weekday"><span class="wd-long">토요일</span><span class="wd-short">토</span></div></div><div id="weeks"></div></div></div></section><aside class="side"><section class="card"><div class="card-heading"><h2>소비분류</h2><small>누적 지출</small></div><div class="category-head"><span>분류</span><span>지출액</span><span>비율</span></div><div class="category-list" id="categories"></div><form id="categoryForm" class="category-form"><label for="newCategory">새 지출 항목</label><div><input id="newCategory" type="text" maxlength="20" required placeholder="예: 병원비" autocomplete="off"><button type="submit">항목 추가</button></div><p id="categoryError" role="alert" hidden></p></form></section><div class="note-card"><b>월간 관리 메모</b><p>날짜를 눌러 지출·수익 내역을 입력하세요. 입력값은 현재 브라우저에 자동 저장됩니다.</p></div></aside></div>
+      </section>
+      <section id="view-annual" class="panel" role="tabpanel" aria-labelledby="tab-annual" hidden><div class="annual"><section class="card"><div class="card-heading"><h2 id="annualHeading">월별 카드 사용금액</h2><small>단위 원</small></div><div id="annualList" class="annual-list"></div></section><div class="card annual-note"><h2>한 해의 카드 사용 현황</h2><p>원본 시트의 ‘월별 카드 사용금액’ 표를 별도 화면으로 정리했습니다. 월별 금액을 직접 입력할 수 있습니다. 입력값은 현재 브라우저에 자동 저장됩니다.</p><div class="year-total"><span>연간 합계</span><b class="amt" tabindex="0" role="button" id="yearTotal">—</b></div></div></div></section>
+    </main><footer>M0NEY FL0W · 레이아웃 시안</footer>
+  </div>
+  <dialog id="dayDialog" aria-labelledby="dayTitle">
+    <div class="day-sheet">
+      <div class="dialog-heading"><div><small id="dayWeekday"></small><h2 id="dayTitle"></h2></div><button type="button" id="closeDay" aria-label="닫기">×</button></div>
+      <div class="day-sum"><div><span>지출</span><b class="amt" tabindex="0" role="button" id="dayExpense"></b></div><div><span>수익</span><b class="amt" tabindex="0" role="button" id="dayIncome"></b></div><div><span>차액</span><b class="amt" tabindex="0" role="button" id="dayNet"></b></div></div>
+      <div id="dayList" class="day-list"></div>
+      <button type="button" id="dayAdd" class="day-add">+ 내역 추가</button>
+    </div>
+  </dialog>
+  <dialog id="entryDialog" aria-labelledby="dialogTitle">
+    <form id="entryForm" class="entry-form">
+      <div class="dialog-heading"><div><small id="dialogDate"></small><h2 id="dialogTitle">내역 입력</h2></div><button type="button" id="closeDialog" aria-label="닫기">×</button></div>
+      <label>구분<select id="entryKind"><option value="expense">지출</option><option value="income">수익</option></select></label>
+      <label id="categoryField">소비분류<select id="entryCategory"></select></label>
+      <label>금액 (원)<input id="entryAmount" type="number" inputmode="numeric" min="1" step="1" required placeholder="예: 15000"></label>
+      <label>내역 · 메모<input id="entryMemo" type="text" maxlength="80" placeholder="예: 점심 식사"></label>
+      <div class="dialog-actions"><button id="deleteEntry" class="delete-entry" type="button" hidden>삭제</button><button class="save-entry" type="submit">저장</button></div>
+    </form>
+  </dialog>
+  <script>
+    const now = new Date();
+    let year = now.getFullYear(), month = now.getMonth();
+    const defaultCategories = ['식사','편의점','카페','교통','택시','쇼핑','문화','구독','점술상담','쿠팡','기타','통신','생활용품'];
+    const legacyKey = 'money-calendar-v1', vaultKey = 'money-flow-vault-v1', lockoutKey = 'money-flow-lockout';
+    const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch {} } };
+    const normalize = stored => {
+      const ok = stored && Array.isArray(stored.entries) && stored.cardAmounts && typeof stored.cardAmounts === 'object';
+      const result = ok ? stored : { entries: [], cardAmounts: {} };
+      if (!Array.isArray(result.categories)) result.categories = [...defaultCategories];
+      return result;
+    };
+    let data = null, categories = [], key = null, vaultSalt = null, saveChain = Promise.resolve();
+    const te = new TextEncoder(), td = new TextDecoder();
+    const toB64 = buf => { const bytes = new Uint8Array(buf); let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+    const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    async function deriveKey(name, pin, salt) {
+      const base = await crypto.subtle.importKey('raw', te.encode(`${name}\n${pin}`), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    }
+    // 내역은 압축 → 암호화한 뒤, Claude 저장소(모든 기기 공용)와 이 기기에 함께 저장합니다.
+    const streamBytes = (bytes, transform) => new Response(new Blob([bytes]).stream().pipeThrough(transform)).arrayBuffer().then(b => new Uint8Array(b));
+    async function seal(k, salt, text) {
+      let bytes = te.encode(text), z = 0;
+      if (window.CompressionStream) { bytes = await streamBytes(bytes, new CompressionStream('deflate-raw')); z = 1; }
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, bytes);
+      return { v: 2, z, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct), at: Date.now() };
+    }
+    async function unseal(k, vault) {
+      let bytes = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(vault.iv) }, k, fromB64(vault.ct)));
+      if (vault.z) bytes = await streamBytes(bytes, new DecompressionStream('deflate-raw'));
+      return td.decode(bytes);
+    }
+    const readLocal = k => { try { const v = JSON.parse(store.get(k) || 'null'); return v && v.ct ? v : null; } catch { return null; } };
+    const withTimeout = (promise, ms, fallback) => Promise.race([promise, new Promise(resolve => setTimeout(() => resolve(fallback), ms))]);
+    // 이름마다 따로 저장합니다. 저장 위치 이름은 이름을 해시한 값이라 이름 자체는 저장되지 않습니다.
+    let remoteCol = null, remoteRef = null, localKey = null, remoteOk = false, lastRemoteCt = null, unsubscribe = null, lastSyncState = '';
+    const remoteReady = (async () => {
+      try {
+        if (!window.claude || !claude.use) return;
+        const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+        const id = db && user ? await user.id() : null;
+        if (id) remoteCol = db.collection('data/users/' + id);
+      } catch {}
+    })();
+    // 결과: 저장된 금고 객체, null(없음), undefined(연결 불가)
+    async function fetchDoc(ref) {
+      if (!ref) return undefined;
+      try {
+        const snap = await withTimeout(ref.get(), 10000, 'timeout');
+        if (snap === 'timeout') return undefined;
+        return snap.exists ? snap.data() : null;
+      } catch { return undefined; }
+    }
+    async function nameId(name) {
+      const hash = await crypto.subtle.digest('SHA-256', te.encode('money-flow:' + name.normalize('NFC')));
+      return Array.from(new Uint8Array(hash).slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function tryOpen(name, pin, vault) {
+      try { const salt = fromB64(vault.salt), k = await deriveKey(name, pin, salt); return { k, salt, data: normalize(JSON.parse(await unseal(k, vault))) }; }
+      catch { return null; }
+    }
+    function setSync(state) {
+      const el = document.getElementById('syncStatus'); if (!el) return;
+      const text = { ok: '모든 기기에 동기화됨 · 이 이름의 내역만 보여요', saving: '저장 중…', local: '이 기기(브라우저)에만 저장됨 · 다른 기기와 동기화되지 않아요', fail: '이 기기에만 저장됨 · 다른 기기와 동기화되지 않아요', big: '데이터가 너무 커서 동기화하지 못했어요 · 이 기기에는 저장됨' }[state];
+      el.textContent = text || ''; el.dataset.state = state;
+    }
+    let pending = null, saveTimer = null;
+    const save = () => {
+      if (!key || !data) return;
+      pending = { k: key, salt: vaultSalt, text: JSON.stringify(data), ref: remoteRef, ok: remoteOk, lk: localKey };
+      setSync('saving');
+      clearTimeout(saveTimer); saveTimer = setTimeout(flush, 500);
+    };
+    function flush() {
+      clearTimeout(saveTimer);
+      const job = pending; pending = null;
+      if (!job) return saveChain;
+      saveChain = saveChain.then(async () => {
+        const vault = await seal(job.k, job.salt, job.text);
+        let state = 'local', synced = false;
+        if (job.ref && job.ok) {
+          try { lastRemoteCt = vault.ct; await job.ref.set(vault); synced = true; state = 'ok'; }
+          catch (error) { state = error && error.code === 'invalid_argument' && JSON.stringify(vault).length > 240000 ? 'big' : 'fail'; }
+        } else if (job.ref) state = 'fail';
+        if (job.lk) store.set(job.lk, JSON.stringify({ ...vault, synced }));
+        lastSyncState = state;
+        if (!pending) setSync(state);
+      }).catch(() => setSync('fail'));
+      return saveChain;
+    }
+    const mergeData = (base, extra) => {
+      const ids = new Set(base.entries.map(item => item.id));
+      extra.entries.forEach(item => { if (!ids.has(item.id)) base.entries.push(item); });
+      Object.entries(extra.cardAmounts).forEach(([month, amount]) => { if (!(month in base.cardAmounts)) base.cardAmounts[month] = amount; });
+      extra.categories.forEach(name => { if (!base.categories.includes(name)) base.categories.push(name); });
+      return base;
+    };
+    const pad = n => String(n).padStart(2, '0');
+    const money = value => `${Number(value || 0).toLocaleString('ko-KR')}원`;
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
+    const monthKey = () => `${year}-${pad(month + 1)}`;
+    const weeksEl = document.getElementById('weeks');
+    const dialog = document.getElementById('entryDialog');
+    const form = document.getElementById('entryForm');
+    let editingId = null, editingDate = null;
+    function renderCategoryOptions() {
+      document.getElementById('entryCategory').innerHTML = categories.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+    }
+    const shortMoney = n => n >= 10000 ? `${Math.round(n / 1000) / 10}만` : n.toLocaleString('ko-KR');
+    function render() {
+      if (!data) return;
+      const key = monthKey(), current = data.entries.filter(item => item.date.startsWith(key + '-'));
+      document.getElementById('monthTitle').textContent = `${year}년 ${month + 1}월`;
+      document.getElementById('calendarHeading').textContent = `${month + 1}월 지출 일정`;
+      document.getElementById('annualHeading').textContent = `${year}년 월별 카드 사용금액`;
+      const expenses = current.filter(item => item.kind === 'expense');
+      const sum = items => items.reduce((total, item) => total + Number(item.amount), 0);
+      document.getElementById('totalExpense').textContent = money(sum(expenses));
+      document.getElementById('lateExpense').textContent = money(sum(expenses.filter(item => Number(item.date.slice(-2)) >= 18)));
+      document.getElementById('totalIncome').textContent = money(sum(current.filter(item => item.kind === 'income')));
+      const net = sum(current.filter(item => item.kind === 'income')) - sum(expenses);
+      document.getElementById('monthNet').textContent = (net > 0 ? '+' : net < 0 ? '−' : '') + money(Math.abs(net));
+      const start = new Date(year, month, 1).getDay(), days = new Date(year, month + 1, 0).getDate(), count = Math.ceil((start + days) / 7);
+      let html = '';
+      for (let w = 0; w < count; w++) {
+        html += '<div class="week">';
+        let weekExpense = 0;
+        for (let d = 0; d < 7; d++) {
+          const date = w * 7 + d - start + 1, valid = date >= 1 && date <= days;
+          const dateKey = `${key}-${pad(date)}`, items = valid ? current.filter(item => item.date === dateKey) : [];
+          const dayExpense = sum(items.filter(item => item.kind === 'expense')), dayIncome = sum(items.filter(item => item.kind === 'income'));
+          weekExpense += dayExpense;
+          const today = valid && year === now.getFullYear() && month === now.getMonth() && date === now.getDate();
+          const tone = dayExpense > dayIncome ? 'spend' : dayIncome > dayExpense ? 'earn' : '';
+          const toneLabel = tone === 'spend' ? ', 지출이 더 많은 날' : tone === 'earn' ? ', 수익이 더 많은 날' : '';
+          html += `<div class="day ${valid ? '' : 'outside'} ${today ? 'today' : ''} ${tone}" ${valid ? `data-day="${dateKey}" tabindex="0" role="button" aria-label="${year}년 ${month + 1}월 ${date}일 상세 보기${toneLabel}"` : ''}><span class="date">${valid ? date : ''}</span>`;
+          if (valid) html += `<span class="mini" aria-hidden="true">${dayExpense ? `<i class="amt-in mx">−${shortMoney(dayExpense)}</i>` : ''}${dayIncome ? `<i class="amt-in mi">+${shortMoney(dayIncome)}</i>` : ''}</span>`;
+          if (valid) {
+            html += `<div class="entries">${items.map(item => `<button type="button" class="entry-item ${item.kind === 'income' ? 'income' : ''}" data-id="${escapeHtml(item.id)}" title="${escapeHtml(item.memo || item.category || '수익')}"><span class="amt-in">${item.kind === 'income' ? '+' : '−'}${escapeHtml(money(item.amount))}</span> ${escapeHtml(item.memo || item.category || '수익')}</button>`).join('')}</div><button type="button" class="add-entry" data-date="${dateKey}" aria-label="${month + 1}월 ${date}일 내역 추가">+ 내역 추가</button><span class="day-total"><span>지출 합계</span><b class="amt" tabindex="0" role="button">${dayExpense ? escapeHtml(money(dayExpense)) : '—'}</b></span>`;
+          }
+          html += '</div>';
+        }
+        html += `<div class="week-total"><span>주간 지출 합계</span><b class="amt" tabindex="0" role="button">${weekExpense ? escapeHtml(money(weekExpense)) : '—'}</b></div></div>`;
+      }
+      weeksEl.innerHTML = html;
+      document.getElementById('categories').innerHTML = categories.map(name => {
+        const value = sum(expenses.filter(item => item.category === name)), total = sum(expenses);
+        return `<div class="category"><span class="name"><i class="swatch" aria-hidden="true"></i>${escapeHtml(name)}</span><span class="amt" tabindex="0" role="button">${value ? escapeHtml(money(value)) : '—'}</span><span>${total ? Math.round(value / total * 100) + '%' : '—'}</span></div>`;
+      }).join('');
+      document.getElementById('annualList').innerHTML = Array.from({length: 12}, (_, i) => {
+        const monthId = `${year}-${pad(i + 1)}`, amount = data.cardAmounts[monthId];
+        return `<label class="annual-row"><b>${pad(i + 1)}월</b><div class="bar" aria-hidden="true"></div><input type="number" min="0" step="1" inputmode="numeric" data-card-month="${monthId}" aria-label="${year}년 ${i + 1}월 카드 사용금액" placeholder="금액 입력" value="${amount ?? ''}"></label>`;
+      }).join('');
+      document.getElementById('yearTotal').textContent = money(Array.from({length: 12}, (_, i) => Number(data.cardAmounts[`${year}-${pad(i + 1)}`] || 0)).reduce((a,b) => a + b, 0));
+      if (dayDialog.open) renderDay();
+    }
+    // 날짜 상세: 날짜 칸을 누르면 그날의 내역과 합계를 보여 줍니다.
+    const dayDialog = document.getElementById('dayDialog');
+    let openDayKey = null;
+    function renderDay() {
+      if (!data || !openDayKey) return;
+      const items = data.entries.filter(item => item.date === openDayKey);
+      const total = kind => items.filter(item => item.kind === kind).reduce((t, item) => t + Number(item.amount), 0);
+      const spent = total('expense'), earned = total('income'), net = earned - spent;
+      const d = new Date(Number(openDayKey.slice(0, 4)), Number(openDayKey.slice(5, 7)) - 1, Number(openDayKey.slice(8, 10)));
+      document.getElementById('dayTitle').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일`;
+      document.getElementById('dayWeekday').textContent = `${d.getFullYear()}년 · ${'일월화수목금토'[d.getDay()]}요일`;
+      document.getElementById('dayExpense').textContent = money(spent);
+      document.getElementById('dayIncome').textContent = money(earned);
+      document.getElementById('dayNet').textContent = (net > 0 ? '+' : net < 0 ? '−' : '') + money(Math.abs(net));
+      document.getElementById('dayList').innerHTML = items.length ? items.map(item => `<button type="button" class="day-row ${item.kind}" data-id="${escapeHtml(item.id)}"><span>${escapeHtml(item.memo || item.category || '수익')}<small>${item.kind === 'income' ? '수익' : escapeHtml(item.category || '지출')}</small></span><b class="amt-in">${item.kind === 'income' ? '+' : '−'}${escapeHtml(money(item.amount))}</b></button>`).join('') : '<p class="day-empty">아직 입력한 내역이 없어요.</p>';
+    }
+    function openDay(dateKey) { openDayKey = dateKey; renderDay(); dayDialog.showModal(); }
+    document.getElementById('dayList').addEventListener('click', event => {
+      const row = event.target.closest('[data-id]'); if (!row) return;
+      const item = data && data.entries.find(entry => entry.id === row.dataset.id); if (item) openEntry(item.date, item);
+    });
+    document.getElementById('dayAdd').addEventListener('click', () => { if (openDayKey) openEntry(openDayKey); });
+    document.getElementById('closeDay').addEventListener('click', () => dayDialog.close());
+    function openEntry(date, item) {
+      editingDate = date; editingId = item?.id || null;
+      form.reset();
+      document.getElementById('dialogDate').textContent = `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
+      document.getElementById('dialogTitle').textContent = item ? '내역 수정' : '내역 입력';
+      document.getElementById('entryKind').value = item?.kind || 'expense';
+      document.getElementById('entryCategory').value = item?.category || categories[0];
+      document.getElementById('entryAmount').value = item?.amount || '';
+      document.getElementById('entryMemo').value = item?.memo || '';
+      document.getElementById('deleteEntry').hidden = !item;
+      document.getElementById('categoryField').hidden = document.getElementById('entryKind').value === 'income';
+      dialog.showModal();
+      document.getElementById('entryAmount').focus();
+    }
+    weeksEl.addEventListener('click', event => {
+      const add = event.target.closest('[data-date]'), edit = event.target.closest('[data-id]');
+      if (add) { openEntry(add.dataset.date); return; }
+      if (edit) { const item = data.entries.find(row => row.id === edit.dataset.id); if (item) openEntry(item.date, item); return; }
+      const day = event.target.closest('[data-day]'); if (day && !event.target.closest('.amt')) openDay(day.dataset.day);
+    });
+    weeksEl.addEventListener('keydown', event => {
+      if ((event.key === 'Enter' || event.key === ' ') && event.target.matches && event.target.matches('[data-day]')) { event.preventDefault(); openDay(event.target.dataset.day); }
+    });
+    document.getElementById('entryKind').addEventListener('change', event => { document.getElementById('categoryField').hidden = event.target.value === 'income'; });
+    document.getElementById('closeDialog').addEventListener('click', () => dialog.close());
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const amount = Number(document.getElementById('entryAmount').value);
+      if (!Number.isSafeInteger(amount) || amount <= 0) { document.getElementById('entryAmount').setCustomValidity('1원 이상의 정수를 입력해 주세요.'); form.reportValidity(); document.getElementById('entryAmount').setCustomValidity(''); return; }
+      const kind = document.getElementById('entryKind').value;
+      const item = { id: editingId || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`), date: editingDate, kind, category: kind === 'income' ? '' : document.getElementById('entryCategory').value, amount, memo: document.getElementById('entryMemo').value.trim() };
+      if (editingId) data.entries = data.entries.map(row => row.id === editingId ? item : row); else data.entries.push(item);
+      save(); dialog.close(); render();
+    });
+    document.getElementById('deleteEntry').addEventListener('click', () => { data.entries = data.entries.filter(row => row.id !== editingId); save(); dialog.close(); render(); });
+    document.getElementById('categoryForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const input = document.getElementById('newCategory'), error = document.getElementById('categoryError');
+      const name = input.value.trim();
+      if (!name || name.length > 20) { error.textContent = '20자 이내의 항목명을 입력해 주세요.'; error.hidden = false; return; }
+      if (categories.some(existing => existing.toLocaleLowerCase('ko-KR') === name.toLocaleLowerCase('ko-KR'))) {
+        error.textContent = '이미 있는 지출 항목입니다.'; error.hidden = false; return;
+      }
+      categories.push(name); save(); renderCategoryOptions(); render();
+      input.value = ''; error.hidden = true; input.focus();
+    });
+    document.getElementById('annualList').addEventListener('input', event => {
+      const field = event.target.closest('[data-card-month]'); if (!field) return;
+      const amount = Number(field.value);
+      if (field.value && (!Number.isSafeInteger(amount) || amount < 0)) { field.setCustomValidity('0원 이상의 정수를 입력해 주세요.'); field.reportValidity(); field.setCustomValidity(''); return; }
+      if (field.value === '') delete data.cardAmounts[field.dataset.cardMonth]; else data.cardAmounts[field.dataset.cardMonth] = amount;
+      save();
+      document.getElementById('yearTotal').textContent = money(Array.from({length: 12}, (_, i) => Number(data.cardAmounts[`${year}-${pad(i + 1)}`] || 0)).reduce((a,b) => a + b, 0));
+    });
+    document.getElementById('previous').addEventListener('click', () => { month--; if (month < 0) { month = 11; year--; } render(); });
+    document.getElementById('next').addEventListener('click', () => { month++; if (month > 11) { month = 0; year++; } render(); });
+    const tabs = [...document.querySelectorAll('.tab')];
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => tabs.forEach(t => { const active = t === tab; t.setAttribute('aria-selected', String(active)); document.getElementById(t.getAttribute('aria-controls')).hidden = !active; }));
+      tab.addEventListener('keydown', event => { if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); const next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; next.focus(); next.click(); } });
+    });
+
+    const gate = document.getElementById('gate'), shell = document.querySelector('.shell'), gateForm = document.getElementById('gateForm');
+    const $ = id => document.getElementById(id);
+    let mode = 'login', lockTimer = null, setupName = null;
+    function showError(message) { $('gateError').textContent = message; $('gateError').hidden = !message; }
+    function setMode(next) {
+      mode = next;
+      const setup = mode === 'setup', loading = mode === 'loading';
+      $('gateTitle').textContent = loading ? '불러오는 중…' : setup ? '새로 시작하기' : '로그인';
+      $('gateHint').textContent = loading ? '저장된 내역을 확인하고 있어요.' : setup ? '이 이름으로 저장된 내역이 없어요. 처음 쓰는 이름이면 비밀번호를 한 번 더 입력해 새로 시작하세요. 이미 쓰던 이름이라면 이름과 비밀번호를 다시 확인해 주세요. 비밀번호는 복구할 수 없어요.' : '이름과 숫자 6자리 비밀번호를 입력하세요. 이름마다 내역이 따로 저장돼요.';
+      $('gateConfirmField').hidden = !setup;
+      $('gatePin').autocomplete = setup ? 'new-password' : 'current-password';
+      $('gateSubmit').textContent = loading ? '잠시만요…' : setup ? '시작하기' : '로그인';
+      $('gateSubmit').disabled = loading;
+      $('gateReset').hidden = setup || loading;
+      $('resetBox').hidden = true;
+      showError('');
+    }
+    function refreshMode(reason) {
+      setMode('login');
+      if (reason === 'idle') $('gateHint').textContent = '한동안 사용하지 않아 자동으로 잠겼습니다. 다시 로그인하세요.';
+      if (reason === 'changed') $('gateHint').textContent = '다른 기기에서 비밀번호나 데이터가 바뀌어 잠겼습니다. 다시 로그인하세요.';
+      if (lockoutLeft()) showLockout();
+    }
+    function lockoutLeft() {
+      try { const l = JSON.parse(store.get(lockoutKey) || 'null'); return l && l.until > Date.now() ? Math.ceil((l.until - Date.now()) / 1000) : 0; } catch { return 0; }
+    }
+    function recordFailure() {
+      let l; try { l = JSON.parse(store.get(lockoutKey) || 'null') || { count: 0 }; } catch { l = { count: 0 }; }
+      l.count = (l.count || 0) + 1;
+      if (l.count >= 5) { l.until = Date.now() + 60000 * Math.pow(2, Math.min(l.count - 5, 5)); }
+      store.set(lockoutKey, JSON.stringify(l));
+      return l.count;
+    }
+    function showLockout() {
+      clearInterval(lockTimer);
+      const tick = () => { const left = lockoutLeft(); $('gateSubmit').disabled = left > 0; showError(left ? `비밀번호를 여러 번 틀렸습니다. ${left}초 후에 다시 시도하세요.` : ''); if (!left) clearInterval(lockTimer); };
+      tick(); lockTimer = setInterval(tick, 1000);
+    }
+    function unlock(name) {
+      categories = data.categories;
+      $('userName').textContent = `${name}님`;
+      renderCategoryOptions(); render();
+      gateForm.reset(); gate.hidden = true; shell.hidden = false;
+      lastActive = Date.now();
+      if (remoteRef && !unsubscribe) {
+        unsubscribe = remoteRef.onSnapshot(snap => {
+          if (!key || !snap.exists || snap.metadata.hasPendingWrites || pending) return;
+          const vault = snap.data();
+          if (!vault || vault.ct === lastRemoteCt) return;
+          if (vault.salt !== toB64(vaultSalt)) { lock('changed'); return; }
+          const k = key;
+          unseal(k, vault).then(text => {
+            if (key !== k || pending) return;
+            lastRemoteCt = vault.ct; data = normalize(JSON.parse(text)); categories = data.categories;
+            store.set(vaultKey, JSON.stringify({ ...vault, synced: true }));
+            renderCategoryOptions(); render(); setSync('ok');
+          }).catch(() => lock('changed'));
+        }, () => {});
+      }
+    }
+    function lock(reason) {
+      if (dialog.open) dialog.close();
+      if (dayDialog.open) dayDialog.close();
+      openDayKey = null;
+      flush();
+      if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+      key = null; data = null; categories = []; vaultSalt = null; remoteRef = null; remoteOk = false; localKey = null; setupName = null;
+      ['weeks', 'categories', 'annualList', 'entryCategory', 'userName'].forEach(id => { $(id).innerHTML = ''; });
+      ['totalExpense', 'lateExpense', 'totalIncome', 'monthNet', 'yearTotal'].forEach(id => { $(id).textContent = '—'; });
+      shell.hidden = true; gate.hidden = false;
+      gateForm.reset();
+      refreshMode(reason);
+      $('gateName').focus();
+    }
+    gateForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!window.crypto || !crypto.subtle) { showError('이 브라우저에서는 암호화 기능을 쓸 수 없습니다.'); return; }
+      if (mode === 'login' && lockoutLeft()) { showLockout(); return; }
+      const name = $('gateName').value.trim(), pin = $('gatePin').value;
+      if (!name) { showError('이름을 입력해 주세요.'); $('gateName').focus(); return; }
+      if (!/^\d{6}$/.test(pin)) { showError('비밀번호는 숫자 6자리로 입력해 주세요.'); $('gatePin').focus(); return; }
+      if (mode === 'setup' && pin !== $('gatePin2').value) { showError('비밀번호 확인이 일치하지 않습니다.'); $('gatePin2').focus(); return; }
+      showError(''); $('gateSubmit').disabled = true; $('gateSubmit').textContent = '확인 중…';
+      try {
+        await withTimeout(remoteReady, 10000);
+        const id = await nameId(name);
+        const ref = remoteCol ? remoteCol.doc('v-' + id) : null, lk = vaultKey + '-' + id;
+        if (mode === 'setup') {
+          if (name !== setupName) { setMode('login'); return; }
+          const remote = await fetchDoc(ref);
+          if (ref && remote === undefined) { showError('저장소에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.'); return; }
+          if (remote || readLocal(lk)) { setMode('login'); showError('이미 있는 이름이에요. 비밀번호를 확인해 주세요.'); return; }
+          remoteRef = ref; remoteOk = !!ref; localKey = lk;
+          vaultSalt = crypto.getRandomValues(new Uint8Array(16));
+          key = await deriveKey(name, pin, vaultSalt);
+          let legacy = null; try { legacy = JSON.parse(store.get(legacyKey) || 'null'); } catch {}
+          data = normalize(legacy);
+          save(); await flush();
+          store.del(legacyKey);
+          unlock(name);
+          return;
+        }
+        const remote = await fetchDoc(ref), local = readLocal(lk), vault = remote || local;
+        let opened = null, migrated = false, legacyRemoteOpened = false, legacyLocalOpened = false;
+        const legacyRef = remoteCol ? remoteCol.doc('vault') : null;
+        if (vault) {
+          opened = await tryOpen(name, pin, vault);
+          if (!opened) {
+            const count = recordFailure();
+            if (lockoutLeft()) showLockout(); else showError(`이름 또는 비밀번호가 맞지 않습니다. (${count}/5회)`);
+            $('gatePin').value = ''; $('gatePin').focus();
+            return;
+          }
+        } else {
+          // 이름별 저장 이전(하나로 저장하던 때)의 내역이 이 이름·비밀번호로 열리면 이 이름으로 옮깁니다.
+          const legacyRemote = await fetchDoc(legacyRef), legacyLocal = readLocal(vaultKey);
+          for (const [candidate, isRemote] of [[legacyRemote, true], [legacyLocal, false]]) {
+            if (!candidate) continue;
+            const o = await tryOpen(name, pin, candidate); if (!o) continue;
+            if (isRemote) legacyRemoteOpened = true; else legacyLocalOpened = true;
+            if (opened) opened.data = mergeData(opened.data, o.data); else opened = o;
+          }
+          if (!opened) { setupName = name; setMode('setup'); $('gatePin2').value = ''; $('gatePin2').focus(); return; }
+          migrated = true;
+        }
+        store.del(lockoutKey);
+        remoteRef = ref; remoteOk = !!ref && remote !== undefined; localKey = lk;
+        key = opened.k; vaultSalt = opened.salt; data = opened.data;
+        let needsSave = migrated || (remote === null && remoteOk);
+        if (remote) lastRemoteCt = remote.ct;
+        if (remote && local && local.synced !== true && local.ct !== remote.ct) {
+          // 동기화 전에 이 기기에만 저장된 내역을 합칩니다.
+          const o = await tryOpen(name, pin, local);
+          if (o) { data = mergeData(data, o.data); needsSave = true; } else store.set(lk + '-backup', JSON.stringify(local));
+        }
+        if (needsSave) {
+          save();
+          if (migrated) {
+            await flush();
+            if (legacyRemoteOpened && lastSyncState === 'ok') legacyRef.delete().catch(() => {});
+            if (legacyLocalOpened && readLocal(lk)) store.del(vaultKey);
+          }
+        } else setSync(remote ? 'ok' : ref ? 'fail' : 'local');
+        unlock(name);
+      } catch {
+        key = null; data = null;
+        showError('저장 공간을 사용할 수 없어 시작하지 못했습니다. 브라우저 설정을 확인해 주세요.');
+      } finally {
+        if (mode !== 'loading') {
+          if (!lockoutLeft()) $('gateSubmit').disabled = false;
+          $('gateSubmit').textContent = mode === 'setup' ? '시작하기' : '로그인';
+        }
+      }
+    });
+    for (const id of ['gatePin', 'gatePin2']) $(id).addEventListener('input', event => { event.target.value = event.target.value.replace(/\D/g, '').slice(0, 6); });
+    $('lockBtn').addEventListener('click', () => lock());
+
+    // 자동 잠금: 마지막 활동 후 설정한 시간이 지나면 잠급니다.
+    const autoLockKey = 'money-flow-autolock', maskKey = 'money-flow-masked';
+    let lastActive = Date.now();
+    const savedMinutes = store.get(autoLockKey);
+    $('autoLock').value = ['0', '1', '3', '5', '10', '30'].includes(savedMinutes) ? savedMinutes : '5';
+    $('autoLock').addEventListener('change', event => { store.set(autoLockKey, event.target.value); lastActive = Date.now(); });
+    const markActive = () => { lastActive = Date.now(); };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input', 'scroll'].forEach(type => document.addEventListener(type, markActive, { passive: true, capture: true }));
+    const checkIdle = () => {
+      const minutes = Number($('autoLock').value);
+      if (!key || !minutes) return;
+      if (Date.now() - lastActive >= minutes * 60000) lock('idle');
+    };
+    const idleTimer = setInterval(checkIdle, 5000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIdle(); });
+
+    // 금액 가리기: 금액을 누르면 모든 금액이 흐려지고, 다시 누르면 보입니다.
+    const applyMask = masked => {
+      document.body.classList.toggle('masked', masked);
+      document.querySelectorAll('.amt').forEach(el => { el.setAttribute('aria-pressed', String(masked)); el.title = masked ? '눌러서 금액 보이기' : '눌러서 금액 가리기'; });
+    };
+    const toggleMask = () => { const masked = !document.body.classList.contains('masked'); store.set(maskKey, masked ? '1' : '0'); applyMask(masked); };
+    document.addEventListener('click', event => { if (event.target.closest('.amt')) toggleMask(); });
+    document.addEventListener('keydown', event => { if ((event.key === 'Enter' || event.key === ' ') && event.target.closest && event.target.closest('.amt')) { event.preventDefault(); toggleMask(); } });
+    new MutationObserver(() => applyMask(document.body.classList.contains('masked'))).observe(document.getElementById('weeks'), { childList: true });
+    new MutationObserver(() => applyMask(document.body.classList.contains('masked'))).observe(document.getElementById('categories'), { childList: true });
+    applyMask(store.get(maskKey) === '1');
+    $('resetStart').addEventListener('click', () => { $('resetBox').hidden = false; $('resetCancel').focus(); });
+    $('resetCancel').addEventListener('click', () => { $('resetBox').hidden = true; $('resetStart').focus(); });
+    $('resetConfirm').addEventListener('click', async () => {
+      const name = $('gateName').value.trim();
+      if (!name) { showError('초기화할 이름을 먼저 입력해 주세요.'); $('gateName').focus(); return; }
+      $('resetConfirm').disabled = true;
+      await withTimeout(remoteReady, 10000);
+      const id = await nameId(name);
+      if (remoteCol) { try { await remoteCol.doc('v-' + id).delete(); } catch { $('resetConfirm').disabled = false; showError('저장소의 데이터를 지우지 못했어요. 잠시 후 다시 시도하세요.'); return; } }
+      [vaultKey + '-' + id, vaultKey + '-' + id + '-backup', lockoutKey].forEach(store.del);
+      $('resetConfirm').disabled = false;
+      clearInterval(lockTimer); setMode('login'); $('gatePin').value = '';
+      $('gateHint').textContent = `'${name}' 이름의 내역을 지웠어요. 같은 이름으로 로그인하면 새 비밀번호로 다시 시작할 수 있어요.`;
+      $('gatePin').focus();
+    });
+    $('gateName').addEventListener('input', () => { if (mode === 'setup') setMode('login'); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+    window.addEventListener('pagehide', () => flush());
+    lock();
+  </script>
+</body>
+</html>
