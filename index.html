@@ -83,6 +83,10 @@
     @media(prefers-reduced-motion:reduce){.dn-wrap svg [data-i],.dn-row{transition:none}}
     @media(max-width:700px){.donut-card{margin-bottom:16px}.donut-card .card-heading small{display:none}.dn-body{grid-template-columns:1fr;justify-items:center;gap:20px;padding:20px 18px}.dn-list{width:100%}}
     .brand-icon.brand-plain{background:none;font-size:30px}@media(max-width:700px){.brand-icon.brand-plain{font-size:25px}}
+    .gate-card[data-step=kakao] .pin-step,.gate-card[data-step=loading] .pin-step,.gate-card:not([data-step=kakao]) .kakao-step{display:none!important}
+    .kakao-step{display:grid;gap:12px}.kakao-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border:0;border-radius:12px;background:#fee500;color:#191919;font-weight:700;font-size:15px}.kakao-btn svg{width:20px;height:20px}.kakao-btn:hover{background:#f5dc00}.kakao-btn:disabled{opacity:.6;cursor:wait}
+    .gate-card .kakao-note{font-size:13px}.kakao-step .link{justify-self:center}
+    .kakao-account{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f4f8ff;border:1px solid #dce6f5;border-radius:12px;padding:10px 12px;font-size:13px;color:#46648c}.kakao-account span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kakao-account .link{flex:none;padding:4px 0}
   </style>
 </head>
 <body>
@@ -90,12 +94,18 @@
     <form id="gateForm" class="gate-card" novalidate>
       <div class="brand"><span class="brand-icon brand-plain" aria-hidden="true">💸</span><span>M0NEY FL0W</span></div>
       <div><h1 id="gateTitle">로그인</h1><p id="gateHint">이름과 숫자 6자리 비밀번호를 입력하세요.</p></div>
-      <label>이름<input id="gateName" type="text" maxlength="20" autocomplete="username" required></label>
-      <label>비밀번호 (숫자 6자리)<input id="gatePin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label>
-      <label id="gateConfirmField" hidden>비밀번호 확인<input id="gatePin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+      <div class="kakao-step">
+        <button type="button" id="kakaoLogin" class="kakao-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3.5C6.75 3.5 2.5 6.84 2.5 10.96c0 2.66 1.77 5 4.44 6.32l-.9 3.3c-.08.3.26.54.52.37l3.94-2.6c.48.06.98.1 1.5.1 5.25 0 9.5-3.34 9.5-7.49S17.25 3.5 12 3.5z"/></svg>카카오로 로그인</button>
+        <p class="kakao-note">카카오로 로그인하면 PC와 휴대폰에서 같은 내역을 볼 수 있어요. 로그인은 이 기기에 기억돼요.</p>
+        <button type="button" id="localOnly" class="link">로그인 없이 이 기기에서만 쓰기</button>
+      </div>
+      <div class="kakao-account pin-step" id="kakaoAccount" hidden><span id="kakaoAccountText"></span><button type="button" id="kakaoSwitch" class="link"></button></div>
+      <label class="pin-step">이름<input id="gateName" type="text" maxlength="20" autocomplete="username" required></label>
+      <label class="pin-step">비밀번호 (숫자 6자리)<input id="gatePin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label>
+      <label id="gateConfirmField" class="pin-step" hidden>비밀번호 확인<input id="gatePin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
       <p id="gateError" class="gate-error" role="alert" hidden></p>
-      <button id="gateSubmit" class="gate-submit" type="submit">로그인</button>
-      <div class="gate-reset" id="gateReset"><button type="button" id="resetStart" class="link">비밀번호를 잊으셨나요?</button><div id="resetBox" class="reset-box" hidden><p>비밀번호는 복구할 수 없어요. 초기화하면 위에 입력한 이름의 내역이 휴대폰·컴퓨터 등 모든 기기에서 삭제되고 새로 시작합니다. 다른 이름의 내역은 그대로예요.</p><button type="button" id="resetConfirm" class="danger">모든 데이터 삭제 후 새로 시작</button><button type="button" id="resetCancel" class="ghost">취소</button></div></div>
+      <button id="gateSubmit" class="gate-submit pin-step" type="submit">로그인</button>
+      <div class="gate-reset pin-step" id="gateReset"><button type="button" id="resetStart" class="link">비밀번호를 잊으셨나요?</button><div id="resetBox" class="reset-box" hidden><p>비밀번호는 복구할 수 없어요. 초기화하면 위에 입력한 이름의 내역이 휴대폰·컴퓨터 등 모든 기기에서 삭제되고 새로 시작합니다. 다른 이름의 내역은 그대로예요.</p><button type="button" id="resetConfirm" class="danger">모든 데이터 삭제 후 새로 시작</button><button type="button" id="resetCancel" class="ghost">취소</button></div></div>
     </form>
   </div>
   <div class="shell" hidden>
@@ -129,6 +139,7 @@
       <div class="dialog-actions"><button id="deleteEntry" class="delete-entry" type="button" hidden>삭제</button><button class="save-entry" type="submit">저장</button></div>
     </form>
   </dialog>
+  <script src="supabase-2.118.0.js"></script>
   <script>
     const now = new Date();
     let year = now.getFullYear(), month = now.getMonth();
@@ -167,12 +178,43 @@
     const withTimeout = (promise, ms, fallback) => Promise.race([promise, new Promise(resolve => setTimeout(() => resolve(fallback), ms))]);
     // 이름마다 따로 저장합니다. 저장 위치 이름은 이름을 해시한 값이라 이름 자체는 저장되지 않습니다.
     let remoteCol = null, remoteRef = null, localKey = null, remoteOk = false, lastRemoteCt = null, unsubscribe = null, lastSyncState = '';
+    // 카카오 로그인(Supabase)으로 기기 간 동기화. 내역은 비밀번호로 암호화한 상태로만 서버에 저장됩니다.
+    const SUPABASE_URL = 'https://xinlvvuohkhszokaolvc.supabase.co', SUPABASE_KEY = 'sb_publishable_VjRfgnb-pUjfFYjBLfsc0w_28rvF1Ke';
+    const modeKey = 'money-flow-login-mode', lastNameKey = 'money-flow-last-name';
+    let sb = null, kakaoUser = null, oauthError = '';
+    try {
+      const params = new URLSearchParams(location.search + '&' + location.hash.slice(1));
+      oauthError = params.get('error_description') || params.get('error') || '';
+      if (window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    } catch {}
+    function supabaseDoc(uid, nameKey) {
+      const read = () => sb.from('vaults').select('vault').eq('name_id', nameKey).maybeSingle();
+      const snap = row => ({ exists: !!row, data: () => (row ? row.vault : undefined), metadata: { hasPendingWrites: false, fromCache: false } });
+      return {
+        async get() { const { data, error } = await read(); if (error) throw error; return snap(data); },
+        async set(vault) {
+          const { error } = await sb.from('vaults').upsert({ user_id: uid, name_id: nameKey, vault, updated_at: new Date().toISOString() });
+          if (error) throw { code: /large|payload|413/i.test(error.message || '') ? 'invalid_argument' : 'unavailable', message: error.message };
+        },
+        async delete() { const { error } = await sb.from('vaults').delete().eq('name_id', nameKey); if (error) throw error; },
+        onSnapshot(next) {
+          const refresh = async () => { try { const { data, error } = await read(); if (!error) next(snap(data)); } catch {} };
+          const channel = sb.channel('vault-' + nameKey).on('postgres_changes', { event: '*', schema: 'public', table: 'vaults', filter: `name_id=eq.${nameKey}` }, refresh).subscribe();
+          const timer = setInterval(refresh, 30000);
+          return () => { clearInterval(timer); sb.removeChannel(channel); };
+        }
+      };
+    }
     const remoteReady = (async () => {
       try {
-        if (!window.claude || !claude.use) return;
-        const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-        const id = db && user ? await user.id() : null;
-        if (id) remoteCol = db.collection('data/users/' + id);
+        if (!sb) return;
+        const { data } = await withTimeout(sb.auth.getSession(), 10000, { data: {} });
+        const session = data && data.session;
+        if (location.search || location.hash) history.replaceState(null, '', location.pathname);
+        if (!session) return;
+        kakaoUser = session.user;
+        const uid = session.user.id;
+        remoteCol = { doc: nameKey => supabaseDoc(uid, nameKey) };
       } catch {}
     })();
     // 결과: 저장된 금고 객체, null(없음), undefined(연결 불가)
@@ -194,7 +236,7 @@
     }
     function setSync(state) {
       const el = document.getElementById('syncStatus'); if (!el) return;
-      const text = { ok: '모든 기기에 동기화됨 · 이 이름의 내역만 보여요', saving: '저장 중…', local: '이 기기(브라우저)에만 저장됨 · 다른 기기와 동기화되지 않아요', fail: '이 기기에만 저장됨 · 다른 기기와 동기화되지 않아요', big: '데이터가 너무 커서 동기화하지 못했어요 · 이 기기에는 저장됨' }[state];
+      const text = { ok: '카카오 계정으로 모든 기기에 동기화됨', saving: '저장 중…', local: '이 기기(브라우저)에만 저장됨 · 카카오로 로그인하면 동기화돼요', fail: '이 기기에만 저장됨 · 다른 기기와 동기화되지 않아요', big: '데이터가 너무 커서 동기화하지 못했어요 · 이 기기에는 저장됨' }[state];
       el.textContent = text || ''; el.dataset.state = state;
     }
     let pending = null, saveTimer = null;
@@ -445,8 +487,39 @@
       $('resetBox').hidden = true;
       showError('');
     }
+    function kakaoName() {
+      const m = (kakaoUser && kakaoUser.user_metadata) || {};
+      return m.name || m.nickname || m.full_name || m.preferred_username || '카카오 사용자';
+    }
+    function setStep(step) {
+      gateForm.dataset.step = step;
+      if (step === 'kakao') {
+        $('gateTitle').textContent = '로그인';
+        $('gateHint').textContent = oauthError ? '' : '카카오 계정으로 로그인한 다음, 이름과 6자리 비밀번호로 내역을 열어요.';
+        if (oauthError) showError(`카카오 로그인에 실패했어요. (${oauthError.slice(0, 120)})`);
+      } else if (step === 'loading') {
+        $('gateTitle').textContent = '불러오는 중…'; $('gateHint').textContent = '로그인 상태를 확인하고 있어요.';
+      }
+      $('kakaoAccount').hidden = step !== 'pin';
+      if (step === 'pin') {
+        $('kakaoAccountText').textContent = kakaoUser ? `카카오 · ${kakaoName()} 님으로 로그인됨` : '이 기기에서만 사용 중';
+        $('kakaoSwitch').textContent = kakaoUser ? '카카오 로그아웃' : '카카오로 로그인';
+        const last = store.get(lastNameKey);
+        if (last && !$('gateName').value) $('gateName').value = last;
+      }
+    }
     function refreshMode(reason) {
       setMode('login');
+      setStep('loading');
+      remoteReady.then(() => {
+        if (key) return;
+        setMode('login');
+        setStep(kakaoUser || store.get(modeKey) === 'local' || !sb ? 'pin' : 'kakao');
+        if (reason === 'idle') $('gateHint').textContent = '한동안 사용하지 않아 자동으로 잠겼습니다. 비밀번호를 다시 입력하세요.';
+        if (reason === 'changed') $('gateHint').textContent = '다른 기기에서 비밀번호나 데이터가 바뀌어 잠겼습니다. 다시 로그인하세요.';
+        if (lockoutLeft()) showLockout();
+        (gateForm.dataset.step === 'pin' ? ($('gateName').value ? $('gatePin') : $('gateName')) : $('kakaoLogin')).focus();
+      });
       if (reason === 'idle') $('gateHint').textContent = '한동안 사용하지 않아 자동으로 잠겼습니다. 다시 로그인하세요.';
       if (reason === 'changed') $('gateHint').textContent = '다른 기기에서 비밀번호나 데이터가 바뀌어 잠겼습니다. 다시 로그인하세요.';
       if (lockoutLeft()) showLockout();
@@ -469,6 +542,7 @@
     function unlock(name) {
       categories = data.categories;
       $('userName').textContent = `${name}님`;
+      store.set(lastNameKey, name);
       renderCategoryOptions(); render();
       gateForm.reset(); gate.hidden = true; shell.hidden = false;
       lastActive = Date.now();
@@ -500,7 +574,6 @@
       shell.hidden = true; gate.hidden = false;
       gateForm.reset();
       refreshMode(reason);
-      $('gateName').focus();
     }
     gateForm.addEventListener('submit', async event => {
       event.preventDefault();
@@ -628,6 +701,21 @@
       $('gatePin').focus();
     });
     $('gateName').addEventListener('input', () => { if (mode === 'setup') setMode('login'); });
+    async function startKakaoLogin() {
+      if (!sb) { showError('로그인 기능을 불러오지 못했어요. 새로고침 후 다시 시도하세요.'); return; }
+      $('kakaoLogin').disabled = true; showError('');
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: location.origin + location.pathname } });
+      if (error) { $('kakaoLogin').disabled = false; showError('카카오 로그인을 시작하지 못했어요. 잠시 후 다시 시도하세요.'); }
+    }
+    $('kakaoLogin').addEventListener('click', startKakaoLogin);
+    $('localOnly').addEventListener('click', () => { store.set(modeKey, 'local'); setStep('pin'); $('gateName').focus(); });
+    $('kakaoSwitch').addEventListener('click', async () => {
+      if (!kakaoUser) { store.del(modeKey); startKakaoLogin(); return; }
+      $('kakaoSwitch').disabled = true;
+      await flush();
+      try { await sb.auth.signOut(); } catch {}
+      store.del(modeKey); location.reload();
+    });
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
     window.addEventListener('pagehide', () => flush());
     lock();
