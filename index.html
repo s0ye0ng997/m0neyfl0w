@@ -177,7 +177,7 @@
     const readLocal = k => { try { const v = JSON.parse(store.get(k) || 'null'); return v && v.ct ? v : null; } catch { return null; } };
     const withTimeout = (promise, ms, fallback) => Promise.race([promise, new Promise(resolve => setTimeout(() => resolve(fallback), ms))]);
     // 이름마다 따로 저장합니다. 저장 위치 이름은 이름을 해시한 값이라 이름 자체는 저장되지 않습니다.
-    let remoteCol = null, remoteRef = null, localKey = null, remoteOk = false, lastRemoteCt = null, unsubscribe = null, lastSyncState = '';
+    let lastSyncError = '', remoteCol = null, remoteRef = null, localKey = null, remoteOk = false, lastRemoteCt = null, unsubscribe = null, lastSyncState = '';
     // 카카오 로그인(Supabase)으로 기기 간 동기화. 내역은 비밀번호로 암호화한 상태로만 서버에 저장됩니다.
     const SUPABASE_URL = 'https://xinlvvuohkhszokaolvc.supabase.co', SUPABASE_KEY = 'sb_publishable_VjRfgnb-pUjfFYjBLfsc0w_28rvF1Ke';
     const modeKey = 'money-flow-login-mode', lastNameKey = 'money-flow-last-name';
@@ -193,7 +193,7 @@
       return {
         async get() { const { data, error } = await read(); if (error) throw error; return snap(data); },
         async set(vault) {
-          const { error } = await sb.from('vaults').upsert({ user_id: uid, name_id: nameKey, vault, updated_at: new Date().toISOString() });
+          const { error } = await withTimeout(sb.from('vaults').upsert({ user_id: uid, name_id: nameKey, vault, updated_at: new Date().toISOString() }), 15000, { error: { message: 'timeout' } });
           if (error) throw { code: /large|payload|413/i.test(error.message || '') ? 'invalid_argument' : 'unavailable', message: error.message };
         },
         async delete() { const { error } = await sb.from('vaults').delete().eq('name_id', nameKey); if (error) throw error; },
@@ -224,9 +224,9 @@
       if (!ref) return undefined;
       try {
         const snap = await withTimeout(ref.get(), 10000, 'timeout');
-        if (snap === 'timeout') return undefined;
+        if (snap === 'timeout') { lastSyncError = 'timeout'; return undefined; }
         return snap.exists ? snap.data() : null;
-      } catch { return undefined; }
+      } catch (e) { lastSyncError = (e && (e.message || e.code)) || 'error'; return undefined; }
     }
     async function nameId(name) {
       const hash = await crypto.subtle.digest('SHA-256', te.encode('money-flow:' + name.normalize('NFC')));
@@ -239,7 +239,7 @@
     function setSync(state) {
       const el = document.getElementById('syncStatus'); if (!el) return;
       const text = { ok: '카카오 계정으로 모든 기기에 동기화됨', saving: '저장 중…', local: '이 기기(브라우저)에만 저장됨 · 카카오로 로그인하면 동기화돼요', fail: '이 기기에만 저장됨 · 다른 기기와 동기화되지 않아요', big: '데이터가 너무 커서 동기화하지 못했어요 · 이 기기에는 저장됨' }[state];
-      el.textContent = text || ''; el.dataset.state = state;
+      el.textContent = (text || '') + (state === 'fail' && lastSyncError ? ` (${lastSyncError})` : ''); el.dataset.state = state;
     }
     let pending = null, saveTimer = null;
     const save = () => {
@@ -257,7 +257,7 @@
         let state = 'local', synced = false;
         if (job.ref && job.ok) {
           try { lastRemoteCt = vault.ct; await job.ref.set(vault); synced = true; state = 'ok'; }
-          catch (error) { state = error && error.code === 'invalid_argument' && JSON.stringify(vault).length > 240000 ? 'big' : 'fail'; }
+          catch (error) { lastSyncError = (error && (error.message || error.code)) || 'error'; state = error && error.code === 'invalid_argument' && JSON.stringify(vault).length > 240000 ? 'big' : 'fail'; }
         } else if (job.ref) state = 'fail';
         if (job.lk) store.set(job.lk, JSON.stringify({ ...vault, synced }));
         lastSyncState = state;
