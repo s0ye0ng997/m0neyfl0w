@@ -25,6 +25,7 @@
     .week{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid #e4ecf8}.week:last-child{border-bottom:0}.day{min-height:168px;padding:13px 12px 11px;border-right:1px solid #e4ecf8;display:flex;flex-direction:column;gap:10px}.day:last-child{border-right:0}.day.outside{background:#f6faff;color:#a2b5ce}.day.today{background:#edf5ff}.date{font-size:14px;font-weight:700;width:29px;height:29px;display:grid;place-items:center;border-radius:9px}.today .date{background:#1975ff;color:#ffffff}.day:nth-child(7n+1) .date{color:#326cbb}.day:nth-child(7n) .date{color:#1975ff}.today .date{color:#ffffff!important}.day.outside .date{color:#a5b7cf}.entry{margin-top:1px;display:flex;align-items:center;gap:7px;font-size:12px;color:#8ba4c4;white-space:nowrap}.entry:before{content:"";width:5px;height:5px;background:#bdcce3;border-radius:50%}.day-total{margin-top:auto;padding-top:10px;border-top:1px dashed #dce8f8;display:flex;align-items:center;justify-content:space-between;color:#8198b6;font-size:12px}.day-total b{font-size:14px;color:#9aafca;font-weight:500}.outside .entry,.outside .day-total{visibility:hidden}.week-total{grid-column:1/-1;background:#edf5ff;display:flex;justify-content:flex-end;gap:20px;padding:12px 19px;color:#56759d;font-size:13px;font-weight:700;border-top:1px solid #dce8f8}.week-total b{min-width:75px;text-align:right;color:#829abc;font-size:14px;font-weight:500}
     .side{display:grid;gap:20px}.side .card-heading{padding:24px 22px 17px;border-bottom:0}.side .card-heading h2{font-size:17px}.category-head{display:grid;grid-template-columns:1fr 82px 46px;gap:6px;color:#8198b6;font-size:12px;padding:0 22px 10px;border-bottom:1px solid #e5edf9}.category-head span:not(:first-child){text-align:right}.category-list{padding:5px 22px 18px}.category{display:grid;grid-template-columns:1fr 82px 46px;gap:6px;align-items:center;min-height:39px;border-bottom:1px solid #edf3fc;font-size:13px;color:#314d73}.category:last-child{border-bottom:0}.category span:not(:first-child){text-align:right;color:#8da4c1}.category .name{display:flex;align-items:center;gap:9px;white-space:nowrap}.swatch{height:7px;width:7px;border-radius:2px;background:#1975ff;flex:none}.category:nth-child(4n+2) .swatch{background:#7db4ff}.category:nth-child(4n+3) .swatch{background:#527fe4}.category:nth-child(4n+4) .swatch{background:#a6ccff}.note-card{background:#e8f2ff;border:1px solid #d3e5ff;border-radius:19px;padding:23px}.note-card b{font-size:15px}.note-card p{font-size:13px;line-height:1.7;color:#5677a5;margin:10px 0 0}
     .annual{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px}.annual .card-heading{border-bottom:1px solid #e1eaf7}.annual-list{padding:10px 27px 23px}.annual-row{display:grid;grid-template-columns:82px 1fr 90px;align-items:center;min-height:64px;border-bottom:1px solid #e9f0fa;gap:22px;font-size:15px}.annual-row:last-child{border:0}.annual-row .bar{height:9px;border-radius:20px;background:#edf4ff}.annual-row .amount{text-align:right;color:#879fbe}.annual-note{padding:26px}.annual-note h2{font-size:18px;margin:0 0 12px}.annual-note p{font-size:14px;color:#657fa1;line-height:1.8;margin:0}.year-total{background:#103d91;color:white;border-radius:16px;padding:19px 21px;margin-top:23px;display:flex;justify-content:space-between;font-size:14px}.year-total b{font-size:18px;font-weight:500;color:#dceaff}
+    .loan-summary{display:block!important}.loan-input{display:grid;gap:8px;font-size:13px;font-weight:700;color:#4c6489}.loan-input input{width:100%;box-sizing:border-box;border:1px solid #cfdcf0;border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;color:#142c52;background:#f7faff}.loan-line{display:flex;justify-content:space-between;margin-top:18px;font-size:14px;color:#4c6489}.loan-line b{font-weight:600;color:#142c52}.loan-help{margin-top:16px!important;font-size:13px!important}.loan-row .value{text-align:right;font-weight:600;color:#142c52}.loan-row .value.zero{color:#a3b4cc;font-weight:500}.loan-row .bar i{display:block;height:100%;border-radius:20px;background:#1975ff}@media(max-width:1100px){.loan .loan-summary{order:-1}}
     footer{margin-top:26px;color:#879dba;font-size:12px;text-align:right}
     @media(max-width:1100px){.shell{padding:0 25px 50px}.workspace{grid-template-columns:1fr}.side{grid-template-columns:minmax(0,1fr) 280px}.annual{grid-template-columns:1fr}.annual-note{display:none}}
     @media(max-width:700px){.shell{padding:0 16px 44px}.topbar{height:70px}.brand{font-size:17px}.brand-icon{width:32px;height:32px;font-size:19px}.top-right .top-hint{display:none}.status{font-size:11px;padding:7px 9px}.intro{padding:33px 0 20px;display:block}.intro p{font-size:13px}.month-control{width:max-content;margin-top:22px}.tabs{margin-bottom:19px}.tab{font-size:13px;padding:13px 11px}.metrics{grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:16px}.metric{min-height:134px;padding:17px}.metric-label{font-size:12px}.metric-value{font-size:25px;margin:19px 0 7px}.metric-note{font-size:11px}.workspace,.side,.annual{gap:16px}.side{grid-template-columns:1fr}.card-heading{padding:18px}.card-heading h2{font-size:17px}.card-heading small{font-size:11px}.day{min-height:145px}.note-card{display:none}footer{text-align:center}.annual-list{padding:8px 18px 18px}.annual-row{grid-template-columns:44px 1fr 40px;gap:12px}}
@@ -48,7 +49,7 @@
     .auto-lock{display:flex;align-items:center;gap:6px;font-weight:600;color:#46648c}.auto-lock select{font:inherit;font-size:13px;border:1px solid #d5e2f4;border-radius:99px;padding:7px 10px;background:#fff;color:#24528e;cursor:pointer}.auto-lock select:focus-visible{outline:2px solid #1975ff;outline-offset:2px}
     .intro p.sync{font-size:13px;margin-top:8px;color:#2f7a4f;font-weight:600}.intro p.sync[data-state=fail],.intro p.sync[data-state=big]{color:#b3263a}.intro p.sync[data-state=local],.intro p.sync[data-state=saving]{color:#647c9d}
     .amt{cursor:pointer;border-radius:6px;transition:filter .2s}.amt:focus-visible{outline:2px solid #1975ff;outline-offset:2px}.amt-in{transition:filter .2s;display:inline-block}
-    body.masked .amt,body.masked .amt-in{filter:blur(7px)}body.masked .annual-row input:not(:focus){filter:blur(6px)}
+    body.masked .amt,body.masked .amt-in{filter:blur(7px)}body.masked .annual-row input:not(:focus),body.masked #loanPrincipal:not(:focus){filter:blur(6px)}
     @media(prefers-reduced-motion:reduce){.amt,.amt-in{transition:none}}
     @media(max-width:700px){.top-right{gap:7px}.auto-lock>span{display:none}.auto-lock select{font-size:12px;padding:6px 8px}.lock-btn{font-size:12px;padding:7px 11px}.status{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
     .wd-short{display:none}.day[data-day]{cursor:pointer}.day[data-day]:focus-visible{outline:2px solid #1975ff;outline-offset:-2px}
@@ -131,13 +132,13 @@
     <header class="topbar"><div class="brand"><span class="brand-icon brand-plain" aria-hidden="true">💸</span><span>M0NEY FL0W</span></div><div class="top-right"><span class="top-hint">MONTHLY MONEY PLANNER</span><span class="status" id="userName"></span><label class="auto-lock"><span>자동 잠금</span><select id="autoLock" aria-label="자동 잠금 시간"><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option><option value="30">30분</option><option value="0">끄기</option></select></label><button type="button" id="lockBtn" class="lock-btn">잠금</button></div></header>
     <main>
       <section class="intro"><div><div class="eyebrow">MONTHLY OVERVIEW</div><h1>내 자금의 행방👁️</h1><p>일자별 내역과 주간 합계, 소비 분류를 살펴보는 월간 일정표입니다.</p><p class="sync" id="syncStatus" role="status"></p></div><div class="month-control" aria-label="표시 월 선택"><button id="previous" type="button" aria-label="이전 달">‹</button><strong id="monthTitle" aria-live="polite"></strong><button id="next" type="button" aria-label="다음 달">›</button></div></section>
-      <div class="tabs" role="tablist" aria-label="M0NEY FL0W 보기"><button class="tab" id="tab-calendar" role="tab" aria-selected="true" aria-controls="view-calendar" type="button">월간 일정표</button><button class="tab" id="tab-annual" role="tab" aria-selected="false" aria-controls="view-annual" type="button">월별 카드 사용금액</button></div>
+      <div class="tabs" role="tablist" aria-label="M0NEY FL0W 보기"><button class="tab" id="tab-calendar" role="tab" aria-selected="true" aria-controls="view-calendar" type="button">월간 일정표</button><button class="tab" id="tab-annual" role="tab" aria-selected="false" aria-controls="view-annual" type="button">월별 카드 사용금액</button><button class="tab" id="tab-loan" role="tab" aria-selected="false" aria-controls="view-loan" type="button">내 대출 잔액</button></div>
       <section id="view-calendar" class="panel" role="tabpanel" aria-labelledby="tab-calendar">
         <div class="metrics"><div class="metric"><div class="metric-label">월 누적 사용액</div><div class="metric-value amt" tabindex="0" role="button" id="totalExpense">—</div><div class="metric-note">이달의 전체 지출</div></div><div class="metric"><div class="metric-label">18일 ~ 말일 사용액</div><div class="metric-value amt" tabindex="0" role="button" id="lateExpense">—</div><div class="metric-note">기간별 지출</div></div><div class="metric"><div class="metric-label">월 누적 수입</div><div class="metric-value amt" tabindex="0" role="button" id="totalIncome">—</div><div class="metric-note">이달의 수입</div></div><div class="metric"><div class="metric-label">월 차액</div><div class="metric-value amt" tabindex="0" role="button" id="monthNet">—</div><div class="metric-note">수입 − 지출 (자동 계산)</div></div></div>
         <section class="card donut-card" aria-labelledby="donutHeading"><div class="card-heading"><h2 id="donutHeading">소비분류별 지출</h2><small>큰 순서 · 상위 5개 + 그 외</small></div><div class="dn-body"><div class="dn-wrap" id="donutWrap"><svg id="donutSvg" viewBox="0 0 220 220" aria-hidden="true"></svg><div class="dn-center"><span id="donutCenterLabel">총지출</span><b class="amt" tabindex="0" role="button" id="donutTotal">—</b></div><div class="dn-tip" id="donutTip" role="status" hidden></div></div><div class="dn-list" id="donutLegend"></div></div></section>
         <div class="workspace"><section class="card calendar-card"><div class="card-heading"><h2 id="calendarHeading">월간 지출 일정</h2><small class="legend"><i class="lg spend" aria-hidden="true"></i>지출 많은 날<i class="lg earn" aria-hidden="true"></i>수입 많은 날</small></div><div class="calendar-scroll"><div class="calendar-inner"><div class="weekdays"><div class="weekday"><span class="wd-long">일요일</span><span class="wd-short">일</span></div><div class="weekday"><span class="wd-long">월요일</span><span class="wd-short">월</span></div><div class="weekday"><span class="wd-long">화요일</span><span class="wd-short">화</span></div><div class="weekday"><span class="wd-long">수요일</span><span class="wd-short">수</span></div><div class="weekday"><span class="wd-long">목요일</span><span class="wd-short">목</span></div><div class="weekday"><span class="wd-long">금요일</span><span class="wd-short">금</span></div><div class="weekday"><span class="wd-long">토요일</span><span class="wd-short">토</span></div></div><div id="weeks"></div></div></div></section><aside class="side"><section class="card"><div class="card-heading"><h2>소비분류</h2><small>누적 지출</small></div><div class="category-head"><span>분류</span><span>지출액</span><span>비율</span></div><div class="category-list" id="categories"></div><form id="categoryForm" class="category-form"><label for="newCategory">새 지출 항목</label><div><input id="newCategory" type="text" maxlength="20" required placeholder="예: 병원비" autocomplete="off"><button type="submit">항목 추가</button></div><p id="categoryError" role="alert" hidden></p></form></section><div class="note-card"><b>월간 관리 메모</b><p>날짜를 눌러 지출·수입 내역을 입력하세요. 입력값은 현재 브라우저에 자동 저장됩니다.</p></div></aside></div>
       </section>
-      <section id="view-annual" class="panel" role="tabpanel" aria-labelledby="tab-annual" hidden><div class="annual"><section class="card"><div class="card-heading"><h2 id="annualHeading">월별 카드 사용금액</h2><small>단위 원</small></div><div id="annualList" class="annual-list"></div></section><div class="card annual-note"><h2>한 해의 카드 사용 현황</h2><p>원본 시트의 ‘월별 카드 사용금액’ 표를 별도 화면으로 정리했습니다. 월별 금액을 직접 입력할 수 있습니다. 입력값은 현재 브라우저에 자동 저장됩니다.</p><div class="year-total"><span>연간 합계</span><b class="amt" tabindex="0" role="button" id="yearTotal">—</b></div></div></div></section>
+      <section id="view-annual" class="panel" role="tabpanel" aria-labelledby="tab-annual" hidden><div class="annual"><section class="card"><div class="card-heading"><h2 id="annualHeading">월별 카드 사용금액</h2><small>단위 원</small></div><div id="annualList" class="annual-list"></div></section><div class="card annual-note"><h2>한 해의 카드 사용 현황</h2><p>원본 시트의 ‘월별 카드 사용금액’ 표를 별도 화면으로 정리했습니다. 월별 금액을 직접 입력할 수 있습니다. 입력값은 현재 브라우저에 자동 저장됩니다.</p><div class="year-total"><span>연간 합계</span><b class="amt" tabindex="0" role="button" id="yearTotal">—</b></div></div></div></section><section id="view-loan" class="panel" role="tabpanel" aria-labelledby="tab-loan" hidden><div class="annual loan"><section class="card"><div class="card-heading"><h2 id="loanHeading">월별 대출이자</h2><small>단위 원</small></div><div id="loanList" class="annual-list"></div></section><div class="card annual-note loan-summary"><h2>내 대출 잔액</h2><label class="loan-input"><span>대출금</span><input id="loanPrincipal" type="number" min="0" step="1" inputmode="numeric" placeholder="대출금 입력" aria-label="대출금"></label><div class="loan-line"><span>대출이자 합계</span><b class="amt" tabindex="0" role="button" id="loanPaid">—</b></div><div class="year-total"><span>잔액 총계</span><b class="amt" tabindex="0" role="button" id="loanBalance">—</b></div><p class="loan-help">지출에서 분류를 ‘대출이자’로 기록하면 그 금액이 대출금에서 자동으로 빠져요.</p></div></div></section>
     </main><footer>M0NEY FL0W</footer>
   <div class="welcome" id="welcome" hidden role="status" aria-live="polite"><div class="welcome-stack"><div class="welcome-card welcome-back" aria-hidden="true"><span class="welcome-emoji">🎉</span><p class="welcome-title"></p><p class="welcome-sub">🪽이번 달도 들숨에 재력이 깃들길🪽</p></div><div class="welcome-card welcome-fg"><span class="welcome-emoji" aria-hidden="true">🎉</span><p class="welcome-title"></p><p class="welcome-sub">🪽이번 달도 들숨에 재력이 깃들길🪽</p></div></div></div>
   </div>
@@ -163,13 +164,15 @@
   <script>
     const now = new Date();
     let year = now.getFullYear(), month = now.getMonth();
-    const defaultCategories = ['식사','편의점','카페','교통','택시','쇼핑','문화','구독','점술상담','쿠팡','기타','통신','생활용품'];
+    const defaultCategories = ['식사','편의점','카페','교통','택시','쇼핑','문화','구독','점술상담','쿠팡','기타','통신','생활용품','대출이자'];
     const legacyKey = 'money-calendar-v1', vaultKey = 'money-flow-vault-v1', lockoutKey = 'money-flow-lockout';
     const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch {} } };
     const normalize = stored => {
       const ok = stored && Array.isArray(stored.entries) && stored.cardAmounts && typeof stored.cardAmounts === 'object';
       const result = ok ? stored : { entries: [], cardAmounts: {} };
       if (!Array.isArray(result.categories)) result.categories = [...defaultCategories];
+      if (!result.loanCategoryAdded) { if (!result.categories.includes('대출이자')) result.categories.push('대출이자'); result.loanCategoryAdded = true; }
+      if (!result.loan || typeof result.loan !== 'object') result.loan = {};
       return result;
     };
     let data = null, categories = [], key = null, vaultSalt = null, saveChain = Promise.resolve();
@@ -290,6 +293,7 @@
       extra.entries.forEach(item => { if (!ids.has(item.id)) base.entries.push(item); });
       Object.entries(extra.cardAmounts).forEach(([month, amount]) => { if (!(month in base.cardAmounts)) base.cardAmounts[month] = amount; });
       extra.categories.forEach(name => { if (!base.categories.includes(name)) base.categories.push(name); });
+      if (base.loan.principal == null && extra.loan && extra.loan.principal != null) base.loan.principal = extra.loan.principal;
       return base;
     };
     const pad = n => String(n).padStart(2, '0');
@@ -350,7 +354,22 @@
         return `<label class="annual-row"><b>${pad(i + 1)}월</b><div class="bar" aria-hidden="true"></div><input type="number" min="0" step="1" inputmode="numeric" data-card-month="${monthId}" aria-label="${year}년 ${i + 1}월 카드 사용금액" placeholder="금액 입력" value="${amount ?? ''}"></label>`;
       }).join('');
       document.getElementById('yearTotal').textContent = money(Array.from({length: 12}, (_, i) => Number(data.cardAmounts[`${year}-${pad(i + 1)}`] || 0)).reduce((a,b) => a + b, 0));
+      renderLoan();
       if (dayDialog.open) renderDay();
+    }
+    // 내 대출 잔액: 대출금 − 지금까지 ‘대출이자’로 기록한 지출 합계
+    function renderLoan() {
+      if (!data) return;
+      const interest = data.entries.filter(item => item.kind === 'expense' && item.category === '대출이자');
+      const byMonth = Array.from({length: 12}, (_, i) => interest.filter(item => item.date.startsWith(`${year}-${pad(i + 1)}`)).reduce((t, item) => t + Number(item.amount), 0));
+      const top = Math.max(...byMonth, 1), paid = interest.reduce((t, item) => t + Number(item.amount), 0), principal = data.loan.principal;
+      document.getElementById('loanHeading').textContent = `${year}년 월별 대출이자`;
+      document.getElementById('loanList').innerHTML = byMonth.map((v, i) => `<div class="annual-row loan-row"><b>${pad(i + 1)}월</b><div class="bar" aria-hidden="true"><i style="width:${v ? Math.max(4, v / top * 100) : 0}%"></i></div><span class="value amt${v ? '' : ' zero'}" tabindex="0" role="button">${v ? escapeHtml(money(v)) : '—'}</span></div>`).join('')
+        + `<div class="annual-row loan-row"><b>합계</b><div></div><span class="value amt" tabindex="0" role="button">${escapeHtml(money(byMonth.reduce((a, b) => a + b, 0)))}</span></div>`;
+      const field = document.getElementById('loanPrincipal');
+      if (document.activeElement !== field) field.value = principal ?? '';
+      document.getElementById('loanPaid').textContent = money(paid);
+      document.getElementById('loanBalance').textContent = principal == null ? '대출금을 입력하세요' : money(principal - paid);
     }
     // 소비분류 도넛: 이번 달 지출을 큰 순서로 5개 + 그 외로 묶어 보여 줍니다.
     const DONUT_COLORS = ['#7fa9ee', '#f5a98a', '#c9a8ef', '#7fcfb6', '#f1c86e'], DONUT_OTHER = '#a3adbd';
@@ -483,6 +502,13 @@
       if (field.value === '') delete data.cardAmounts[field.dataset.cardMonth]; else data.cardAmounts[field.dataset.cardMonth] = amount;
       save();
       document.getElementById('yearTotal').textContent = money(Array.from({length: 12}, (_, i) => Number(data.cardAmounts[`${year}-${pad(i + 1)}`] || 0)).reduce((a,b) => a + b, 0));
+    });
+    document.getElementById('loanPrincipal').addEventListener('input', event => {
+      if (!data) return;
+      const field = event.target, amount = Number(field.value);
+      if (field.value && (!Number.isSafeInteger(amount) || amount < 0)) { field.setCustomValidity('0원 이상의 정수를 입력해 주세요.'); field.reportValidity(); field.setCustomValidity(''); return; }
+      if (field.value === '') delete data.loan.principal; else data.loan.principal = amount;
+      save(); renderLoan();
     });
     document.getElementById('previous').addEventListener('click', () => { month--; if (month < 0) { month = 11; year--; } render(); });
     document.getElementById('next').addEventListener('click', () => { month++; if (month > 11) { month = 0; year++; } render(); });
@@ -626,8 +652,8 @@
       flush();
       if (unsubscribe) { unsubscribe(); unsubscribe = null; }
       key = null; data = null; categories = []; vaultSalt = null; remoteRef = null; remoteOk = false; localKey = null; setupName = null;
-      ['weeks', 'categories', 'annualList', 'entryCategory', 'userName', 'donutSvg', 'donutLegend'].forEach(id => { $(id).innerHTML = ''; });
-      ['totalExpense', 'lateExpense', 'totalIncome', 'monthNet', 'yearTotal', 'donutTotal'].forEach(id => { $(id).textContent = '—'; });
+      ['weeks', 'categories', 'annualList', 'loanList', 'entryCategory', 'userName', 'donutSvg', 'donutLegend'].forEach(id => { $(id).innerHTML = ''; });
+      ['totalExpense', 'lateExpense', 'totalIncome', 'monthNet', 'yearTotal', 'donutTotal', 'loanPaid', 'loanBalance'].forEach(id => { $(id).textContent = '—'; }); $('loanPrincipal').value = '';
       shell.hidden = true; gate.hidden = false;
       gateForm.reset();
       refreshMode(reason);
