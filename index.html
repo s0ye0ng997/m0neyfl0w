@@ -710,7 +710,9 @@
       setReceiptStatus('');
       document.getElementById('categoryField').hidden = document.getElementById('entryKind').value !== 'expense';
       dialog.showModal();
-      document.getElementById('entryAmount').focus();
+      // 휴대폰에서는 키보드를 바로 띄우지 않고, 창 맨 위(영수증 자동 입력)부터 보여 줘요.
+      if (window.matchMedia && matchMedia('(pointer: coarse)').matches) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); dialog.scrollTop = 0; form.scrollTop = 0; requestAnimationFrame(() => { dialog.scrollTop = 0; }); }
+      else document.getElementById('entryAmount').focus();
     }
     weeksEl.addEventListener('click', event => {
       const add = event.target.closest('[data-date]'), edit = event.target.closest('[data-id]');
