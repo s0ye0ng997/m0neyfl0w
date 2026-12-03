@@ -32,6 +32,7 @@
     .period{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:-10px 0 24px}.period-seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#eef3fb}.period-seg button{border:0;border-radius:9px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;color:#657fa1;background:transparent;cursor:pointer;white-space:nowrap}.period-seg button[aria-checked=true]{background:#fff;color:#1975ff;box-shadow:0 1px 4px rgba(28,66,130,.12)}.period-custom{display:flex;align-items:center;gap:8px;color:#657fa1}.period-custom[hidden]{display:none}.period-custom input{border:1px solid #dce6f5;border-radius:10px;padding:7px 10px;font:inherit;font-size:14px;font-weight:600;color:#142c52;background:#fff;min-width:0}.period-label{font-size:13px;font-weight:600;color:#657fa1}@media(max-width:700px){.period{margin:-6px 0 18px}.period-seg{display:grid;grid-template-columns:repeat(5,1fr);width:100%}.period-seg button{padding:8px 2px}.period-custom{flex:1 1 100%;min-width:0}.period-custom input{flex:1 1 0;width:0}}.year-total>span{white-space:nowrap}
     .intro p{word-break:keep-all}
     .category-head,.category{grid-template-columns:1fr 82px 46px 24px!important}.cat-del{border:0;background:transparent;color:#a3b4cc;font-size:17px;line-height:1;width:24px;height:24px;border-radius:7px;padding:0;cursor:pointer;justify-self:end}.cat-del:hover,.cat-del:focus-visible{background:#ffdde8;color:#d0587e;outline:none}#catDelDialog{width:min(400px,calc(100vw - 24px));border:1px solid #dce6f5;border-radius:20px;padding:0;color:#142c52;box-shadow:0 24px 70px #103d9133}#catDelDialog::backdrop{background:#09255288}.cat-del-msg{margin:0;font-size:14px;line-height:1.6;color:#4b6688;word-break:keep-all}.cat-del-msg b{color:#142c52}.cat-del-move{display:grid;gap:7px;font-size:13px;font-weight:700;color:#46648c}.cat-del-move[hidden]{display:none}#catDelTarget{font:inherit;font-size:15px;font-weight:600;width:100%;min-height:44px;border:1px solid #cbdcf2;border-radius:10px;padding:9px 11px;color:#142c52;background:#fff}#catDelOk{background:#ffdde8;color:#a3355a}#catDelOk:hover{background:#ffd0de}
+    .cat-handle{flex:none;display:grid;gap:3px;align-content:center;width:24px;height:30px;margin:0 -3px 0 -7px;padding:0 6px;border:0;border-radius:7px;background:transparent;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.cat-handle i{display:block;height:2px;border-radius:2px;background:#b5c4d8}.cat-handle:hover i,.cat-handle:focus-visible i,.category.dragging .cat-handle i{background:#1975ff}.cat-handle:focus-visible{outline:2px solid #1975ff}.category.dragging{position:relative;z-index:2;background:#f1f6ff;border-radius:10px;box-shadow:0 6px 18px rgba(28,66,130,.14);border-bottom-color:transparent}.category.dragging .cat-handle{cursor:grabbing}body.cat-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
     footer{margin-top:26px;color:#879dba;font-size:12px;text-align:right}
     @media(max-width:1100px){.shell{padding:0 25px 50px}.workspace{grid-template-columns:1fr}.side{grid-template-columns:minmax(0,1fr) 280px}.annual{grid-template-columns:1fr}.annual-note{display:none}}
     @media(max-width:700px){.shell{padding:0 16px 44px}.topbar{height:70px}.brand{font-size:17px}.brand-icon{width:32px;height:32px;font-size:19px}.top-right .top-hint{display:none}.status{font-size:11px;padding:7px 9px}.intro{padding:33px 0 20px;display:block}.intro p{font-size:13px}.month-control{width:max-content;margin-top:22px}.tabs{margin-bottom:19px}.tab{font-size:13px;padding:13px 11px}.metrics{grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:16px}.metric{min-height:134px;padding:17px}.metric-label{font-size:12px}.metric-value{font-size:25px;margin:19px 0 7px}.metric-note{font-size:11px}.workspace,.side,.annual{gap:16px}.side{grid-template-columns:1fr}.card-heading{padding:18px}.card-heading h2{font-size:17px}.card-heading small{font-size:11px}.day{min-height:145px}.note-card{display:none}footer{text-align:center}.annual-list{padding:8px 18px 18px}.annual-row{grid-template-columns:44px 1fr 40px;gap:12px}}
@@ -447,7 +448,7 @@
       weeksEl.innerHTML = html;
       document.getElementById('categories').innerHTML = categories.map(name => {
         const value = sum(expenses.filter(item => item.category === name)), total = sum(expenses);
-        return `<div class="category"><span class="name"><i class="swatch" aria-hidden="true"></i>${escapeHtml(name)}</span><span class="amt" tabindex="0" role="button">${value ? escapeHtml(money(value)) : '—'}</span><span>${total ? Math.round(value / total * 100) + '%' : '—'}</span>${name === '대출이자' ? '<span></span>' : `<button type="button" class="cat-del" data-cat="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 분류 삭제" title="분류 삭제">×</button>`}</div>`;
+        return `<div class="category" data-cat="${escapeHtml(name)}"><span class="name"><button type="button" class="cat-handle" aria-label="${escapeHtml(name)} 순서 바꾸기 (위·아래 화살표)" title="끌어서 순서 바꾸기"><i></i><i></i><i></i></button><i class="swatch" aria-hidden="true"></i>${escapeHtml(name)}</span><span class="amt" tabindex="0" role="button">${value ? escapeHtml(money(value)) : '—'}</span><span>${total ? Math.round(value / total * 100) + '%' : '—'}</span>${name === '대출이자' ? '<span></span>' : `<button type="button" class="cat-del" data-cat="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 분류 삭제" title="분류 삭제">×</button>`}</div>`;
       }).join('');
       renderDonut(expenses, pm);
       // 월별 카드 사용금액: 월간 일정표의 지출(대출이자 제외)을 달마다 자동으로 더해요.
@@ -552,6 +553,46 @@
     document.addEventListener('pointerdown', event => { if (!donutWrap.contains(event.target)) hideDonutTip(); });
     donutLegend.addEventListener('pointerover', event => { const row = event.target.closest('.dn-row'); setDonutActive(row ? Number(row.dataset.i) : null); });
     donutLegend.addEventListener('pointerleave', () => setDonutActive(null));
+    // 소비분류 순서: 왼쪽 삼단 바를 끌어 옮기거나, 바를 고른 뒤 위·아래 화살표로 옮겨요. 내역 입력 창의 분류 순서도 같이 바뀌어요.
+    const catListEl = document.getElementById('categories');
+    let catDrag = null;
+    function commitCatOrder() {
+      const order = [...catListEl.querySelectorAll('.category')].map(row => row.dataset.cat);
+      if (order.length !== categories.length || order.every((name, i) => name === categories[i])) return false;
+      categories.splice(0, categories.length, ...order); save(); renderCategoryOptions(); render(); return true;
+    }
+    catListEl.addEventListener('pointerdown', event => {
+      const handle = event.target.closest('.cat-handle'); if (!handle || !data) return;
+      event.preventDefault();
+      const row = handle.closest('.category');
+      catDrag = { row, id: event.pointerId };
+      try { handle.setPointerCapture(event.pointerId); } catch {}
+      row.classList.add('dragging'); document.body.classList.add('cat-dragging');
+    });
+    catListEl.addEventListener('pointermove', event => {
+      if (!catDrag || event.pointerId !== catDrag.id) return;
+      event.preventDefault();
+      let before = null;
+      for (const r of catListEl.querySelectorAll('.category')) { if (r === catDrag.row) continue; const box = r.getBoundingClientRect(); if (event.clientY < box.top + box.height / 2) { before = r; break; } }
+      if (catDrag.row.nextElementSibling !== before && before !== catDrag.row) catListEl.insertBefore(catDrag.row, before);
+      if (event.clientY < 70) window.scrollBy(0, -10); else if (event.clientY > window.innerHeight - 70) window.scrollBy(0, 10);
+    });
+    const endCatDrag = event => {
+      if (!catDrag || (event && event.pointerId !== catDrag.id)) return;
+      const name = catDrag.row.dataset.cat; catDrag.row.classList.remove('dragging'); document.body.classList.remove('cat-dragging'); catDrag = null;
+      if (commitCatOrder()) { const h = catListEl.querySelector(`.category[data-cat="${CSS.escape(name)}"] .cat-handle`); if (h) h.focus({ preventScroll: true }); }
+    };
+    catListEl.addEventListener('pointerup', endCatDrag);
+    catListEl.addEventListener('pointercancel', endCatDrag);
+    window.addEventListener('pointerup', endCatDrag); window.addEventListener('pointercancel', endCatDrag);
+    catListEl.addEventListener('keydown', event => {
+      const handle = event.target.closest('.cat-handle'); if (!handle || !data || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+      event.preventDefault();
+      const name = handle.closest('.category').dataset.cat, i = categories.indexOf(name), j = i + (event.key === 'ArrowUp' ? -1 : 1);
+      if (i < 0 || j < 0 || j >= categories.length) return;
+      [categories[i], categories[j]] = [categories[j], categories[i]]; save(); renderCategoryOptions(); render();
+      const h = catListEl.querySelector(`.category[data-cat="${CSS.escape(name)}"] .cat-handle`); if (h) h.focus();
+    });
     // 분류 삭제: 내역이 있으면 다른 분류를 골라 옮긴 뒤 지워요. ‘대출이자’는 대출 탭이 쓰고 있어서 지울 수 없어요.
     const catDelDialog = document.getElementById('catDelDialog');
     let deletingCat = null;
@@ -602,7 +643,7 @@
       openCategory(part.note ? `그 외 (${part.note})` : part.name, part.note ? part.note.split('·') : [part.name]);
     });
     document.getElementById('categories').addEventListener('click', event => {
-      const row = event.target.closest('.category'); if (!row || event.target.closest('.amt')) return;
+      const row = event.target.closest('.category'); if (!row || event.target.closest('.amt') || event.target.closest('.cat-handle')) return;
       const name = row.querySelector('.name').textContent.trim(); openCategory(name, [name]);
     });
     document.getElementById('catList').addEventListener('click', event => {
