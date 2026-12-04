@@ -94,7 +94,9 @@
     .bn-stage{padding:18px;background:#e9eef6;border-radius:0 0 20px 20px;overflow:hidden;display:flex;justify-content:center}
     .bn-device{flex:none;background:#f4f8ff;transform-origin:top left;border-radius:14px;box-shadow:0 10px 30px rgba(20,44,82,.18);overflow:hidden;padding:0 46px 30px;font-family:inherit;color:#142c52}
     .bn-dev-top{height:88px;display:flex;align-items:center;gap:20px;border-bottom:1px solid #d5e2f4}.bn-dev-logo{font-weight:800;font-size:21px;letter-spacing:-.04em;white-space:nowrap}.bn-dev-tabs{flex:1;display:flex;justify-content:center;align-self:stretch;overflow:hidden}.bn-dev-tabs i{font-style:normal;display:flex;align-items:center;padding:0 16px;font-size:15px;font-weight:700;color:#657fa1;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}.bn-dev-tabs i.on{color:#1975ff;border-bottom-color:#1975ff}.bn-dev-right{display:flex;gap:10px}.bn-dev-right i{width:90px;height:34px;border-radius:99px;background:#fff;border:1px solid #d5e2f4}.bn-dev-right i.blue{width:60px;background:#1975ff;border-color:#1975ff}
-    .bn-dev-banner{margin:26px 0 0;aspect-ratio:5/1}.bn-dev-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px}
+    .bn-dev-banner{margin:26px 0 0;aspect-ratio:5/1;position:relative;overflow:hidden;border-radius:14px}.bn-dev-track{display:flex;height:100%;transition:transform .6s cubic-bezier(.45,.05,.25,1)}.bn-dev-track img{flex:0 0 100%;min-width:0;display:block;width:100%;height:100%;object-fit:cover}.bn-dev-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px}.bn-dev-dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.55);transition:width .3s}.bn-dev-dots i.on{width:18px;background:#fff}.bn-device.mobile .bn-dev-dots{bottom:5px;gap:5px}.bn-device.mobile .bn-dev-dots i{width:5px;height:5px}.bn-device.mobile .bn-dev-dots i.on{width:13px}
+    .bn-list{display:flex;gap:12px;padding:16px 22px;overflow-x:auto}.bn-item{flex:none;width:220px;border:2px solid transparent;border-radius:14px;background:#f4f8ff;padding:8px;text-align:left;cursor:pointer;display:grid;gap:6px;font:inherit;color:#24528e}.bn-item[aria-current=true]{border-color:var(--blue);background:#eef5ff}.bn-item .bn-item-img{aspect-ratio:5/1;border-radius:8px;overflow:hidden;background:#e3ebf6;display:grid;place-items:center;font-size:12px;color:#8399b8}.bn-item .bn-item-img img{width:100%;height:100%;object-fit:cover;display:block}.bn-item b{font-size:13px}.bn-item small{font-size:11.5px;color:#7d93b3;font-weight:600}.bn-item small.warn{color:#b26a00}
+    .bn-edit-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}.bn-edit-head h2{font-size:17px;margin:0;letter-spacing:-.04em}.bn-edit-head .tools,.bn-prev-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#bnRoll[aria-pressed=true]{background:#eef5ff;border-color:var(--blue);color:var(--blue)}
     .bn-dev-intro{padding:30px 0 22px}.bn-dev-intro small{font-size:12px;font-weight:800;letter-spacing:.17em;color:#1975ff}.bn-dev-intro b{display:block;font-size:44px;letter-spacing:-.06em;margin:12px 0 0}.bn-dev-intro p{font-size:15px;color:#627c9f;margin:13px 0 0}
     .bn-dev-dash{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}.bn-dev-dash i{height:220px;border-radius:24px;background:linear-gradient(150deg,#e9e4ff,#d4f0ff);border:1px solid #dde7f6}
     .bn-device.tablet .bn-dev-top{height:auto;flex-wrap:wrap;padding-top:14px}.bn-device.tablet .bn-dev-logo,.bn-device.tablet .bn-dev-right{min-height:48px;display:flex;align-items:center}.bn-device.tablet .bn-dev-right{margin-left:auto}.bn-device.tablet .bn-dev-tabs{order:3;flex-basis:100%;justify-content:flex-start}.bn-device.tablet .bn-dev-tabs i{padding:13px 14px}.bn-device.tablet .bn-dev-dash{grid-template-columns:1fr}
@@ -285,7 +287,12 @@
       <div class="view" data-view="banner" hidden>
       <div class="sec-title" style="margin-top:0"><h2>배너 관리</h2><small class="muted" id="bnStatus"></small></div>
       <div class="notice">🖼️ 앱 맨 위 배너를 바꿔요. 사진을 고르면 아래에서 웹(PC)·태블릿·모바일 화면으로 먼저 확인하고, <b>저장</b>을 눌러야 모든 사용자에게 바뀌어요.</div>
+      <section class="card" style="margin-bottom:14px">
+        <div class="card-heading"><h2>배너 목록 <small id="bnListInfo"></small></h2><button class="btn primary" id="bnAdd">+ 배너 추가</button></div>
+        <div class="bn-list" id="bnList"></div>
+      </section>
       <section class="card bn-card">
+        <div class="bn-edit-head"><h2 id="bnEditTitle">1번째 배너</h2><div class="tools"><button class="btn" id="bnUp" title="앞으로">◀ 앞으로</button><button class="btn" id="bnDown" title="뒤로">뒤로 ▶</button><button class="btn danger" id="bnDel">이 배너 빼기</button></div></div>
         <div class="bn-slots">
           <div class="bn-slot">
             <div class="bn-slot-head"><b>웹·태블릿 배너</b><small>권장 2000×400px (5:1) · JPG/PNG/WebP</small></div>
@@ -306,11 +313,11 @@
       </section>
       <section class="card" style="margin-top:14px">
         <div class="card-heading"><h2>미리보기 <small id="bnDevSize"></small></h2>
-          <div class="seg-group" role="group" aria-label="미리보기 화면"><button type="button" data-dev="pc" aria-pressed="true">🖥️ 웹(PC)</button><button type="button" data-dev="tablet" aria-pressed="false">📲 태블릿</button><button type="button" data-dev="mobile" aria-pressed="false">📱 모바일</button></div>
+          <div class="bn-prev-tools"><button type="button" class="btn" id="bnRoll" aria-pressed="false">▶ 롤링 보기</button><div class="seg-group" role="group" aria-label="미리보기 화면"><button type="button" data-dev="pc" aria-pressed="true">🖥️ 웹(PC)</button><button type="button" data-dev="tablet" aria-pressed="false">📲 태블릿</button><button type="button" data-dev="mobile" aria-pressed="false">📱 모바일</button></div></div>
         </div>
         <div class="bn-stage" id="bnStage"><div class="bn-device" id="bnDevice">
           <div class="bn-dev-top"><span class="bn-dev-logo">💸 M0NEY FL0W</span><span class="bn-dev-tabs"><i class="on">월간 일정표</i><i>자금 계획</i><i>월별 카드 사용금액</i><i>내 적금 총액</i><i>내 대출 잔액</i></span><span class="bn-dev-right"><i></i><i class="blue"></i></span></div>
-          <div class="bn-dev-banner" id="bnDevBanner"><img id="bnDevImg" alt=""></div>
+          <div class="bn-dev-banner" id="bnDevBanner"><div class="bn-dev-track" id="bnDevTrack"></div><div class="bn-dev-dots" id="bnDevDots"></div></div>
           <div class="bn-dev-intro"><small>MONTHLY OVERVIEW</small><b>적어야 산다💵✍️</b><p>지난 소비부터 앞으로 나갈 돈까지, 내 돈의 흐름을 일정표로 관리해요.</p></div>
           <div class="bn-dev-dash"><i></i><i></i></div>
         </div></div>
@@ -542,12 +549,16 @@
     }
     document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
     // ---------- 배너 ----------
-    // 사진은 브라우저에서 WebP로 줄인 뒤 공개 저장소(site)에 올리고, 어떤 사진을 쓸지는 admin_set_banner 로 저장해요.
-    const BN_DEFAULT = { pc: { url: '../top-banner.webp', w: 2000, h: 400 }, mobile: null, alt: 'M0NEY FL0W · 내 돈의 흐름을 한번에 — MZ들의 수기형 가계부', isDefault: true };
+    // 배너는 여러 개 둘 수 있고, 앱에서는 5초마다 다음 배너로 넘어가요.
+    // 사진은 브라우저에서 WebP로 줄인 뒤 공개 저장소(site)에 올리고, 목록은 admin_set_banner 로 저장해요.
+    // 저장 형식: { slides: [{pc, mobile, alt}, …], interval: 5, ...첫 배너(pc·mobile·alt) } — 첫 배너를 맨 위에도 두어 예전 형식과 호환돼요.
+    const BN_ALT = 'M0NEY FL0W · 내 돈의 흐름을 한번에 — MZ들의 수기형 가계부';
+    const BN_DEFAULT_SLIDE = () => ({ pc: { url: '../top-banner.webp', url1000: '../top-banner-1000.webp', w: 2000, h: 400, builtin: true }, mobile: null, alt: BN_ALT });
     const BN_DEV = { pc: { w: 1440, label: '웹(PC) 1440px' }, tablet: { w: 1024, label: '태블릿 1024px' }, mobile: { w: 390, label: '모바일 390px' } };
-    let bnSaved = BN_DEFAULT, bnDraft = null, bnDev = 'pc', bnLoaded = false;
-    const bnCur = () => bnDraft || bnSaved;
+    let bnSaved = { slides: [BN_DEFAULT_SLIDE()], isDefault: true }, bnDraft = null, bnSel = 0, bnDev = 'pc', bnLoaded = false, bnRollTimer = null, bnRollIdx = 0;
+    const bnSlides = () => bnDraft || bnSaved.slides;
     const bnSrc = slot => slot && (slot.preview || slot.url);
+    const bnEdit = fn => { if (!bnDraft) bnDraft = bnSaved.slides.map(sl => ({ ...sl })); fn(bnDraft); bnRender(); };
     function bnLoadImage(file) {
       return new Promise((ok, no) => { const url = URL.createObjectURL(file), im = new Image(); im.onload = () => ok({ im, url }); im.onerror = () => { URL.revokeObjectURL(url); no(new Error('사진을 열 수 없어요')); }; im.src = url; });
     }
@@ -564,20 +575,21 @@
         const { im, url } = await bnLoadImage(file);
         const main = await bnToBlob(im, kind === 'pc' ? 2000 : 1200), small = kind === 'pc' && main.w > 1000 ? await bnToBlob(im, 1000) : null;
         const slot = { preview: url, blob: main.blob, small: small && small.blob, w: main.w, h: main.h, size: main.blob.size };
-        bnDraft = { ...bnCur(), isDefault: false, [kind]: slot };
-        if (!$('bnAlt').value.trim()) $('bnAlt').value = BN_DEFAULT.alt;
-        if (kind === 'mobile') bnSetDev('mobile'); else if (bnDev === 'mobile' && !bnDraft.mobile) bnSetDev('pc');
-        bnRender();
+        bnEdit(d => { d[bnSel] = { ...d[bnSel], [kind]: slot }; });
+        if (kind === 'mobile') bnSetDev('mobile');
       } catch (e) { toast(e.message || '사진을 열 수 없어요'); }
     }
     function bnMeta(slot, kind) {
-      if (!slot) return kind === 'mobile' ? '웹 배너를 함께 써요' : '';
+      if (!slot) return kind === 'mobile' ? '웹 배너를 함께 써요' : '<span class="warn">⚠ 사진을 골라 주세요</span>';
       const r = slot.w && slot.h ? slot.w / slot.h : 0, parts = [];
+      if (slot.builtin) parts.push('기본 배너');
       if (slot.w) parts.push(`${slot.w}×${slot.h}px`);
       if (slot.size) parts.push(`${(slot.size / 1024).toFixed(0)} KB`);
       if (slot.preview) parts.push('새로 고른 사진 · 아직 저장 안 됨');
       let warn = '';
+      const first = bnSlides()[0], fr = first && first.pc && first.pc.w ? first.pc.w / first.pc.h : 0;
       if (kind === 'pc' && r && (r < 3.5 || r > 7)) warn = `비율이 ${r.toFixed(1)}:1이에요. 5:1에 가까울수록 좋아요`;
+      else if (kind === 'pc' && bnSel > 0 && fr && r && Math.abs(r - fr) / fr > .08) warn = `첫 배너(${fr.toFixed(1)}:1)와 비율이 달라 위아래나 양옆이 잘려 보여요`;
       if (kind === 'pc' && slot.w && slot.w < 1400) warn = warn || '가로가 작아 PC에서 흐릿할 수 있어요 (2000px 권장)';
       return parts.join(' · ') + (warn ? `<br><span class="warn">⚠ ${warn}</span>` : '');
     }
@@ -585,23 +597,58 @@
       const box = $(id); box.textContent = '';
       if (bnSrc(slot)) box.append(el('img', { src: bnSrc(slot), alt: '' })); else box.textContent = empty;
     }
+    function bnRenderList() {
+      const list = $('bnList'), slides = bnSlides(); list.textContent = '';
+      slides.forEach((sl, i) => {
+        const img = el('div', { class: 'bn-item-img' }); if (bnSrc(sl.pc)) img.append(el('img', { src: bnSrc(sl.pc), alt: '' })); else img.textContent = '사진 없음';
+        const note = !sl.pc ? el('small', { class: 'warn', text: '⚠ 사진을 골라 주세요' }) : el('small', { text: [sl.mobile ? '모바일 배너 있음' : '모바일은 웹 배너 사용', (sl.pc && sl.pc.preview) || (sl.mobile && sl.mobile.preview) ? '저장 전' : ''].filter(Boolean).join(' · ') });
+        list.append(el('button', { type: 'button', class: 'bn-item', 'aria-current': String(i === bnSel), onclick: () => { bnSel = i; bnRollIdx = i; bnRender(); } }, img, el('b', { text: `${i + 1}번째 배너` }), note));
+      });
+      $('bnListInfo').textContent = slides.length > 1 ? `${slides.length}개 · 앱에서 5초마다 다음 배너로 넘어가요` : '1개 · 배너를 더 넣으면 5초마다 넘어가요';
+    }
     function bnRender() {
-      const c = bnCur();
+      const slides = bnSlides(); bnSel = Math.min(bnSel, slides.length - 1); const c = slides[bnSel];
+      bnRenderList();
+      $('bnEditTitle').textContent = slides.length > 1 ? `${bnSel + 1}번째 배너 고치기` : '배너 고치기';
+      $('bnUp').disabled = bnSel === 0; $('bnDown').disabled = bnSel >= slides.length - 1; $('bnDel').disabled = slides.length <= 1;
       bnThumb('bnPcThumb', c.pc, '사진 없음'); bnThumb('bnMThumb', c.mobile, '웹 배너를 함께 써요');
       $('bnPcMeta').innerHTML = bnMeta(c.pc, 'pc'); $('bnMMeta').innerHTML = bnMeta(c.mobile, 'mobile');
       $('bnMClear').disabled = !c.mobile;
-      $('bnSave').disabled = !bnDraft; $('bnRevert').disabled = !bnDraft; $('bnReset').disabled = bnSaved.isDefault && !bnDraft;
+      if (document.activeElement !== $('bnAlt')) $('bnAlt').value = c.alt || '';
+      const missing = slides.some(sl => !sl.pc);
+      $('bnSave').disabled = !bnDraft || missing; $('bnSave').title = missing ? '사진이 없는 배너가 있어요' : '';
+      $('bnRevert').disabled = !bnDraft; $('bnReset').disabled = bnSaved.isDefault && !bnDraft;
+      $('bnRoll').disabled = slides.length < 2; if (slides.length < 2) bnRoll(false);
       bnPreview();
     }
     function bnPreview() {
-      const c = bnCur(), dev = bnDev, d = BN_DEV[dev], device = $('bnDevice'), slot = dev === 'mobile' && c.mobile ? c.mobile : c.pc;
+      const slides = bnSlides(), dev = bnDev, d = BN_DEV[dev], device = $('bnDevice'), track = $('bnDevTrack'), dots = $('bnDevDots');
+      const pick = sl => sl && (dev === 'mobile' && sl.mobile ? sl.mobile : sl.pc);
       device.className = 'bn-device ' + (dev === 'pc' ? '' : dev === 'tablet' ? 'tablet' : 'tablet mobile');
       device.style.width = d.w + 'px';
-      $('bnDevImg').src = bnSrc(slot) || ''; $('bnDevImg').alt = $('bnAlt').value;
-      $('bnDevBanner').style.aspectRatio = slot && slot.w ? `${slot.w} / ${slot.h}` : '5 / 1';
-      $('bnDevSize').textContent = d.label + (dev === 'mobile' ? (c.mobile ? ' · 모바일 배너' : ' · 웹 배너를 줄여서 보여줌') : '');
+      const first = pick(slides[0]); $('bnDevBanner').style.aspectRatio = first && first.w ? `${first.w} / ${first.h}` : '5 / 1';
+      track.textContent = ''; dots.textContent = '';
+      slides.forEach((sl, i) => { track.append(el('img', { src: bnSrc(pick(sl)) || '', alt: sl.alt || '' })); dots.append(el('i', {})); });
+      dots.hidden = slides.length < 2;
+      const show = bnRollTimer ? bnRollIdx % slides.length : bnSel;
+      track.style.transition = 'none'; track.style.transform = `translateX(${-show * 100}%)`; [...dots.children].forEach((x, i) => x.classList.toggle('on', i === show));
+      const cur = pick(slides[bnSel]);
+      $('bnDevSize').textContent = d.label + (dev === 'mobile' ? (slides[bnSel].mobile ? ' · 모바일 배너' : ' · 웹 배너를 줄여서 보여줌') : '') + (slides.length > 1 ? ` · ${show + 1}/${slides.length}` : '');
       bnFit();
     }
+    function bnRoll(on) {
+      clearInterval(bnRollTimer); bnRollTimer = null; $('bnRoll').setAttribute('aria-pressed', String(!!on)); $('bnRoll').textContent = on ? '⏸ 롤링 멈춤' : '▶ 롤링 보기';
+      if (!on) return;
+      bnRollIdx = bnSel;
+      bnRollTimer = setInterval(() => {
+        const slides = bnSlides(), track = $('bnDevTrack'), dots = $('bnDevDots'); if (slides.length < 2) return bnRoll(false);
+        bnRollIdx = (bnRollIdx + 1) % slides.length;
+        track.style.transition = ''; track.style.transform = `translateX(${-bnRollIdx * 100}%)`;
+        [...dots.children].forEach((x, i) => x.classList.toggle('on', i === bnRollIdx));
+        $('bnDevSize').textContent = $('bnDevSize').textContent.replace(/ · \d+\/\d+$/, '') + ` · ${bnRollIdx + 1}/${slides.length}`;
+      }, 5000);
+    }
+    $('bnRoll').onclick = () => bnRoll(!bnRollTimer);
     function bnFit() {
       const stage = $('bnStage'), device = $('bnDevice'); if (stage.offsetParent === null) return;
       const avail = stage.clientWidth - 2 * parseFloat(getComputedStyle(stage).paddingLeft), w = BN_DEV[bnDev].w, sc = Math.min(1, avail / w);
@@ -613,13 +660,19 @@
     $('bnPcPick').onclick = () => $('bnPcFile').click(); $('bnMPick').onclick = () => $('bnMFile').click();
     $('bnPcFile').onchange = e => { bnPick('pc', e.target.files[0]); e.target.value = ''; };
     $('bnMFile').onchange = e => { bnPick('mobile', e.target.files[0]); e.target.value = ''; };
-    $('bnMClear').onclick = () => { const c = bnCur(); bnDraft = { ...c, mobile: null, isDefault: c.isDefault && !c.mobile }; bnRender(); };
-    $('bnAlt').oninput = () => { const v = $('bnAlt').value.trim(); if (v !== (bnSaved.alt || '')) { bnDraft = bnDraft || { ...bnSaved }; bnDraft.alt = v; } bnRender(); };
-    $('bnRevert').onclick = () => { bnDraft = null; $('bnAlt').value = bnSaved.alt || ''; bnRender(); };
+    $('bnMClear').onclick = () => bnEdit(d => { d[bnSel] = { ...d[bnSel], mobile: null }; });
+    $('bnAlt').oninput = () => { const v = $('bnAlt').value; if (v !== (bnSlides()[bnSel].alt || '')) bnEdit(d => { d[bnSel] = { ...d[bnSel], alt: v }; }); };
+    $('bnAdd').onclick = () => { bnEdit(d => { d.push({ pc: null, mobile: null, alt: '' }); bnSel = d.length - 1; }); bnSetDev('pc'); $('bnPcFile').click(); };
+    $('bnUp').onclick = () => bnEdit(d => { if (bnSel > 0) { [d[bnSel - 1], d[bnSel]] = [d[bnSel], d[bnSel - 1]]; bnSel--; } });
+    $('bnDown').onclick = () => bnEdit(d => { if (bnSel < d.length - 1) { [d[bnSel + 1], d[bnSel]] = [d[bnSel], d[bnSel + 1]]; bnSel++; } });
+    $('bnDel').onclick = () => { if (bnSlides().length > 1) bnEdit(d => { d.splice(bnSel, 1); bnSel = Math.max(0, bnSel - 1); }); };
+    $('bnRevert').onclick = () => { bnDraft = null; bnSel = 0; bnRender(); };
     function bnApplySaved(cfg) {
-      bnSaved = cfg && cfg.pc ? { pc: cfg.pc, mobile: cfg.mobile || null, alt: cfg.alt || '', updated_at: cfg.updated_at } : BN_DEFAULT;
-      bnDraft = null; $('bnAlt').value = bnSaved.alt || '';
-      $('bnStatus').textContent = bnSaved.isDefault ? '지금: 기본 배너' : `지금: 직접 올린 배너 · ${fmtDate(bnSaved.updated_at)} 저장`;
+      const list = cfg && Array.isArray(cfg.slides) ? cfg.slides : cfg && cfg.pc ? [{ pc: cfg.pc, mobile: cfg.mobile || null, alt: cfg.alt || '' }] : [];
+      const slides = list.filter(sl => sl && sl.pc && sl.pc.url).map(sl => ({ pc: sl.pc, mobile: sl.mobile || null, alt: sl.alt || '' }));
+      bnSaved = slides.length ? { slides, updated_at: cfg.updated_at } : { slides: [BN_DEFAULT_SLIDE()], isDefault: true };
+      bnDraft = null; bnSel = 0;
+      $('bnStatus').textContent = bnSaved.isDefault ? '지금: 기본 배너' : `지금: 배너 ${slides.length}개 · ${fmtDate(bnSaved.updated_at)} 저장`;
       bnRender();
     }
     async function loadBanner() {
@@ -633,25 +686,29 @@
       return sb.storage.from('site').getPublicUrl(path).data.publicUrl;
     }
     $('bnSave').onclick = async () => {
-      const c = bnCur(), btn = $('bnSave'); if (!bnDraft) return;
-      btn.disabled = true; btn.textContent = '올리는 중…';
+      if (!bnDraft) return; const btn = $('bnSave'); btn.disabled = true; btn.textContent = '올리는 중…';
       try {
-        const out = { alt: $('bnAlt').value.trim() || BN_DEFAULT.alt, pc: null, mobile: null };
-        if (c.pc && c.pc.blob) out.pc = { url: await bnUpload(c.pc.blob, 'pc'), url1000: c.pc.small ? await bnUpload(c.pc.small, 'pc-1000') : null, w: c.pc.w, h: c.pc.h };
-        else if (c.pc && /^https:/.test(c.pc.url || '')) out.pc = { url: c.pc.url, url1000: c.pc.url1000 || null, w: c.pc.w, h: c.pc.h };
-        else { // 웹 배너는 기본 그대로 두고 모바일만 바꿀 때: 기본 배너도 저장소에 함께 올려 둬요
-          const get = async u => (await fetch(u)).blob();
-          out.pc = { url: await bnUpload(await get('../top-banner.webp'), 'pc'), url1000: await bnUpload(await get('../top-banner-1000.webp'), 'pc-1000'), w: 2000, h: 400 };
+        let builtin = null; // 기본 배너를 목록에 남겨 두면 저장소에 한 번만 올려요
+        const getBuiltin = async () => builtin || (builtin = {
+          url: await bnUpload(await (await fetch('../top-banner.webp')).blob(), 'pc'),
+          url1000: await bnUpload(await (await fetch('../top-banner-1000.webp')).blob(), 'pc-1000'), w: 2000, h: 400 });
+        const out = [];
+        for (const [i, sl] of bnDraft.entries()) {
+          btn.textContent = `올리는 중… ${i + 1}/${bnDraft.length}`;
+          let pc;
+          if (sl.pc.blob) pc = { url: await bnUpload(sl.pc.blob, 'pc'), url1000: sl.pc.small ? await bnUpload(sl.pc.small, 'pc-1000') : null, w: sl.pc.w, h: sl.pc.h };
+          else if (sl.pc.builtin) pc = await getBuiltin();
+          else pc = { url: sl.pc.url, url1000: sl.pc.url1000 || null, w: sl.pc.w, h: sl.pc.h };
+          const mobile = !sl.mobile ? null : sl.mobile.blob ? { url: await bnUpload(sl.mobile.blob, 'mobile'), w: sl.mobile.w, h: sl.mobile.h } : { url: sl.mobile.url, w: sl.mobile.w, h: sl.mobile.h };
+          out.push({ pc, mobile, alt: (sl.alt || '').trim() || BN_ALT });
         }
-        if (c.mobile && c.mobile.blob) out.mobile = { url: await bnUpload(c.mobile.blob, 'mobile'), w: c.mobile.w, h: c.mobile.h };
-        else if (c.mobile) out.mobile = { url: c.mobile.url, w: c.mobile.w, h: c.mobile.h };
-        bnApplySaved(await rpc('admin_set_banner', { p_banner: out }));
-        toast('배너를 저장했어요. 사용자 화면에 바로 적용돼요');
+        bnApplySaved(await rpc('admin_set_banner', { p_banner: { ...out[0], slides: out, interval: 5 } }));
+        toast(out.length > 1 ? `배너 ${out.length}개를 저장했어요. 앱에서 5초마다 넘어가요` : '배너를 저장했어요. 사용자 화면에 바로 적용돼요');
       } catch (e) { toast('저장하지 못했어요: ' + (e.message || e)); }
       finally { btn.textContent = '저장하고 적용'; bnRender(); }
     };
     $('bnReset').onclick = async () => {
-      if (!confirm('기본 배너로 되돌릴까요? 모든 사용자에게 바로 적용돼요.')) return;
+      if (!confirm('배너를 모두 지우고 기본 배너로 되돌릴까요? 모든 사용자에게 바로 적용돼요.')) return;
       try { await rpc('admin_set_banner', { p_banner: null }); bnApplySaved(null); toast('기본 배너로 되돌렸어요'); }
       catch (e) { toast('되돌리지 못했어요: ' + (e.message || e)); }
     };
@@ -717,7 +774,7 @@
         case 'feedback_note': return `제보 #${d.feedback_id} 메모: ${d.note ? '“' + d.note + '”' : '(지움)'}`;
         case 'ban': return '로그인·동기화가 막힘';
         case 'unban': return '다시 이용 가능';
-        case 'banner_set': return d.mobile ? '웹·모바일 배너 바꿈' : '웹 배너 바꿈(모바일도 같은 배너)';
+        case 'banner_set': return '배너 바꿈';
         case 'banner_reset': return '기본 배너로 되돌림';
         case 'backup_run': return `새로 복사 ${num(d.copied)}개 · 정리 ${num(d.removed)}개`;
         case 'restore_vault': return `${BK_REASON[d.from] || d.from} 백업(${fmtDate(d.backup_of)} 기준)으로 복구${d.moved ? ` · ${d.original_user || '이전 계정'}의 내역을 이 계정으로 옮김` : ''}`;

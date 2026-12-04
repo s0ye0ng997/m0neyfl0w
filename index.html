@@ -54,7 +54,7 @@
     .cat-handle{flex:none;display:grid;gap:3px;align-content:center;width:24px;height:30px;margin:0 -3px 0 -7px;padding:0 6px;border:0;border-radius:7px;background:transparent;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.cat-handle i{display:block;height:2px;border-radius:2px;background:#b5c4d8}.cat-handle:hover i,.cat-handle:focus-visible i,.category.dragging .cat-handle i{background:#1975ff}.cat-handle:focus-visible{outline:2px solid #1975ff}.category.dragging{position:relative;z-index:2;background:#f1f6ff;border-radius:10px;box-shadow:0 6px 18px rgba(28,66,130,.14);border-bottom-color:transparent}.category.dragging .cat-handle{cursor:grabbing}body.cat-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
     .receipt-row{display:flex}.receipt-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1.5px dashed #9cc2ff;border-radius:10px;background:#f3f8ff;color:#1975ff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.receipt-btn:hover{background:#e8f1ff}.receipt-btn[disabled]{opacity:.6;cursor:progress}.receipt-btn[hidden]{display:none}.receipt-status{margin:-6px 0 0;font-size:13px;font-weight:600;line-height:1.5;color:#1d5fc4;background:#eef5ff;border-radius:9px;padding:9px 11px;word-break:keep-all}.receipt-status[data-tone=warn]{color:#a3355a;background:#ffeef3}.receipt-status[hidden]{display:none}.entry-form label.filled input,.entry-form label.filled select{background:#eef5ff;border-color:#8fb8ff}
     #entryDate{text-align:left;min-height:43px}#entryDate::-webkit-date-and-time-value{text-align:left}
-    .top-banner{margin:26px 0 0;aspect-ratio:var(--bn-ar,5/1)}.top-banner picture{display:block;height:100%}.top-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px}.top-banner+.intro{padding-top:30px}@media(max-width:700px){.top-banner{margin-top:16px;aspect-ratio:var(--bn-ar-m,var(--bn-ar,5/1))}.top-banner+.intro{padding-top:22px}}
+    .top-banner{margin:26px 0 0;aspect-ratio:var(--bn-ar,5/1);position:relative}.top-banner.rolling{overflow:hidden;border-radius:14px;touch-action:pan-y}.tb-track{display:flex;height:100%;transition:transform .6s cubic-bezier(.45,.05,.25,1)}.tb-track>picture{flex:0 0 100%;min-width:0}.rolling .tb-track img{border-radius:0;-webkit-user-drag:none;user-select:none}.tb-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px;pointer-events:none}.tb-dots button{pointer-events:auto;width:7px;height:7px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(20,44,82,.12);transition:width .3s,background .3s}.tb-dots button[aria-current=true]{width:18px;background:#fff}@media(prefers-reduced-motion:reduce){.tb-track{transition-duration:.01s}}@media(max-width:700px){.tb-dots{bottom:5px;gap:5px}.tb-dots button{width:5px;height:5px}.tb-dots button[aria-current=true]{width:13px}}.top-banner picture{display:block;height:100%}.top-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px}.top-banner+.intro{padding-top:30px}@media(max-width:700px){.top-banner{margin-top:16px;aspect-ratio:var(--bn-ar-m,var(--bn-ar,5/1))}.top-banner+.intro{padding-top:22px}}
     .guide{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(20,44,82,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:wFade .3s ease both}.guide[hidden]{display:none}
     .guide-card{width:100%;max-width:400px;border-radius:24px;background:#fff;border:1px solid #dde7f6;box-shadow:0 24px 60px rgba(28,66,130,.22);overflow:hidden;animation:gPop .35s cubic-bezier(.2,1.2,.4,1) both}
     .guide-top{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 0}.guide-count{font-size:12px;font-weight:700;letter-spacing:.08em;color:#8aa0bf}.guide-skip{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#657fa1;padding:6px 4px;cursor:pointer}.guide-skip:hover{color:#1975ff}
@@ -613,20 +613,52 @@
     } catch {}
     // 맨 위 배너: 관리자 화면에서 바꾼 배너가 있으면 그걸 쓰고, 없으면 기본 배너(top-banner.webp)를 써요.
     const BANNER_KEY = 'money-flow-banner';
+    // 배너가 여러 개면 5초마다 오른쪽 배너로 넘어가요(마지막 다음은 처음으로). 손가락으로 밀거나 아래 점을 눌러도 넘어가요.
+    const DEFAULT_BANNER = { pc: { url: 'top-banner.webp', url1000: 'top-banner-1000.webp', w: 2000, h: 400 }, mobile: null, alt: 'M0NEY FL0W · 내 돈의 흐름을 한번에 — MZ들의 수기형 가계부' };
+    const okUrl = u => /^https:\/\//.test(u || '');
+    const bannerSlides = cfg => {
+      const list = cfg && Array.isArray(cfg.slides) ? cfg.slides : cfg && cfg.pc ? [cfg] : [];
+      const good = list.filter(sl => sl && sl.pc && okUrl(sl.pc.url)).map(sl => ({ ...sl, mobile: sl.mobile && okUrl(sl.mobile.url) ? sl.mobile : null }));
+      return good.length ? good : [DEFAULT_BANNER];
+    };
+    function bannerPicture(sl, i) {
+      const pic = document.createElement('picture'), img = document.createElement('img'), pc = sl.pc;
+      if (sl.mobile) { const src = document.createElement('source'); src.media = '(max-width:700px)'; src.srcset = sl.mobile.url; pic.append(src); }
+      if (pc.url1000) { img.srcset = `${pc.url1000} 1000w, ${pc.url} ${pc.w || 2000}w`; img.sizes = '(max-width:1640px) 100vw, 1548px'; }
+      img.src = pc.url; if (pc.w && pc.h) { img.width = pc.w; img.height = pc.h; }
+      img.alt = sl.alt || 'M0NEY FL0W 배너'; img.decoding = 'async'; if (i > 0) img.loading = 'lazy';
+      if (i === 0) img.id = 'topBannerImg';
+      pic.append(img); return pic;
+    }
+    let bannerTimer = null, bannerKey = '';
     function applyBanner(cfg) {
-      const box = document.getElementById('topBanner'), img = document.getElementById('topBannerImg'); if (!box || !img) return;
-      const pic = img.parentElement; pic.querySelectorAll('source').forEach(n => n.remove());
-      const pc = cfg && cfg.pc && /^https:\/\//.test(cfg.pc.url || '') ? cfg.pc : null;
-      if (!pc) {
-        img.srcset = 'top-banner-1000.webp 1000w, top-banner.webp 2000w'; img.src = 'top-banner.webp'; img.width = 2000; img.height = 400;
-        img.alt = 'M0NEY FL0W · 내 돈의 흐름을 한번에 — MZ들의 수기형 가계부'; box.style.removeProperty('--bn-ar'); box.style.removeProperty('--bn-ar-m'); return;
-      }
-      const m = cfg.mobile && /^https:\/\//.test(cfg.mobile.url || '') ? cfg.mobile : null;
-      if (m) { const src = document.createElement('source'); src.media = '(max-width:700px)'; src.srcset = m.url; if (m.w && m.h) { src.width = m.w; src.height = m.h; } pic.prepend(src); box.style.setProperty('--bn-ar-m', `${m.w || 5} / ${m.h || 1}`); }
-      else box.style.removeProperty('--bn-ar-m');
-      img.srcset = pc.url1000 ? `${pc.url1000} 1000w, ${pc.url} ${pc.w || 2000}w` : ''; img.src = pc.url;
-      if (pc.w && pc.h) { img.width = pc.w; img.height = pc.h; box.style.setProperty('--bn-ar', `${pc.w} / ${pc.h}`); } else box.style.removeProperty('--bn-ar');
-      img.alt = cfg.alt || 'M0NEY FL0W 배너';
+      const box = document.getElementById('topBanner'); if (!box) return;
+      const slides = bannerSlides(cfg), key = JSON.stringify(slides); if (key === bannerKey) return; bannerKey = key;
+      clearInterval(bannerTimer); bannerTimer = null;
+      const first = slides[0], ar = (o, f) => o && o.w && o.h ? `${o.w} / ${o.h}` : f;
+      box.style.setProperty('--bn-ar', ar(first.pc, '5 / 1')); box.style.setProperty('--bn-ar-m', ar(first.mobile, ar(first.pc, '5 / 1')));
+      box.textContent = ''; box.classList.toggle('rolling', slides.length > 1);
+      if (slides.length === 1) { box.append(bannerPicture(first, 0)); return; }
+      const n = slides.length, track = document.createElement('div'), dots = document.createElement('div');
+      track.className = 'tb-track'; dots.className = 'tb-dots';
+      slides.forEach((sl, i) => track.append(bannerPicture(sl, i)));
+      track.append(bannerPicture(first, 1)); // 마지막 → 처음으로 자연스럽게 이어지게 첫 배너를 한 번 더 붙여요
+      slides.forEach((sl, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `${i + 1}번째 배너`); b.onclick = () => { go(i); restart(); }; dots.append(b); });
+      box.append(track, dots);
+      let idx = 0;
+      const paint = anim => { track.style.transition = anim ? '' : 'none'; track.style.transform = `translateX(${-idx * 100}%)`; [...dots.children].forEach((d, i) => d.setAttribute('aria-current', String(i === idx % n))); };
+      const go = to => {
+        if (to < 0) { idx = n; paint(false); void track.offsetWidth; to = n - 1; } // 처음에서 왼쪽으로: 복사본으로 순간이동 후 이동
+        idx = to; paint(true);
+      };
+      track.addEventListener('transitionend', () => { if (idx >= n) { idx = 0; paint(false); } });
+      const tick = () => { if (document.hidden || box.offsetParent === null || box.matches(':hover')) return; if (idx >= n) { idx = 0; paint(false); void track.offsetWidth; } go(idx + 1); };
+      const restart = () => { clearInterval(bannerTimer); bannerTimer = setInterval(tick, 5000); };
+      let sx = null, sy = 0;
+      box.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+      box.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { if (idx >= n) { idx = 0; paint(false); void track.offsetWidth; } go(idx + (dx < 0 ? 1 : -1)); restart(); } });
+      box.addEventListener('pointercancel', () => { sx = null; });
+      paint(false); restart();
     }
     try { applyBanner(JSON.parse(store.get(BANNER_KEY) || 'null')); } catch {}
     fetch(`${SUPABASE_URL}/rest/v1/rpc/get_site_banner`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' })
