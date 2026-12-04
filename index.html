@@ -199,7 +199,7 @@
         <div class="dash-hero" id="dashHero"><img class="dash-bg" id="dashBg" alt="" hidden><img class="dash-deco" src="welcome-party.webp" alt="" aria-hidden="true">
           <div class="dash-tools"><button type="button" class="dash-tool" id="dashBgBtn">🖼️ 배경 바꾸기</button><button type="button" class="dash-tool" id="dashBgReset" hidden>기본으로</button><input type="file" id="dashBgInput" accept="image/*" hidden><p class="dash-hint">권장 2000×1000px · JPG/PNG<br>휴대폰은 가운데 정사각형만 보여요</p></div>
           <div class="dash-hello"><small id="dashGreet"></small><b id="dashDate"></b></div>
-          <div class="dash-stats"><div class="dash-stat"><small>오늘 지출</small><b><span class="amt-in" id="dashToday"></span></b></div><div class="dash-stat"><small>최근 7일 지출</small><b><span class="amt-in" id="dashWeek"></span></b><span class="sub" id="dashWeekCmp"></span></div><div class="dash-stat"><small>다가오는 지출</small><b class="dash-next" id="dashNext" tabindex="0" role="button" aria-pressed="false" title="눌러서 항목 가리기"></b><span class="sub" id="dashNextSub"></span></div></div>
+          <div class="dash-stats"><div class="dash-stat"><small>오늘 지출</small><b><span class="amt" id="dashToday" tabindex="0" role="button" title="눌러서 금액 가리기/보이기"></span></b></div><div class="dash-stat"><small>최근 7일 지출</small><b><span class="amt" id="dashWeek" tabindex="0" role="button" title="눌러서 금액 가리기/보이기"></span></b><span class="sub" id="dashWeekCmp"></span></div><div class="dash-stat"><small>다가오는 지출</small><b class="dash-next" id="dashNext" tabindex="0" role="button" aria-pressed="false" title="눌러서 항목 가리기"></b><span class="sub" id="dashNextSub"></span></div></div>
         </div>
         <div class="dash-side">
           <div class="dash-card"><h3>최근 7일 지출 <small id="dashBarRange"></small></h3><div class="bars" id="dashBars"></div><div class="bar-days" id="dashBarDays"></div></div>
@@ -648,7 +648,7 @@
       const week = sumOf(expensesBetween(w0, tKey)), prev = sumOf(expensesBetween(wPrev0, wPrev1));
       $d('dashWeek').textContent = money(week);
       const diff = week - prev;
-      $d('dashWeekCmp').innerHTML = !prev && !week ? '지난 7일과 같아요' : diff === 0 ? '지난 7일과 같아요' : `지난 7일보다 <span class="amt-in ${diff > 0 ? 'dash-up' : 'dash-down'}">${diff > 0 ? '▲' : '▼'} ${escapeHtml(shortMoney(Math.abs(diff)))}</span>`;
+      $d('dashWeekCmp').innerHTML = !prev && !week ? '지난 7일과 같아요' : diff === 0 ? '지난 7일과 같아요' : `지난 7일보다 <span tabindex="0" role="button" title="눌러서 금액 가리기/보이기" class="amt ${diff > 0 ? 'dash-up' : 'dash-down'}">${diff > 0 ? '▲' : '▼'} ${escapeHtml(shortMoney(Math.abs(diff)))}</span>`;
       const future = data.entries.filter(it => it.kind === 'expense' && it.date > tKey).sort((a, b) => a.date.localeCompare(b.date))[0];
       if (future) {
         const fd = new Date(future.date + 'T00:00');
@@ -658,7 +658,7 @@
       // 최근 7일 막대
       const days = Array.from({ length: 7 }, (_, i) => back(6 - i)), vals = days.map(d => sumOf(expensesBetween(dayKeyOf(d), dayKeyOf(d)))), top = Math.max(...vals, 1);
       $d('dashBarRange').textContent = `${days[0].getMonth() + 1}/${days[0].getDate()}(${WEEKDAYS[days[0].getDay()]}) – ${now.getMonth() + 1}/${now.getDate()}(${WEEKDAYS[now.getDay()]})`;
-      $d('dashBars').innerHTML = days.map((d, i) => { const v = vals[i], today = i === 6, label = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일 ${money(v)}`; return `<div class="bar${today ? ' today' : ''}${v ? '' : ' zero'}" tabindex="0" role="img" aria-label="${escapeHtml(label)}"><span class="v"><span class="amt-in">${v ? escapeHtml(shortMoney(v)) : '-'}</span></span><span class="col" data-tip="${escapeHtml(money(v))}" style="height:${v ? Math.max(4, v / top * 100) : 2}%"></span></div>`; }).join('');
+      $d('dashBars').innerHTML = days.map((d, i) => { const v = vals[i], today = i === 6, label = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일 ${money(v)}`; return `<div class="bar${today ? ' today' : ''}${v ? '' : ' zero'}" tabindex="0" role="img" aria-label="${escapeHtml(label)}"><span class="v"><span class="amt" tabindex="0" role="button" title="눌러서 금액 가리기/보이기">${v ? escapeHtml(shortMoney(v)) : '-'}</span></span><span class="col" data-tip="${escapeHtml(money(v))}" style="height:${v ? Math.max(4, v / top * 100) : 2}%"></span></div>`; }).join('');
       $d('dashBarDays').innerHTML = days.map((d, i) => `<span${i === 6 ? ' class="today"' : ''}>${i === 6 ? '오늘' : WEEKDAYS[d.getDay()]}<small>${d.getDate()}</small></span>`).join('');
       // 최근 30일 분류 도넛
       const m0 = dayKeyOf(back(29)), mp0 = dayKeyOf(back(59)), mp1 = dayKeyOf(back(30));
@@ -681,7 +681,7 @@
         return `<path data-i="${i}" class="${i === dashSel ? '' : 'dim'}" fill="${p.color}" d="M${pt(R, a0)}A${R} ${R} 0 ${lg} 1 ${pt(R, a1)}L${pt(r, a1)}A${r} ${r} 0 ${lg} 0 ${pt(r, a0)}Z"/>`;
       }).join('');
       const sel = parts[dashSel], pct = Math.round(sel.value / total * 100), d2 = sel.value - sel.prev;
-      box.innerHTML = `<div class="dash-donut"><svg viewBox="0 0 132 132" role="img" aria-label="최근 30일 소비분류 비율">${paths}</svg><div><div class="dd-big">${pct}<small>%</small></div><div class="dd-name">${escapeHtml(sel.name)} · <span class="amt-in">${escapeHtml(money(sel.value))}</span></div><div class="dd-cmp">이전 30일보다 ${d2 === 0 ? '변화 없음' : `<span class="amt-in ${d2 > 0 ? 'dash-up' : 'dash-down'}">${d2 > 0 ? '▲' : '▼'} ${escapeHtml(shortMoney(Math.abs(d2)))}</span>`}</div><ul class="dd-list">${parts.map((p, i) => `<li data-i="${i}" class="${i === dashSel ? 'on' : ''}"><i style="background:${p.color}"></i><span>${escapeHtml(p.name)}</span><b>${Math.round(p.value / total * 100)}%</b></li>`).join('')}</ul></div><div class="dd-nav"><button type="button" data-step="-1" aria-label="이전 분류">▲</button><button type="button" data-step="1" aria-label="다음 분류">▼</button></div></div>`;
+      box.innerHTML = `<div class="dash-donut"><svg viewBox="0 0 132 132" role="img" aria-label="최근 30일 소비분류 비율">${paths}</svg><div><div class="dd-big">${pct}<small>%</small></div><div class="dd-name">${escapeHtml(sel.name)} · <span class="amt" tabindex="0" role="button" title="눌러서 금액 가리기/보이기">${escapeHtml(money(sel.value))}</span></div><div class="dd-cmp">이전 30일보다 ${d2 === 0 ? '변화 없음' : `<span tabindex="0" role="button" title="눌러서 금액 가리기/보이기" class="amt ${d2 > 0 ? 'dash-up' : 'dash-down'}">${d2 > 0 ? '▲' : '▼'} ${escapeHtml(shortMoney(Math.abs(d2)))}</span>`}</div><ul class="dd-list">${parts.map((p, i) => `<li data-i="${i}" class="${i === dashSel ? 'on' : ''}"><i style="background:${p.color}"></i><span>${escapeHtml(p.name)}</span><b>${Math.round(p.value / total * 100)}%</b></li>`).join('')}</ul></div><div class="dd-nav"><button type="button" data-step="-1" aria-label="이전 분류">▲</button><button type="button" data-step="1" aria-label="다음 분류">▼</button></div></div>`;
       box.dataset.n = parts.length;
     }
     $d('dashDonutBox').addEventListener('click', e => {
