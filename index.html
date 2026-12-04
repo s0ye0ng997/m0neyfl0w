@@ -338,6 +338,17 @@
     input[type=date],input[type=month]{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;-webkit-appearance:none;appearance:none}
     input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left}
     .loan-input,.saving-two>label,.acct label{min-width:0;max-width:100%}
+    /* 좁은 화면 가로 넘침 방지: 그리드 칸이 내용 길이만큼 늘어나지 않게 해요. */
+    .annual>*,.acct,.acct>*,.loan-summary>*{min-width:0}
+    .intro>div:first-child{min-width:0;flex:1 1 auto}.title-form{max-width:100%}
+    .year-total{flex-wrap:wrap;row-gap:4px}.year-total b{margin-left:auto}
+    .fl-item{display:inline-flex;align-items:baseline;gap:4px;overflow:visible}.fl-item .fl-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fl-item b,.fl-item i{flex:none}
+    .dd-name{white-space:normal;word-break:keep-all}
+    .alert-card b{word-break:keep-all}
+    @media(max-width:380px){.sim-form{grid-template-columns:minmax(0,1fr)!important}.flow-sum{grid-template-columns:minmax(0,1fr)!important}.fl-row{grid-template-columns:52px minmax(0,1fr)!important;row-gap:2px}.fl-bal{grid-column:2;text-align:left!important;font-size:13px}}
+    @media(max-width:360px){.dash-stat{padding:11px 8px!important}.dash-stat b{font-size:15px!important}.dash-stat small{font-size:10.5px!important}.mini{font-size:9px;letter-spacing:-.04em}.mbp{display:none}}
+    @media(max-width:380px){.saving-two{grid-template-columns:minmax(0,1fr)!important}}
+    @media(max-width:700px){.annual{grid-template-columns:minmax(0,1fr)}.annual-row{grid-template-columns:44px minmax(0,1fr) auto}.annual-row .value{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -414,7 +425,7 @@
             <p class="plan-note" id="paydayNote"></p>
             <button type="button" class="payday-suggest" id="paydaySuggest" hidden></button>
             <label class="loan-input"><span>남겨 둘 돈 (비상금)</span><input id="bufferAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="남겨 둘 돈" enterkeyhint="done"></label>
-            <p class="plan-note">이 금액은 쓰지 않는 돈으로 보고 ‘오늘 쓸 수 있는 돈’과 잔액 경고에 반영해요.</p>
+            <p class="plan-note">이 금액보다 잔액이 적어지는 날을 미리 알려 드려요.</p>
             <div class="loan-actions"><button type="button" class="loan-btn solid" id="planSetSave">저장</button></div><p class="loan-saved" id="planSetSaved" role="status" hidden>저장했어요 ✓</p>
           </section>
         </aside>
@@ -425,7 +436,7 @@
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">👋</div><h2 id="guideHello">반가워요!</h2><p>M0NEY FL0W는 이미 쓴 돈뿐 아니라 앞으로 나갈 돈까지 일정표로 관리하는 자금 플래너예요. 카드를 옆으로 넘기며 사용법을 살펴보세요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">✍️</div><h2>내역 추가하기</h2><p>달력 날짜 칸의 <b>+ 내역 추가</b>를 눌러 구분·소비분류·금액을 적고 저장하세요. 날짜를 누르면 그날 내역을 모아 볼 수 있어요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🔁</div><h2>고정지출은 한 번만</h2><p>월세·구독료·월급처럼 매달 같은 날 오가는 돈은 입력 창에서 <b>매달 같은 날 반복</b>을 켜면 달력에 매달 자동으로 들어가요. 이번 달만 바꾸거나 건너뛸 수도 있어요.</p></section>
-    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">📈</div><h2>앞으로의 잔액까지</h2><p><b>자금 계획</b> 탭에서 <b>지금 잔액</b>을 맞추면 날짜별 예상 잔액, 다음 월급일까지 <b>오늘 쓸 수 있는 돈</b>, 잔액이 부족해지는 날을 미리 알려 드려요. <b>이거 사도 될까?</b>로 큰 지출도 미리 따져 보세요.</p></section>
+    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">📈</div><h2>앞으로의 잔액까지</h2><p><b>자금 계획</b> 탭에서 <b>지금 잔액</b>을 맞추면 <b>날짜별 예상 잔액</b>과 잔액이 부족해지는 날을 미리 알려 드려요. <b>이거 사도 될까?</b>로 큰 지출도 미리 따져 보세요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">📷</div><h2>영수증으로 자동 입력</h2><p>입력 창의 <b>영수증으로 자동 입력</b>을 누르고 영수증을 찍으면 금액·날짜·상호가 채워지고 소비분류도 추천돼요. 틀린 곳은 직접 고치면 돼요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">📆</div><h2>보고 싶은 기간 고르기</h2><p><b>‹ ›</b> 버튼으로 달을 옮기고, <b>1개월·3개월·6개월·1년·직접입력</b> 중에서 합계를 볼 기간을 고를 수 있어요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🏷️</div><h2>소비분류는 내 마음대로</h2><p>소비분류 카드에서 항목을 자유롭게 추가·삭제하고, 왼쪽 <b>☰ 손잡이</b>를 끌어 순서를 바꿀 수 있어요.</p></section>
@@ -918,7 +929,7 @@
           const anc = anchorOf(), bal = valid && bals && !(anc && dateKey < anc.date) ? bals.get(dateKey) : null, short = bal != null && bal < 0 && dateKey >= tKey;
           const isPay = valid && payday() > 1 && date === Math.min(payday(), days);
           html += `<div class="day ${valid ? '' : 'outside'} ${today ? 'today' : ''} ${tone}${short ? ' short' : ''}" ${valid ? `data-day="${dateKey}" tabindex="0" role="button" aria-label="${year}년 ${month + 1}월 ${date}일 상세 보기${toneLabel}${isPay ? ', 월급일' : ''}"` : ''}><span class="date">${valid ? date : ''}</span>${isPay ? '<span class="pay-badge" title="월급일 · 새 주기 시작">💰<span>월급일</span></span>' : ''}${valid ? [...data.savingAccts.filter(a => a.maturity === dateKey).map(a => `<span class="mature-badge" title="${escapeHtml(a.name)} 만기일">🎉<span>${escapeHtml(a.name)} 만기</span></span>`), ...data.loans.filter(l => l.maturity === dateKey).map(l => `<span class="mature-badge loan" title="${escapeHtml(l.name)} 만기일">🏁<span>${escapeHtml(l.name)} 만기</span></span>`)].join('') : ''}`;
-          if (valid) html += `<span class="mini" aria-hidden="true">${dayExpense ? `<i class="amt-in mx">−${shortMoney(dayExpense)}</i>` : ''}${dayNoSum ? `<i class="amt-in mxn">−${shortMoney(dayNoSum)}</i>` : ''}${dayIncome ? `<i class="amt-in mi">+${shortMoney(dayIncome)}</i>` : ''}${daySaving ? `<i class="amt-in ms">적${shortMoney(daySaving)}</i>` : ''}${bal != null ? `<i class="amt-in mb">잔${signedShort(bal)}</i>` : ''}</span>`;
+          if (valid) html += `<span class="mini" aria-hidden="true">${dayExpense ? `<i class="amt-in mx">−${shortMoney(dayExpense)}</i>` : ''}${dayNoSum ? `<i class="amt-in mxn">−${shortMoney(dayNoSum)}</i>` : ''}${dayIncome ? `<i class="amt-in mi">+${shortMoney(dayIncome)}</i>` : ''}${daySaving ? `<i class="amt-in ms">적${shortMoney(daySaving)}</i>` : ''}${bal != null ? `<i class="amt-in mb"><span class="mbp">잔</span>${signedShort(bal)}</i>` : ''}</span>`;
           if (valid) {
             html += `<div class="entries">${items.map(item => `<button type="button" class="entry-item ${item.kind === 'expense' ? '' : item.kind}${item.rec ? ' rec' : ''}${item.noSum ? ' nosum' : ''}" data-id="${escapeHtml(item.id)}" title="${escapeHtml(entryLabel(item))}${item.rec ? ' (매달 반복)' : ''}">${item.rec ? '<i class="rec-mark" aria-label="반복">↻</i>' : ''}<span class="amt-in">${entrySign(item)}${escapeHtml(money(item.amount))}</span> ${escapeHtml(entryLabel(item))}</button>`).join('')}</div><button type="button" class="add-entry" data-date="${dateKey}" aria-label="${month + 1}월 ${date}일 내역 추가">+ 내역 추가</button><span class="day-total"><span>지출 합계</span><b class="amt" tabindex="0" role="button">${dayExpense ? escapeHtml(money(dayExpense)) : '—'}</b></span>${bal != null ? `<span class="day-bal"><span>${dateKey > tKey ? '예상 잔액' : '잔액'}</span><b class="amt" tabindex="0" role="button">${escapeHtml(signedMoney(bal))}</b></span>` : ''}`;
           }
@@ -1098,7 +1109,7 @@
       const days = [...byDate.keys()].sort();
       list.innerHTML = days.length ? `<div class="fl-head"><span>날짜</span><span>예정 내역</span><span>그날 마감 잔액</span></div>` + days.map(k => {
         const its = byDate.get(k), b = bals.get(k);
-        return `<button type="button" class="fl-row${b < 0 ? ' neg' : ''}" data-day="${k}"><span class="fl-date">${k === t ? '오늘' : dayLabel(k)}</span><span class="fl-items">${its.map(it => `<span class="fl-item ${it.kind}">${it.rec ? '<i aria-label="반복">↻</i>' : ''}${escapeHtml(entryLabel(it))} <b class="amt-in">${entrySign(it)}${escapeHtml(money(it.amount))}</b></span>`).join('')}</span><b class="fl-bal amt-in">${b < 0 ? '⚠ ' : ''}${escapeHtml(signedMoney(b))}</b></button>`;
+        return `<button type="button" class="fl-row${b < 0 ? ' neg' : ''}" data-day="${k}"><span class="fl-date">${k === t ? '오늘' : dayLabel(k)}</span><span class="fl-items">${its.map(it => `<span class="fl-item ${it.kind}">${it.rec ? '<i aria-label="반복">↻</i>' : ''}<span class="fl-nm">${escapeHtml(entryLabel(it))}</span> <b class="amt-in">${entrySign(it)}${escapeHtml(money(it.amount))}</b></span>`).join('')}</span><b class="fl-bal amt-in">${b < 0 ? '⚠ ' : ''}${escapeHtml(signedMoney(b))}</b></button>`;
       }).join('') : '<p class="plan-empty">이 기간에 예정된 내역이 없어요. 달력에서 앞으로의 날짜에 지출·수입을 적어 두세요.</p>';
     }
     function flowHover(e) {
