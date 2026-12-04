@@ -90,7 +90,7 @@
     .view[hidden]{display:none!important}
     .bn-card{padding:20px 22px}.bn-slots{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}.bn-slot{display:grid;gap:10px;align-content:start;min-width:0}.bn-slot-head{display:flex;flex-direction:column;gap:3px}.bn-slot-head small{color:#8399b8;font-size:12px}
     .bn-thumb{border:1px dashed #c9d9f0;border-radius:12px;background:#f4f8ff;min-height:80px;display:grid;place-items:center;overflow:hidden;color:#8399b8;font-size:13px}.bn-thumb img{display:block;width:100%;height:auto}.bn-slot-meta{font-size:12px;color:#53698a;min-height:16px}.bn-slot-meta .warn{color:#b26a00;font-weight:700}.bn-slot .tools{display:flex;gap:6px;flex-wrap:wrap}
-    .bn-alt{display:grid;gap:6px;margin-top:16px;font-size:13px;font-weight:700;color:#24528e}.bn-alt input{border:1px solid #d5e2f4;border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;color:#142c52}
+    .bn-alt{display:grid;gap:6px;margin-top:16px;font-size:13px;font-weight:700;color:#24528e}.bn-link-msg{font-size:12px;font-weight:600;color:#53698a;min-height:0}.bn-link-msg.warn{color:#b26a00}.bn-alt input{border:1px solid #d5e2f4;border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;color:#142c52}
     .bn-stage{padding:18px;background:#e9eef6;border-radius:0 0 20px 20px;overflow:hidden;display:flex;justify-content:center}
     .bn-device{flex:none;background:#f4f8ff;transform-origin:top left;border-radius:14px;box-shadow:0 10px 30px rgba(20,44,82,.18);overflow:hidden;padding:0 46px 30px;font-family:inherit;color:#142c52}
     .bn-dev-top{height:88px;display:flex;align-items:center;gap:20px;border-bottom:1px solid #d5e2f4}.bn-dev-logo{font-weight:800;font-size:21px;letter-spacing:-.04em;white-space:nowrap}.bn-dev-tabs{flex:1;display:flex;justify-content:center;align-self:stretch;overflow:hidden}.bn-dev-tabs i{font-style:normal;display:flex;align-items:center;padding:0 16px;font-size:15px;font-weight:700;color:#657fa1;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}.bn-dev-tabs i.on{color:#1975ff;border-bottom-color:#1975ff}.bn-dev-right{display:flex;gap:10px}.bn-dev-right i{width:90px;height:34px;border-radius:99px;background:#fff;border:1px solid #d5e2f4}.bn-dev-right i.blue{width:60px;background:#1975ff;border-color:#1975ff}
@@ -309,6 +309,7 @@
             <input type="file" id="bnMFile" accept="image/jpeg,image/png,image/webp" hidden>
           </div>
         </div>
+        <label class="bn-alt">배너 링크 <span class="muted">(선택 · 배너를 누르면 이 주소로 이동해요. 비워 두면 눌러도 이동하지 않아요)</span><input id="bnLink" type="url" inputmode="url" maxlength="500" autocomplete="off" placeholder="https://"><span class="bn-link-msg" id="bnLinkMsg"></span></label>
         <label class="bn-alt">배너 설명 <span class="muted">(화면 읽기 프로그램이 읽어 주는 문구)</span><input id="bnAlt" maxlength="120" autocomplete="off"></label>
       </section>
       <section class="card" style="margin-top:14px">
@@ -557,6 +558,9 @@
     const BN_DEV = { pc: { w: 1440, label: '웹(PC) 1440px' }, tablet: { w: 1024, label: '태블릿 1024px' }, mobile: { w: 390, label: '모바일 390px' } };
     let bnSaved = { slides: [BN_DEFAULT_SLIDE()], isDefault: true }, bnDraft = null, bnSel = 0, bnDev = 'pc', bnLoaded = false, bnRollTimer = null, bnRollIdx = 0;
     const bnSlides = () => bnDraft || bnSaved.slides;
+    // 링크: http(s) 주소나 사이트 안 경로(/…)만 받아요. 'naver.com'처럼 적으면 https:// 를 붙여요.
+    const bnNormLink = v => { v = (v || '').trim(); if (!v) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(v) && !v.startsWith('/')) v = 'https://' + v; return v; };
+    const bnLinkOk = v => { if (!v) return true; if (v.startsWith('/') && !v.startsWith('//')) return true; try { const u = new URL(v); return /^https?:$/.test(u.protocol) && !!u.hostname.includes('.'); } catch { return false; } };
     const bnSrc = slot => slot && (slot.preview || slot.url);
     const bnEdit = fn => { if (!bnDraft) bnDraft = bnSaved.slides.map(sl => ({ ...sl })); fn(bnDraft); bnRender(); };
     function bnLoadImage(file) {
@@ -601,7 +605,7 @@
       const list = $('bnList'), slides = bnSlides(); list.textContent = '';
       slides.forEach((sl, i) => {
         const img = el('div', { class: 'bn-item-img' }); if (bnSrc(sl.pc)) img.append(el('img', { src: bnSrc(sl.pc), alt: '' })); else img.textContent = '사진 없음';
-        const note = !sl.pc ? el('small', { class: 'warn', text: '⚠ 사진을 골라 주세요' }) : el('small', { text: [sl.mobile ? '모바일 배너 있음' : '모바일은 웹 배너 사용', (sl.pc && sl.pc.preview) || (sl.mobile && sl.mobile.preview) ? '저장 전' : ''].filter(Boolean).join(' · ') });
+        const note = !sl.pc ? el('small', { class: 'warn', text: '⚠ 사진을 골라 주세요' }) : !bnLinkOk(bnNormLink(sl.link)) ? el('small', { class: 'warn', text: '⚠ 링크 주소 확인' }) : !sl.pc ? el('small', { class: 'warn', text: '⚠ 사진을 골라 주세요' }) : el('small', { text: [sl.link ? '🔗 링크' : '', sl.mobile ? '모바일 배너 있음' : '모바일은 웹 배너 사용', (sl.pc && sl.pc.preview) || (sl.mobile && sl.mobile.preview) ? '저장 전' : ''].filter(Boolean).join(' · ') });
         list.append(el('button', { type: 'button', class: 'bn-item', 'aria-current': String(i === bnSel), onclick: () => { bnSel = i; bnRollIdx = i; bnRender(); } }, img, el('b', { text: `${i + 1}번째 배너` }), note));
       });
       $('bnListInfo').textContent = slides.length > 1 ? `${slides.length}개 · 앱에서 5초마다 다음 배너로 넘어가요` : '1개 · 배너를 더 넣으면 5초마다 넘어가요';
@@ -615,8 +619,12 @@
       $('bnPcMeta').innerHTML = bnMeta(c.pc, 'pc'); $('bnMMeta').innerHTML = bnMeta(c.mobile, 'mobile');
       $('bnMClear').disabled = !c.mobile;
       if (document.activeElement !== $('bnAlt')) $('bnAlt').value = c.alt || '';
-      const missing = slides.some(sl => !sl.pc);
-      $('bnSave').disabled = !bnDraft || missing; $('bnSave').title = missing ? '사진이 없는 배너가 있어요' : '';
+      if (document.activeElement !== $('bnLink')) $('bnLink').value = c.link || '';
+      const lk = bnNormLink(c.link), lkOk = bnLinkOk(lk);
+      $('bnLinkMsg').className = 'bn-link-msg' + (lkOk ? '' : ' warn');
+      $('bnLinkMsg').textContent = !lk ? '' : !lkOk ? '⚠ 주소가 올바르지 않아요 (예: https://www.m0neyfl0w.com)' : lk !== (c.link || '').trim() ? `→ ${lk} 로 저장돼요` : '';
+      const missing = slides.some(sl => !sl.pc), badLink = slides.some(sl => !bnLinkOk(bnNormLink(sl.link)));
+      $('bnSave').disabled = !bnDraft || missing || badLink; $('bnSave').title = missing ? '사진이 없는 배너가 있어요' : badLink ? '링크 주소가 올바르지 않은 배너가 있어요' : '';
       $('bnRevert').disabled = !bnDraft; $('bnReset').disabled = bnSaved.isDefault && !bnDraft;
       $('bnRoll').disabled = slides.length < 2; if (slides.length < 2) bnRoll(false);
       bnPreview();
@@ -661,6 +669,9 @@
     $('bnPcFile').onchange = e => { bnPick('pc', e.target.files[0]); e.target.value = ''; };
     $('bnMFile').onchange = e => { bnPick('mobile', e.target.files[0]); e.target.value = ''; };
     $('bnMClear').onclick = () => bnEdit(d => { d[bnSel] = { ...d[bnSel], mobile: null }; });
+    $('bnLink').oninput = () => { const v = $('bnLink').value; if (v !== (bnSlides()[bnSel].link || '')) bnEdit(d => { d[bnSel] = { ...d[bnSel], link: v }; }); };
+    // 칸을 벗어날 때 https:// 를 붙여 정리해요. 목록을 다시 그리지 않아야 바로 다른 배너를 누른 클릭이 사라지지 않아요.
+    $('bnLink').onblur = () => { const v = bnNormLink($('bnLink').value); if (bnDraft && bnLinkOk(v) && v !== (bnDraft[bnSel].link || '')) { bnDraft[bnSel] = { ...bnDraft[bnSel], link: v }; $('bnLink').value = v; $('bnLinkMsg').textContent = ''; } };
     $('bnAlt').oninput = () => { const v = $('bnAlt').value; if (v !== (bnSlides()[bnSel].alt || '')) bnEdit(d => { d[bnSel] = { ...d[bnSel], alt: v }; }); };
     $('bnAdd').onclick = () => { bnEdit(d => { d.push({ pc: null, mobile: null, alt: '' }); bnSel = d.length - 1; }); bnSetDev('pc'); $('bnPcFile').click(); };
     $('bnUp').onclick = () => bnEdit(d => { if (bnSel > 0) { [d[bnSel - 1], d[bnSel]] = [d[bnSel], d[bnSel - 1]]; bnSel--; } });
@@ -668,8 +679,8 @@
     $('bnDel').onclick = () => { if (bnSlides().length > 1) bnEdit(d => { d.splice(bnSel, 1); bnSel = Math.max(0, bnSel - 1); }); };
     $('bnRevert').onclick = () => { bnDraft = null; bnSel = 0; bnRender(); };
     function bnApplySaved(cfg) {
-      const list = cfg && Array.isArray(cfg.slides) ? cfg.slides : cfg && cfg.pc ? [{ pc: cfg.pc, mobile: cfg.mobile || null, alt: cfg.alt || '' }] : [];
-      const slides = list.filter(sl => sl && sl.pc && sl.pc.url).map(sl => ({ pc: sl.pc, mobile: sl.mobile || null, alt: sl.alt || '' }));
+      const list = cfg && Array.isArray(cfg.slides) ? cfg.slides : cfg && cfg.pc ? [{ pc: cfg.pc, mobile: cfg.mobile || null, alt: cfg.alt || '', link: cfg.link || '' }] : [];
+      const slides = list.filter(sl => sl && sl.pc && sl.pc.url).map(sl => ({ pc: sl.pc, mobile: sl.mobile || null, alt: sl.alt || '', link: sl.link || '' }));
       bnSaved = slides.length ? { slides, updated_at: cfg.updated_at } : { slides: [BN_DEFAULT_SLIDE()], isDefault: true };
       bnDraft = null; bnSel = 0;
       $('bnStatus').textContent = bnSaved.isDefault ? '지금: 기본 배너' : `지금: 배너 ${slides.length}개 · ${fmtDate(bnSaved.updated_at)} 저장`;
@@ -700,7 +711,8 @@
           else if (sl.pc.builtin) pc = await getBuiltin();
           else pc = { url: sl.pc.url, url1000: sl.pc.url1000 || null, w: sl.pc.w, h: sl.pc.h };
           const mobile = !sl.mobile ? null : sl.mobile.blob ? { url: await bnUpload(sl.mobile.blob, 'mobile'), w: sl.mobile.w, h: sl.mobile.h } : { url: sl.mobile.url, w: sl.mobile.w, h: sl.mobile.h };
-          out.push({ pc, mobile, alt: (sl.alt || '').trim() || BN_ALT });
+          const link = bnNormLink(sl.link);
+          out.push({ pc, mobile, alt: (sl.alt || '').trim() || BN_ALT, ...(link && bnLinkOk(link) ? { link } : {}) });
         }
         bnApplySaved(await rpc('admin_set_banner', { p_banner: { ...out[0], slides: out, interval: 5 } }));
         toast(out.length > 1 ? `배너 ${out.length}개를 저장했어요. 앱에서 5초마다 넘어가요` : '배너를 저장했어요. 사용자 화면에 바로 적용돼요');

@@ -54,7 +54,7 @@
     .cat-handle{flex:none;display:grid;gap:3px;align-content:center;width:24px;height:30px;margin:0 -3px 0 -7px;padding:0 6px;border:0;border-radius:7px;background:transparent;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.cat-handle i{display:block;height:2px;border-radius:2px;background:#b5c4d8}.cat-handle:hover i,.cat-handle:focus-visible i,.category.dragging .cat-handle i{background:#1975ff}.cat-handle:focus-visible{outline:2px solid #1975ff}.category.dragging{position:relative;z-index:2;background:#f1f6ff;border-radius:10px;box-shadow:0 6px 18px rgba(28,66,130,.14);border-bottom-color:transparent}.category.dragging .cat-handle{cursor:grabbing}body.cat-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
     .receipt-row{display:flex}.receipt-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1.5px dashed #9cc2ff;border-radius:10px;background:#f3f8ff;color:#1975ff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.receipt-btn:hover{background:#e8f1ff}.receipt-btn[disabled]{opacity:.6;cursor:progress}.receipt-btn[hidden]{display:none}.receipt-status{margin:-6px 0 0;font-size:13px;font-weight:600;line-height:1.5;color:#1d5fc4;background:#eef5ff;border-radius:9px;padding:9px 11px;word-break:keep-all}.receipt-status[data-tone=warn]{color:#a3355a;background:#ffeef3}.receipt-status[hidden]{display:none}.entry-form label.filled input,.entry-form label.filled select{background:#eef5ff;border-color:#8fb8ff}
     #entryDate{text-align:left;min-height:43px}#entryDate::-webkit-date-and-time-value{text-align:left}
-    .top-banner{margin:26px 0 0;aspect-ratio:var(--bn-ar,5/1);position:relative}.top-banner.rolling{overflow:hidden;border-radius:14px;touch-action:pan-y}.tb-track{display:flex;height:100%;transition:transform .6s cubic-bezier(.45,.05,.25,1)}.tb-track>picture{flex:0 0 100%;min-width:0}.rolling .tb-track img{border-radius:0;-webkit-user-drag:none;user-select:none}.tb-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px;pointer-events:none}.tb-dots button{pointer-events:auto;width:7px;height:7px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(20,44,82,.12);transition:width .3s,background .3s}.tb-dots button[aria-current=true]{width:18px;background:#fff}@media(prefers-reduced-motion:reduce){.tb-track{transition-duration:.01s}}@media(max-width:700px){.tb-dots{bottom:5px;gap:5px}.tb-dots button{width:5px;height:5px}.tb-dots button[aria-current=true]{width:13px}}.top-banner picture{display:block;height:100%}.top-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px}.top-banner+.intro{padding-top:30px}@media(max-width:700px){.top-banner{margin-top:16px;aspect-ratio:var(--bn-ar-m,var(--bn-ar,5/1))}.top-banner+.intro{padding-top:22px}}
+    .top-banner{margin:26px 0 0;aspect-ratio:var(--bn-ar,5/1);position:relative}.top-banner.rolling{overflow:hidden;border-radius:14px;touch-action:pan-y}.tb-track{display:flex;height:100%;transition:transform .6s cubic-bezier(.45,.05,.25,1)}.tb-track>*{flex:0 0 100%;min-width:0}.top-banner .tb-link{display:block;height:100%;border-radius:14px;-webkit-tap-highlight-color:transparent}.top-banner .tb-link:focus-visible{outline:3px solid #1975ff;outline-offset:2px}.rolling .tb-link:focus-visible{outline-offset:-3px}.tb-track>.tb-link>picture{height:100%}.rolling .tb-track img{border-radius:0;-webkit-user-drag:none;user-select:none}.tb-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px;pointer-events:none}.tb-dots button{pointer-events:auto;width:7px;height:7px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(20,44,82,.12);transition:width .3s,background .3s}.tb-dots button[aria-current=true]{width:18px;background:#fff}@media(prefers-reduced-motion:reduce){.tb-track{transition-duration:.01s}}@media(max-width:700px){.tb-dots{bottom:5px;gap:5px}.tb-dots button{width:5px;height:5px}.tb-dots button[aria-current=true]{width:13px}}.top-banner picture{display:block;height:100%}.top-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px}.top-banner+.intro{padding-top:30px}@media(max-width:700px){.top-banner{margin-top:16px;aspect-ratio:var(--bn-ar-m,var(--bn-ar,5/1))}.top-banner+.intro{padding-top:22px}}
     .guide{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(20,44,82,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:wFade .3s ease both}.guide[hidden]{display:none}
     .guide-card{width:100%;max-width:400px;border-radius:24px;background:#fff;border:1px solid #dde7f6;box-shadow:0 24px 60px rgba(28,66,130,.22);overflow:hidden;animation:gPop .35s cubic-bezier(.2,1.2,.4,1) both}
     .guide-top{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 0}.guide-count{font-size:12px;font-weight:700;letter-spacing:.08em;color:#8aa0bf}.guide-skip{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#657fa1;padding:6px 4px;cursor:pointer}.guide-skip:hover{color:#1975ff}
@@ -628,8 +628,14 @@
       img.src = pc.url; if (pc.w && pc.h) { img.width = pc.w; img.height = pc.h; }
       img.alt = sl.alt || 'M0NEY FL0W 배너'; img.decoding = 'async'; if (i > 0) img.loading = 'lazy';
       if (i === 0) img.id = 'topBannerImg';
-      pic.append(img); return pic;
+      pic.append(img); img.draggable = false;
+      const href = bannerLink(sl.link); if (!href) return pic;
+      const a = document.createElement('a'); a.className = 'tb-link'; a.href = href; a.draggable = false;
+      if (new URL(href).origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      a.append(pic); return a;
     }
+    // 배너 링크: http(s) 주소나 사이트 안 경로만 열어요(그 밖의 주소는 무시).
+    const bannerLink = u => { if (!u || typeof u !== 'string') return null; try { const x = new URL(u, location.href); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } };
     let bannerTimer = null, bannerKey = '';
     function applyBanner(cfg) {
       const box = document.getElementById('topBanner'); if (!box) return;
@@ -642,7 +648,8 @@
       const n = slides.length, track = document.createElement('div'), dots = document.createElement('div');
       track.className = 'tb-track'; dots.className = 'tb-dots';
       slides.forEach((sl, i) => track.append(bannerPicture(sl, i)));
-      track.append(bannerPicture(first, 1)); // 마지막 → 처음으로 자연스럽게 이어지게 첫 배너를 한 번 더 붙여요
+      const clone = bannerPicture(first, 1); clone.setAttribute('aria-hidden', 'true'); if (clone.tagName === 'A') clone.tabIndex = -1;
+      track.append(clone); // 마지막 → 처음으로 자연스럽게 이어지게 첫 배너를 한 번 더 붙여요
       slides.forEach((sl, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `${i + 1}번째 배너`); b.onclick = () => { go(i); restart(); }; dots.append(b); });
       box.append(track, dots);
       let idx = 0;
@@ -654,9 +661,10 @@
       track.addEventListener('transitionend', () => { if (idx >= n) { idx = 0; paint(false); } });
       const tick = () => { if (document.hidden || box.offsetParent === null || box.matches(':hover')) return; if (idx >= n) { idx = 0; paint(false); void track.offsetWidth; } go(idx + 1); };
       const restart = () => { clearInterval(bannerTimer); bannerTimer = setInterval(tick, 5000); };
-      let sx = null, sy = 0;
+      let sx = null, sy = 0, swiped = false;
+      box.addEventListener('click', e => { if (swiped) { e.preventDefault(); swiped = false; } }, true); // 밀어서 넘길 때는 링크로 이동하지 않아요
       box.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
-      box.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { if (idx >= n) { idx = 0; paint(false); void track.offsetWidth; } go(idx + (dx < 0 ? 1 : -1)); restart(); } });
+      box.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; swiped = Math.abs(dx) > 8; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { if (idx >= n) { idx = 0; paint(false); void track.offsetWidth; } go(idx + (dx < 0 ? 1 : -1)); restart(); } });
       box.addEventListener('pointercancel', () => { sx = null; });
       paint(false); restart();
     }
