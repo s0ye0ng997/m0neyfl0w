@@ -254,22 +254,11 @@
     .rec-total{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:#657fa1;font-weight:600}
     .rec-total:empty{display:none}.rec-total b{color:#142c52}
     .plan-empty.small{padding:16px 8px;font-size:13px}
-    .plan-today{padding:24px 26px 22px;background:linear-gradient(135deg,#1e90ff,#1975ff);border:0;color:#fff}
-    .pt-main small{font-size:14px;font-weight:700;opacity:.9}
-    .pt-main>b{display:block;font-size:38px;font-weight:800;letter-spacing:-.03em;margin:8px 0 4px}
-    .pt-main>b.neg{color:#fff}
-    .pt-main p{margin:0;font-size:14px;opacity:.92}.pt-main p b{font-weight:800}
-    .pt-bar{height:8px;border-radius:9px;background:rgba(255,255,255,.28);margin:16px 0 14px;overflow:hidden}
-    .pt-bar i{display:block;height:100%;border-radius:9px;background:#fff}.pt-bar i.over{background:#fff}
-    .pt-row{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;opacity:.95}.pt-row b{font-weight:700;margin-left:4px}
-    .pt-empty b{font-size:17px}.pt-empty p{margin:8px 0 0;font-size:14px;line-height:1.7;opacity:.92}
     .alert-card{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:#fff;border:1px solid #dce6f5;border-left:5px solid #d1344b}
     .alert-card.warn{border-left-color:#e0a21b}.alert-card.ok{border-left-color:#2f9e6a}
     .alert-card i{font-style:normal;font-size:20px;line-height:1.2}
     .alert-card b{font-size:15px}.alert-card p{margin:4px 0 0;font-size:13px;color:#657fa1;word-break:keep-all}.alert-card p b{font-size:13px;color:#142c52}
     .plan-alert:empty{display:none}
-    @media(max-width:700px){
-      .plan-today{padding:20px}.pt-main>b{font-size:30px}.pt-row{font-size:12px;gap:6px 14px}}
     .sim-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
     .sim-form select{width:100%;box-sizing:border-box;border:1px solid #cfdcf0;border-radius:12px;padding:12px 10px;font:inherit;font-size:15px;color:#142c52;background:#f7faff;min-width:0}
     .sim-form input{min-width:0}.sim-form input[type=date]{font-size:15px;padding:11px 10px}
@@ -386,7 +375,6 @@
       </section>
 <section id="view-plan" class="panel" role="tabpanel" aria-labelledby="tab-plan" hidden><div class="plan">
         <div class="plan-main">
-          <section class="card plan-today" id="planToday"></section>
           <div class="plan-alert" id="planAlert"></div>
           <section class="card plan-box sim"><h2>🛒 이거 사도 될까?</h2><p class="plan-help">사고 싶은 것의 금액을 넣어 보세요. 예정된 지출·고정지출까지 따져서 생활비가 충분한지 알려 드려요. 실제 내역에는 저장되지 않아요.</p>
             <div class="sim-form">
@@ -1154,17 +1142,8 @@
       }
     });
     $d('recAdd').addEventListener('click', () => { if (data) openEntry(todayKey(), null, { repeat: true }); });
-    // ── 오늘 사용 가능 금액 · 잔액 부족 경고 ─────────────────────────
+    // ── 잔액 부족 경고 ─────────────────────────
     const bufferOf = () => Math.max(0, Number(data.plan.buffer) || 0);
-    // 오늘 더 쓰면 그 뒤 모든 날의 잔액이 줄어요. 그래서 오늘부터 주기 끝까지 ‘가장 낮은 예상 잔액’(고정지출·예정 지출 반영)
-    // − 남겨 둘 돈을 남은 날수로 나눠 하루 몫을 구해요. 오늘 쓴 돈(반복 내역 제외)은 다시 더해 하루 몫을 구한 뒤 빼요.
-    function budgetToday() {
-      if (!hasBasis()) return null;
-      const t = todayKey(), end = cycleRange(cycleOf(t)).to, daysLeft = daysBetween(t, end) + 1, bals = balancesBetween(t, end), endBal = bals.get(end), minBal = Math.min(...bals.values());
-      const spent = itemsBetween(t, t).filter(it => it.kind === 'expense' && !it.rec).reduce((s, it) => s - netOf(it), 0);
-      const pool = minBal - bufferOf() + spent, perDay = pool > 0 ? Math.floor(pool / daysLeft / 100) * 100 : 0;
-      return { t, end, daysLeft, endBal, spent, perDay, left: perDay ? perDay - spent : 0, pool, minBal, untilText: payday() > 1 ? `다음 월급일 ${dayLabel(addDays(end, 1))}` : `${dayLabel(end)} 월말` };
-    }
     function planAlerts() {
       if (!hasBasis()) return null;
       const hz = planHorizon(), bals = balancesBetween(hz.from, hz.to), buffer = bufferOf(), keys = [...bals.keys()];
@@ -1186,13 +1165,8 @@
       return { tone: 'ok', title: `${dayLabel(al.hz.to)}까지 잔액이 부족한 날이 없어요`, html: '예정된 지출을 모두 내도 괜찮아요' };
     }
     function renderPlanToday() {
-      const b = budgetToday(), box = $d('planToday'), al = planAlerts();
-      if (!b) { box.innerHTML = '<div class="pt-empty"><b>오늘 쓸 수 있는 돈</b><p>수입을 기록하거나 ‘지금 잔액 맞추기’를 하면 다음 월급일까지 하루에 쓸 수 있는 돈을 알려 드려요.</p></div>'; $d('planAlert').innerHTML = ''; return; }
-      const pct = b.perDay ? Math.min(100, Math.round(b.spent / b.perDay * 100)) : 100, over = b.left < 0;
-      box.innerHTML = `<div class="pt-main"><small>오늘 쓸 수 있는 돈</small><b class="amt${over || !b.perDay ? ' neg' : ''}" tabindex="0" role="button">${escapeHtml(over ? '−' + money(-b.left) : money(b.left))}</b>
-        <p>${over ? '오늘 하루 몫을 넘었어요. 내일부터 조금 아껴요.' : !b.perDay ? '예정된 지출을 내면 잔액이 부족해요. 급하지 않은 지출은 미뤄 두세요.' : `${b.untilText}까지 <b>${b.daysLeft}일</b> 남았어요.`}</p></div>
-        <div class="pt-bar" aria-hidden="true"><i style="width:${pct}%" class="${over ? 'over' : ''}"></i></div>
-        <div class="pt-row"><span>하루 몫 <b class="amt" tabindex="0" role="button">${escapeHtml(money(b.perDay))}</b></span><span>오늘 쓴 돈 <b class="amt" tabindex="0" role="button">${escapeHtml(money(b.spent))}</b></span><span>쓸 수 있는 총액 <b class="amt" tabindex="0" role="button">${escapeHtml(money(Math.max(0, b.pool)))}</b></span></div>`;
+      const al = planAlerts();
+      if (!al) { $d('planAlert').innerHTML = '<div class="alert-card ok"><i aria-hidden="true">💡</i><div><b>잔액 부족 미리 알림</b><p>수입을 기록하거나 ‘지금 잔액 맞추기’를 하면 앞으로 잔액이 부족해지는 날을 미리 알려 드려요.</p></div></div>'; return; }
       const a = alertText(al);
       $d('planAlert').innerHTML = `<div class="alert-card ${a.tone}"><i aria-hidden="true">${a.tone === 'ok' ? '✅' : a.tone === 'warn' ? '🟡' : '⚠️'}</i><div><b>${escapeHtml(a.title)}</b><p>${a.html}</p></div></div>`;
     }
@@ -2046,7 +2020,7 @@
       flush();
       if (unsubscribe) { unsubscribe(); unsubscribe = null; }
       document.getElementById('introTitle').textContent = DEFAULT_TITLE; document.getElementById('titleForm').hidden = true; document.querySelector('.intro-title').hidden = false; key = null; data = null; categories = []; vaultSalt = null; remoteRef = null; remoteOk = false; localKey = null; setupName = null;
-      ['weeks', 'categories', 'annualList', 'loanList', 'savingList', 'entryCategory', 'userName', 'donutSvg', 'donutLegend', 'planToday', 'planAlert', 'flowSum', 'flowChart', 'flowList', 'recList', 'recTotal', 'simResult'].forEach(id => { $(id).innerHTML = ''; });
+      ['weeks', 'categories', 'annualList', 'loanList', 'savingList', 'entryCategory', 'userName', 'donutSvg', 'donutLegend', 'planAlert', 'flowSum', 'flowChart', 'flowList', 'recList', 'recTotal', 'simResult'].forEach(id => { $(id).innerHTML = ''; });
       ['anchorAmount', 'bufferAmount', 'simAmount', 'simMemo'].forEach(id => { $(id).value = ''; }); ['savingAccts', 'loanAccts'].forEach(id => { $(id).innerHTML = ''; }); acctEdit.saving = acctEdit.loan = null; flowPts = []; simExtra = []; ixCache = null;
       ['totalExpense', 'savingSum', 'totalIncome', 'monthNet', 'yearTotal', 'donutTotal', 'loanPaid', 'loanBalance', 'savingTotal'].forEach(id => { $(id).textContent = '—'; }); $('savingExclude').checked = false; $('loanExclude').checked = false;
       shell.hidden = true; gate.hidden = false;
