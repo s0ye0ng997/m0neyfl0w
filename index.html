@@ -232,7 +232,7 @@
     .fl-item i{font-style:normal;color:#1975ff;margin-right:3px;font-weight:700}
     .fl-bal{font-size:14px;font-weight:700;white-space:nowrap}
     .fl-row.neg .fl-bal{color:#d1344b}
-    @media(max-width:1100px){.plan{grid-template-columns:1fr}.plan-side{order:-1}}
+    @media(max-width:1100px){.plan{grid-template-columns:1fr}}
     @media(max-width:700px){.flow-sum{padding:14px 14px 0;gap:6px}.flow-stat{padding:10px 10px}.flow-stat b{font-size:14px}.flow-stat small{font-size:11px}.flow-stat span{font-size:10.5px}
       .flow-chart{padding:14px 14px 4px}.fc-wrap{height:150px}.flow-list{padding:6px 10px 14px}
       .fl-head,.fl-row{grid-template-columns:62px minmax(0,1fr) 92px;gap:8px}.fl-row{padding:10px 6px}.fl-items{font-size:12px;flex-direction:column}.fl-bal{font-size:12.5px}.fl-date{font-size:12px}
@@ -256,6 +256,29 @@
     .rec-total{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:#657fa1;font-weight:600}
     .rec-total:empty{display:none}.rec-total b{color:#142c52}
     .plan-empty.small{padding:16px 8px;font-size:13px}
+    .dash-alert{position:relative;z-index:2;align-self:flex-start;max-width:100%;display:flex;align-items:center;gap:10px;border:0;border-radius:14px;padding:10px 14px;background:rgba(255,255,255,.94);box-shadow:0 6px 20px rgba(28,66,130,.12);font:inherit;text-align:left;color:#142c52;cursor:pointer;border-left:4px solid #d1344b}
+    .dash-alert.warn{border-left-color:#e0a21b}
+    .dash-alert[hidden]{display:none}
+    .dash-alert i{font-style:normal;font-size:18px}.dash-alert em{font-style:normal;color:#8aa0bf;font-size:20px;margin-left:4px}
+    .dash-alert span{min-width:0}.dash-alert b{display:block;font-size:14px;font-weight:700}.dash-alert small{display:block;font-size:12px;color:#657fa1;margin-top:2px;font-weight:500}
+    .dash-alert small b{display:inline;font-size:12px;color:#d1344b}
+    #dashToday.neg{color:#d1344b}
+    .plan-today{padding:24px 26px 22px;background:linear-gradient(135deg,#1e90ff,#1975ff);border:0;color:#fff}
+    .pt-main small{font-size:14px;font-weight:700;opacity:.9}
+    .pt-main>b{display:block;font-size:38px;font-weight:800;letter-spacing:-.03em;margin:8px 0 4px}
+    .pt-main>b.neg{color:#ffd7de}
+    .pt-main p{margin:0;font-size:14px;opacity:.92}.pt-main p b{font-weight:800}
+    .pt-bar{height:8px;border-radius:9px;background:rgba(255,255,255,.28);margin:16px 0 14px;overflow:hidden}
+    .pt-bar i{display:block;height:100%;border-radius:9px;background:#fff}.pt-bar i.over{background:#ffb3c0}
+    .pt-row{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;opacity:.95}.pt-row b{font-weight:700;margin-left:4px}
+    .pt-empty b{font-size:17px}.pt-empty p{margin:8px 0 0;font-size:14px;line-height:1.7;opacity:.92}
+    .alert-card{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:#fff;border:1px solid #dce6f5;border-left:5px solid #d1344b}
+    .alert-card.warn{border-left-color:#e0a21b}.alert-card.ok{border-left-color:#2f9e6a}
+    .alert-card i{font-style:normal;font-size:20px;line-height:1.2}
+    .alert-card b{font-size:15px}.alert-card p{margin:4px 0 0;font-size:13px;color:#657fa1}.alert-card p b{font-size:13px;color:#142c52}
+    .plan-alert:empty{display:none}
+    @media(max-width:700px){.dash-alert{padding:8px 11px;gap:8px;border-radius:12px}.dash-alert b{font-size:12.5px}.dash-alert small{font-size:11px}.dash-alert i{font-size:15px}
+      .plan-today{padding:20px}.pt-main>b{font-size:30px}.pt-row{font-size:12px;gap:6px 14px}}
   </style>
 </head>
 <body>
@@ -287,7 +310,8 @@
         <div class="dash-hero" id="dashHero"><img class="dash-bg" id="dashBg" alt="" hidden><img class="dash-deco" src="welcome-party.webp" alt="" aria-hidden="true">
           <div class="dash-tools"><button type="button" class="dash-tool" id="dashBgBtn">🖼️ 배경 바꾸기</button><button type="button" class="dash-tool" id="dashBgReset" hidden>기본으로</button><input type="file" id="dashBgInput" accept="image/*" hidden><p class="dash-hint"><span>권장 2000×1000px · JPG/PNG</span><span>휴대폰은 가운데 정사각형만 보여요</span></p></div>
           <div class="dash-hello" id="dashHello" tabindex="0" role="button" aria-pressed="false" title="눌러서 날짜 카드 숨기기"><small id="dashGreet"></small><b id="dashDate"></b><span class="dash-hello-mini" aria-hidden="true">📅</span></div>
-          <div class="dash-stats"><div class="dash-stat"><small>오늘 지출</small><b><span class="amt" id="dashToday" tabindex="0" role="button" title="눌러서 금액 가리기/보이기"></span></b></div><div class="dash-stat"><small>최근 7일 지출</small><b><span class="amt" id="dashWeek" tabindex="0" role="button" title="눌러서 금액 가리기/보이기"></span></b><span class="sub" id="dashWeekCmp"></span></div><div class="dash-stat"><small>다가오는 지출</small><b class="dash-next" id="dashNext" tabindex="0" role="button" aria-pressed="false" title="눌러서 항목 가리기"></b><span class="sub" id="dashNextSub"></span></div></div>
+          <button type="button" class="dash-alert" id="dashAlert" hidden></button>
+          <div class="dash-stats"><div class="dash-stat"><small id="dashTodayLabel">오늘 지출</small><b><span class="amt" id="dashToday" tabindex="0" role="button" title="눌러서 금액 가리기/보이기"></span></b><span class="sub" id="dashTodaySub"></span></div><div class="dash-stat"><small>최근 7일 지출</small><b><span class="amt" id="dashWeek" tabindex="0" role="button" title="눌러서 금액 가리기/보이기"></span></b><span class="sub" id="dashWeekCmp"></span></div><div class="dash-stat"><small>다가오는 지출</small><b class="dash-next" id="dashNext" tabindex="0" role="button" aria-pressed="false" title="눌러서 항목 가리기"></b><span class="sub" id="dashNextSub"></span></div></div>
         </div>
         <div class="dash-side">
           <div class="dash-card"><h3>최근 7일 지출 <small id="dashBarRange"></small></h3><div class="bars" id="dashBars"></div><div class="bar-days" id="dashBarDays"></div></div>
@@ -302,6 +326,8 @@
       </section>
 <section id="view-plan" class="panel" role="tabpanel" aria-labelledby="tab-plan" hidden><div class="plan">
         <div class="plan-main">
+          <section class="card plan-today" id="planToday"></section>
+          <div class="plan-alert" id="planAlert"></div>
           <section class="card plan-flow"><div class="card-heading"><h2>날짜별 예상 잔액</h2><small id="flowRange"></small></div>
             <div class="flow-sum" id="flowSum"></div>
             <div class="flow-chart" id="flowChart"></div>
@@ -316,6 +342,11 @@
           </section>
           <section class="card plan-box"><div class="pb-head"><h2>고정 지출·수입</h2><button type="button" class="loan-btn solid" id="recAdd">+ 추가</button></div><p class="plan-help">매달 같은 날 나가고 들어오는 돈이에요. 한 번 등록하면 달력과 예상 잔액에 매달 자동으로 들어가요.</p>
             <div class="rec-list" id="recList"></div><div class="rec-total" id="recTotal"></div>
+          </section>
+          <section class="card plan-box"><h2>계산 기준</h2>
+            <label class="loan-input"><span>남겨 둘 돈 (비상금)</span><input id="bufferAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="남겨 둘 돈" enterkeyhint="done"></label>
+            <p class="plan-note">이 금액은 쓰지 않는 돈으로 보고 ‘오늘 쓸 수 있는 돈’과 잔액 경고에 반영해요.</p>
+            <div class="loan-actions"><button type="button" class="loan-btn solid" id="planSetSave">저장</button></div><p class="loan-saved" id="planSetSaved" role="status" hidden>저장했어요 ✓</p>
           </section>
         </aside>
       </div></section>
@@ -916,9 +947,62 @@
       }
     });
     $d('recAdd').addEventListener('click', () => { if (data) openEntry(todayKey(), null, { repeat: true }); });
+    // ── 오늘 사용 가능 금액 · 잔액 부족 경고 ─────────────────────────
+    const bufferOf = () => Math.max(0, Number(data.plan.buffer) || 0);
+    // 오늘 더 쓰면 그 뒤 모든 날의 잔액이 줄어요. 그래서 오늘부터 주기 끝까지 ‘가장 낮은 예상 잔액’(고정지출·예정 지출 반영)
+    // − 남겨 둘 돈을 남은 날수로 나눠 하루 몫을 구해요. 오늘 쓴 돈(반복 내역 제외)은 다시 더해 하루 몫을 구한 뒤 빼요.
+    function budgetToday() {
+      if (!hasBasis()) return null;
+      const t = todayKey(), end = cycleRange(cycleOf(t)).to, daysLeft = daysBetween(t, end) + 1, bals = balancesBetween(t, end), endBal = bals.get(end), minBal = Math.min(...bals.values());
+      const spent = itemsBetween(t, t).filter(it => it.kind === 'expense' && !it.rec).reduce((s, it) => s - netOf(it), 0);
+      const pool = minBal - bufferOf() + spent, perDay = pool > 0 ? Math.floor(pool / daysLeft / 100) * 100 : 0;
+      return { t, end, daysLeft, endBal, spent, perDay, left: perDay ? perDay - spent : 0, pool, minBal, untilText: payday() > 1 ? `다음 월급일 ${dayLabel(addDays(end, 1))}` : `${dayLabel(end)} 월말` };
+    }
+    function planAlerts() {
+      if (!hasBasis()) return null;
+      const hz = planHorizon(), bals = balancesBetween(hz.from, hz.to), buffer = bufferOf(), keys = [...bals.keys()];
+      let neg = null, low = null;
+      keys.forEach((k, i) => {
+        const v = bals.get(k);
+        if (v < 0 && !neg) { let worst = v, back = null; for (let j = i; j < keys.length; j++) { const w = bals.get(keys[j]); if (w >= 0) { back = keys[j]; break; } worst = Math.min(worst, w); } neg = { k, v, worst, back }; }
+        if (buffer && v < buffer && !low) low = { k, v };
+      });
+      const cause = k => itemsBetween(k, k).filter(it => it.kind === 'expense').sort((a, b) => b.amount - a.amount)[0];
+      return { hz, neg, low: neg && low && low.k >= neg.k ? null : low, cause, buffer };
+    }
+    function alertText(al) {
+      if (al.neg) {
+        const c = al.cause(al.neg.k), when = al.neg.k === todayKey() ? '지금' : `${dayLabel(al.neg.k)}${c ? ` ${entryLabel(c)} 뒤` : ''}`;
+        return { tone: 'bad', title: `${when} 잔액이 부족해요`, html: `최대 <b class="amt-in">${escapeHtml(money(-al.neg.worst))}</b>가 모자라요${al.neg.back ? ` · ${dayLabel(al.neg.back)}에 다시 채워져요` : ''}` };
+      }
+      if (al.low) { const c = al.cause(al.low.k); return { tone: 'warn', title: `${dayLabel(al.low.k)}${c ? ` ${entryLabel(c)} 뒤` : ''} 잔액이 빠듯해요`, html: `남겨 둘 돈 <b class="amt-in">${escapeHtml(money(al.buffer))}</b>보다 적은 <b class="amt-in">${escapeHtml(signedMoney(al.low.v))}</b>까지 줄어요` }; }
+      return { tone: 'ok', title: `${dayLabel(al.hz.to)}까지 잔액이 부족한 날이 없어요`, html: '예정된 지출을 모두 내도 괜찮아요' };
+    }
+    function renderPlanToday() {
+      const b = budgetToday(), box = $d('planToday'), al = planAlerts();
+      if (!b) { box.innerHTML = '<div class="pt-empty"><b>오늘 쓸 수 있는 돈</b><p>수입을 기록하거나 ‘지금 잔액 맞추기’를 하면 다음 월급일까지 하루에 쓸 수 있는 돈을 알려 드려요.</p></div>'; $d('planAlert').innerHTML = ''; return; }
+      const pct = b.perDay ? Math.min(100, Math.round(b.spent / b.perDay * 100)) : 100, over = b.left < 0;
+      box.innerHTML = `<div class="pt-main"><small>오늘 쓸 수 있는 돈</small><b class="amt${over || !b.perDay ? ' neg' : ''}" tabindex="0" role="button">${escapeHtml(over ? '−' + money(-b.left) : money(b.left))}</b>
+        <p>${over ? '오늘 하루 몫을 넘었어요. 내일부터 조금 아껴요.' : !b.perDay ? '예정된 지출을 내면 잔액이 부족해요. 급하지 않은 지출은 미뤄 두세요.' : `${b.untilText}까지 <b>${b.daysLeft}일</b> 남았어요.`}</p></div>
+        <div class="pt-bar" aria-hidden="true"><i style="width:${pct}%" class="${over ? 'over' : ''}"></i></div>
+        <div class="pt-row"><span>하루 몫 <b class="amt" tabindex="0" role="button">${escapeHtml(money(b.perDay))}</b></span><span>오늘 쓴 돈 <b class="amt" tabindex="0" role="button">${escapeHtml(money(b.spent))}</b></span><span>쓸 수 있는 총액 <b class="amt" tabindex="0" role="button">${escapeHtml(money(Math.max(0, b.pool)))}</b></span></div>`;
+      const a = alertText(al);
+      $d('planAlert').innerHTML = `<div class="alert-card ${a.tone}"><i aria-hidden="true">${a.tone === 'ok' ? '✅' : a.tone === 'warn' ? '🟡' : '⚠️'}</i><div><b>${escapeHtml(a.title)}</b><p>${a.html}</p></div></div>`;
+    }
+    bindMoneyInput($d('bufferAmount'), false);
+    let planSetTimer = null;
+    $d('planSetSave').addEventListener('click', () => {
+      if (!data) return; const v = readMoney($d('bufferAmount'));
+      if (v) data.plan.buffer = v; else delete data.plan.buffer;
+      if (window.savePayday) savePayday();
+      save(); render(); $d('planSetSaved').hidden = false; clearTimeout(planSetTimer); planSetTimer = setTimeout(() => { $d('planSetSaved').hidden = true; }, 2200);
+    });
+    $d('bufferAmount').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $d('planSetSave').click(); } });
+    $d('dashAlert').addEventListener('click', () => { $d('tab-plan').click(); $d('planAlert').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
     function renderPlan() {
       if (!data) return;
-      renderAnchor(); renderFlow(); renderRecList();
+      renderAnchor(); renderFlow(); renderRecList(); renderPlanToday();
+      if (document.activeElement !== $d('bufferAmount')) $d('bufferAmount').value = bufferOf() ? bufferOf().toLocaleString('ko-KR') : '';
     }
     // 소비분류 도넛: 이번 달 지출을 큰 순서로 5개 + 그 외로 묶어 보여 줍니다.
     const DONUT_COLORS = ['#7fa9ee', '#f5a98a', '#c9a8ef', '#7fcfb6', '#f1c86e'], DONUT_OTHER = '#a3adbd';
@@ -939,7 +1023,14 @@
       const who = ($d('userName').textContent || '').trim();
       $d('dashGreet').textContent = `${who ? who + ', ' : ''}${h < 5 ? '편안한 밤 보내요' : h < 12 ? '좋은 아침이에요' : h < 18 ? '오후도 힘내요' : '오늘도 수고했어요'}`;
       $d('dashDate').textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAYS[now.getDay()]}요일`;
-      $d('dashToday').textContent = money(sumOf(expensesBetween(tKey, tKey)));
+      const bt = budgetToday();
+      if (bt) {
+        $d('dashTodayLabel').textContent = '오늘 쓸 수 있는 돈'; $d('dashToday').textContent = bt.left < 0 ? '−' + money(-bt.left) : money(bt.left); $d('dashToday').classList.toggle('neg', bt.left < 0 || !bt.perDay);
+        $d('dashTodaySub').innerHTML = `오늘 <span class="amt" tabindex="0" role="button">${escapeHtml(shortMoney(sumOf(expensesBetween(tKey, tKey))))}</span> 씀 · 하루 <span class="amt" tabindex="0" role="button">${escapeHtml(shortMoney(bt.perDay))}</span>`;
+      } else { $d('dashTodayLabel').textContent = '오늘 지출'; $d('dashToday').textContent = money(sumOf(expensesBetween(tKey, tKey))); $d('dashToday').classList.remove('neg'); $d('dashTodaySub').textContent = ''; }
+      const al = planAlerts(), at = al && (al.neg || al.low) ? alertText(al) : null;
+      $d('dashAlert').hidden = !at;
+      if (at) { $d('dashAlert').className = 'dash-alert ' + at.tone; $d('dashAlert').innerHTML = `<i aria-hidden="true">${at.tone === 'warn' ? '🟡' : '⚠️'}</i><span><b>${escapeHtml(at.title)}</b><small>${at.html}</small></span><em aria-hidden="true">›</em>`; }
       const w0 = dayKeyOf(back(6)), wPrev0 = dayKeyOf(back(13)), wPrev1 = dayKeyOf(back(7));
       const week = sumOf(expensesBetween(w0, tKey)), prev = sumOf(expensesBetween(wPrev0, wPrev1));
       $d('dashWeek').textContent = money(week);
