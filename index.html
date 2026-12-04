@@ -334,6 +334,10 @@
     .entry-item.nosum{background:#eef1f5!important;color:#98a4b3!important;text-decoration:line-through;text-decoration-color:#c2cad4}
     .mxn{color:#a9b4c2!important;text-decoration:line-through}
     .day-row.nosum{border-left-color:#c7d0db;opacity:.75}.day-row.nosum b{color:#8a97a8;text-decoration:line-through}
+    /* iOS 사파리: 날짜·월 칸이 자기 너비를 고집해 카드 밖으로 넘치지 않게 해요. */
+    input[type=date],input[type=month]{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+    input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left}
+    .loan-input,.saving-two>label,.acct label{min-width:0;max-width:100%}
 </style>
 </head>
 <body>
