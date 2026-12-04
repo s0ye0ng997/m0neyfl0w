@@ -486,7 +486,7 @@
       <label id="acctField" hidden>어느 적금<select id="entryAcct"></select></label>
       <label id="loanField" hidden>어느 대출<select id="entryLoan"></select></label>
       <label>날짜<input id="entryDate" type="date" required></label>
-      <label>금액 (원)<input id="entryAmount" type="number" inputmode="numeric" min="1" step="1" required placeholder="예: 15000"></label>
+      <label>금액 (원)<input id="entryAmount" type="text" inputmode="numeric" autocomplete="off" required placeholder="예: 15,000"></label>
       <label>내역 · 메모<input id="entryMemo" type="text" maxlength="80" placeholder="예: 점심 식사"></label>
       <label class="repeat-check" id="repeatField"><input type="checkbox" id="entryRepeat"><span>매달 같은 날 반복<small>월세·구독료·보험료·월급처럼 매달 나가고 들어오는 돈</small><small class="repeat-end" id="repeatEndNote"></small></span></label>
       <div class="rec-scope" id="recScope" hidden><p class="rec-info" id="recInfo"></p><div class="seg" role="radiogroup" aria-label="적용 범위"><button type="button" role="radio" data-scope="one" aria-checked="true">이번 달만</button><button type="button" role="radio" data-scope="all" aria-checked="false">이번 달부터 계속</button></div></div>
@@ -1106,6 +1106,7 @@
       $d('anchorNote').textContent = a ? `${dayLabel(a.date)} 기준으로 맞춘 잔액이에요.${age > 14 ? ` ${age}일 지났으니 다시 맞추면 더 정확해요.` : ''}` : '아직 맞추지 않았어요. 지금은 기록한 수입·지출만으로 계산해요.';
     }
     bindMoneyInput($d('anchorAmount'), true);
+    bindMoneyInput(document.getElementById('entryAmount'), false);
     function saveAnchor() {
       if (!data) return; const v = readMoney($d('anchorAmount'));
       if (v == null) { delete data.plan.anchor; } else data.plan.anchor = { date: todayKey(), amount: v, at: Date.now() };
@@ -1556,7 +1557,7 @@
       document.getElementById('entryKind').value = item?.kind || 'expense';
       renderCategoryOptions(item ? item.category || '' : '');
       document.getElementById('entryDate').value = date;
-      document.getElementById('entryAmount').value = item?.amount || '';
+      document.getElementById('entryAmount').value = item?.amount ? Number(item.amount).toLocaleString('ko-KR') : '';
       document.getElementById('entryMemo').value = item?.memo || '';
       document.getElementById('deleteEntry').hidden = !item; document.getElementById('deleteEntry').textContent = '삭제';
       const rule = ruleOf(item);
@@ -1567,7 +1568,7 @@
       if (data.loans.length) document.getElementById('entryLoan').value = item && item.category === '대출이자' ? loanOf(item) : data.loans[0].id;
       pendingRepeatEnd = opts.repeatEnd || null;
       document.getElementById('repeatEndNote').textContent = pendingRepeatEnd ? `${ymText(pendingRepeatEnd)}까지만 반복돼요` : '';
-      if (opts.amount) document.getElementById('entryAmount').value = opts.amount;
+      if (opts.amount) document.getElementById('entryAmount').value = Number(opts.amount).toLocaleString('ko-KR');
       if (opts.memo) document.getElementById('entryMemo').value = opts.memo;
       document.getElementById('recScope').hidden = !rule;
       if (rule) {
@@ -1740,7 +1741,7 @@
         if (!dialog.open) return;
         const amountEl = document.getElementById('entryAmount'), memoEl = document.getElementById('entryMemo'), catSelect = document.getElementById('entryCategory'), filled = [];
         document.getElementById('entryKind').value = 'expense'; renderCategoryOptions(''); syncRepeatField();
-        if (r.amount) { amountEl.value = r.amount; filled.push(amountEl); }
+        if (r.amount) { amountEl.value = Number(r.amount).toLocaleString('ko-KR'); filled.push(amountEl); }
         let moved = '';
         if (r.date && receiptDateOk(r.date)) { { if (r.date !== editingDate) { editingDate = r.date; moved = `${Number(r.date.slice(5, 7))}월 ${Number(r.date.slice(8, 10))}일`; document.getElementById('dialogDate').textContent = moved; } document.getElementById('entryDate').value = r.date; filled.push(document.getElementById('entryDate')); } }
         if (r.store && !memoEl.value.trim()) { memoEl.value = r.store; filled.push(memoEl); }
@@ -1761,7 +1762,7 @@
     form.addEventListener('submit', event => {
       event.preventDefault();
       const dateEl = document.getElementById('entryDate'); if (!/^\d{4}-\d{2}-\d{2}$/.test(dateEl.value)) { dateEl.setCustomValidity('날짜를 골라 주세요.'); dateEl.reportValidity(); dateEl.setCustomValidity(''); return; } editingDate = dateEl.value;
-      const amount = Number(document.getElementById('entryAmount').value);
+      const amount = Number(document.getElementById('entryAmount').value.replace(/\D/g, '') || NaN);
       if (!Number.isSafeInteger(amount) || amount <= 0) { document.getElementById('entryAmount').setCustomValidity('1원 이상의 정수를 입력해 주세요.'); form.reportValidity(); document.getElementById('entryAmount').setCustomValidity(''); return; }
       const kind = document.getElementById('entryKind').value, catSelect = document.getElementById('entryCategory');
       if (kind === 'expense' && !catSelect.value) { catSelect.setCustomValidity('지출 분류를 골라 주세요.'); catSelect.reportValidity(); catSelect.setCustomValidity(''); catSelect.focus(); return; }
