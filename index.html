@@ -336,7 +336,9 @@
     .acct-add[hidden]{display:none}
     .acct-empty{margin:0!important;font-size:13px!important;color:#7d93b2!important;background:#f7faff;border-radius:12px;padding:14px;line-height:1.6!important}
     body.masked .acct input[name=amount]:not(:focus),body.masked .acct input[name=principal]:not(:focus){filter:blur(6px)}
-  </style>
+      #acctField[hidden],#loanField[hidden],#categoryField[hidden]{display:none}
+    .entry-form label{min-width:0}#entryDate{display:block;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+</style>
 </head>
 <body>
   <div id="gate" class="gate">
@@ -480,7 +482,7 @@
       <div class="receipt-row"><button type="button" id="receiptBtn" class="receipt-btn"><span aria-hidden="true">📷</span> 영수증으로 자동 입력</button><input type="file" id="receiptInput" accept="image/*" hidden></div>
       <p id="receiptStatus" class="receipt-status" role="status" hidden></p>
       <label>구분<select id="entryKind"><option value="expense">지출</option><option value="income">수입</option><option value="saving">적금</option></select></label>
-      <label id="categoryField">소비분류<select id="entryCategory"></select></label>
+      <label id="categoryField"><span id="categoryLabel">소비분류</span><select id="entryCategory"></select></label>
       <label id="acctField" hidden>어느 적금<select id="entryAcct"></select></label>
       <label id="loanField" hidden>어느 대출<select id="entryLoan"></select></label>
       <label>날짜<input id="entryDate" type="date" required></label>
@@ -495,6 +497,7 @@
   <script>
     const now = new Date();
     let year = now.getFullYear(), month = now.getMonth();
+    const INCOME_CATS = ['급여','상여금','부수입','용돈','이자·배당','환급','기타 수입'];
     const defaultCategories = ['급여','대출이자','식사','편의점','카페','교통','택시','통신','쇼핑','문화','생활용품','구독','기타'];
     const legacyKey = 'money-calendar-v1', vaultKey = 'money-flow-vault-v1', lockoutKey = 'money-flow-lockout';
     const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch {} } };
@@ -684,8 +687,13 @@
     const dialog = document.getElementById('entryDialog');
     const form = document.getElementById('entryForm');
     let editingId = null, editingDate = null;
-    function renderCategoryOptions() {
-      document.getElementById('entryCategory').innerHTML = '<option value="" disabled>분류를 선택하세요</option>' + categories.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+    // 구분(지출/수입)에 맞는 분류 목록을 채워요. 수입은 급여·상여금 같은 고정 목록이에요.
+    function renderCategoryOptions(pick) {
+      const kind = document.getElementById('entryKind').value, sel = document.getElementById('entryCategory'), keep = pick !== undefined ? pick : sel.value, list = kind === 'income' ? INCOME_CATS : categories;
+      sel.innerHTML = '<option value="" disabled>분류를 선택하세요</option>' + list.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      sel.value = list.includes(keep) ? keep : '';
+      document.getElementById('categoryLabel').textContent = kind === 'income' ? '수입 분류' : '소비분류';
+      document.getElementById('categoryField').hidden = kind === 'saving';
     }
     const entryLabel = item => item.memo || (item.kind === 'saving' ? '적금' : item.category) || '수입';
     const entrySign = item => item.kind === 'income' ? '+' : item.kind === 'saving' ? '' : '−';
@@ -736,7 +744,7 @@
       const out = [], over = ix().over;
       for (const r of data.recurring) {
         if (!r.start || ym < r.start || (r.end && ym > r.end) || (r.skips && r.skips.includes(ym)) || over.has(r.id + '|' + ym)) continue;
-        out.push({ id: `rec-${r.id}-${ym}`, date: `${ym}-${pad(Math.min(Number(r.day) || 1, lastDayOf(ym)))}`, kind: r.kind, category: r.kind === 'expense' ? r.category : '', amount: r.amount, memo: r.memo || '', rec: r.id, recYm: ym, virtual: true, ...(r.loan ? { loan: r.loan } : {}) });
+        out.push({ id: `rec-${r.id}-${ym}`, date: `${ym}-${pad(Math.min(Number(r.day) || 1, lastDayOf(ym)))}`, kind: r.kind, category: r.kind === 'saving' ? '' : r.category || '', amount: r.amount, memo: r.memo || '', rec: r.id, recYm: ym, virtual: true, ...(r.loan ? { loan: r.loan } : {}) });
       }
       return out;
     }
@@ -1110,7 +1118,7 @@
     // 고정 지출·수입 목록
     function renderRecList() {
       const ym = ymOf(todayKey()), rules = data.recurring.filter(r => !r.end || r.end >= ym).sort((a, b) => Number(a.day) - Number(b.day) || (a.kind === 'income' ? -1 : 1));
-      $d('recList').innerHTML = rules.length ? rules.map(r => `<button type="button" class="rec-row ${r.kind}" data-rec="${escapeHtml(r.id)}"><span><b>${escapeHtml(r.memo || r.category || '수입')}</b><small>매달 ${Number(r.day)}일 · ${r.kind === 'income' ? '수입' : escapeHtml(r.category)}${r.start > ym ? ` · ${ymText(r.start)}부터` : ''}${r.end ? ` · ${ymText(r.end)}까지` : ''}</small></span><b class="amt-in">${r.kind === 'income' ? '+' : '−'}${escapeHtml(money(r.amount))}</b></button>`).join('')
+      $d('recList').innerHTML = rules.length ? rules.map(r => `<button type="button" class="rec-row ${r.kind}" data-rec="${escapeHtml(r.id)}"><span><b>${escapeHtml(r.memo || r.category || '수입')}</b><small>매달 ${Number(r.day)}일 · ${r.kind === 'income' ? escapeHtml(r.category || '수입') : escapeHtml(r.category)}${r.start > ym ? ` · ${ymText(r.start)}부터` : ''}${r.end ? ` · ${ymText(r.end)}까지` : ''}</small></span><b class="amt-in">${r.kind === 'income' ? '+' : '−'}${escapeHtml(money(r.amount))}</b></button>`).join('')
         : '<p class="plan-empty small">아직 없어요. 월세·통신비·구독료·보험료·월급을 등록해 보세요.</p>';
       const tot = kind => rules.filter(r => r.kind === kind && r.start <= ym).reduce((t, r) => t + Number(r.amount), 0), out = tot('expense'), inc = tot('income');
       $d('recTotal').innerHTML = rules.length ? `<span>매달 고정 지출 <b class="amt" tabindex="0" role="button">${escapeHtml(money(out))}</b></span><span>고정 수입 <b class="amt" tabindex="0" role="button">${escapeHtml(money(inc))}</b></span>` : '';
@@ -1511,7 +1519,7 @@
       document.getElementById('dayNet').textContent = (net > 0 ? '+' : net < 0 ? '−' : '') + money(Math.abs(net));
       const dayBal = document.getElementById('dayBal'); dayBal.hidden = !hasBasis();
       if (hasBasis()) { const b = balanceAt(openDayKey); dayBal.className = 'day-bal-line' + (b < 0 ? ' neg' : ''); dayBal.innerHTML = `<span>${openDayKey > todayKey() ? '이날 마감 예상 잔액' : '이날 마감 잔액'}</span><b class="amt" tabindex="0" role="button">${escapeHtml(signedMoney(b))}</b>`; }
-      document.getElementById('dayList').innerHTML = items.length ? items.map(item => `<button type="button" class="day-row ${item.kind}" data-id="${escapeHtml(item.id)}"><span>${escapeHtml(entryLabel(item))}<small>${item.kind === 'income' ? '수입' : item.kind === 'saving' ? (item.auto ? '적금 · 자동이체' : '적금' + (data.savingAccts.length > 1 && savAcctOf(item) ? ' · ' + escapeHtml((data.savingAccts.find(a => a.id === savAcctOf(item)) || {}).name || '') : '')) : escapeHtml(item.category || '지출')}${item.rec ? ' · ↻ 매달 반복' : ''}</small></span><b class="amt-in">${entrySign(item)}${escapeHtml(money(item.amount))}</b></button>`).join('') : '<p class="day-empty">아직 입력한 내역이 없어요.</p>';
+      document.getElementById('dayList').innerHTML = items.length ? items.map(item => `<button type="button" class="day-row ${item.kind}" data-id="${escapeHtml(item.id)}"><span>${escapeHtml(entryLabel(item))}<small>${item.kind === 'income' ? '수입' + (item.category ? ' · ' + escapeHtml(item.category) : '') : item.kind === 'saving' ? (item.auto ? '적금 · 자동이체' : '적금' + (data.savingAccts.length > 1 && savAcctOf(item) ? ' · ' + escapeHtml((data.savingAccts.find(a => a.id === savAcctOf(item)) || {}).name || '') : '')) : escapeHtml(item.category || '지출')}${item.rec ? ' · ↻ 매달 반복' : ''}</small></span><b class="amt-in">${entrySign(item)}${escapeHtml(money(item.amount))}</b></button>`).join('') : '<p class="day-empty">아직 입력한 내역이 없어요.</p>';
     }
     function openDay(dateKey) { openDayKey = dateKey; renderDay(); dayDialog.showModal(); }
     document.getElementById('dayList').addEventListener('click', event => {
@@ -1546,7 +1554,7 @@
       document.getElementById('dialogDate').textContent = `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
       document.getElementById('dialogTitle').textContent = item ? '내역 수정' : '내역 입력';
       document.getElementById('entryKind').value = item?.kind || 'expense';
-      document.getElementById('entryCategory').value = item?.category && categories.includes(item.category) ? item.category : '';
+      renderCategoryOptions(item ? item.category || '' : '');
       document.getElementById('entryDate').value = date;
       document.getElementById('entryAmount').value = item?.amount || '';
       document.getElementById('entryMemo').value = item?.memo || '';
@@ -1570,7 +1578,6 @@
       if (opts.repeat && !item) document.getElementById('dialogTitle').textContent = '고정 내역 추가';
       syncRepeatField();
       setReceiptStatus('');
-      document.getElementById('categoryField').hidden = document.getElementById('entryKind').value !== 'expense';
       dialog.showModal();
       // 휴대폰에서는 키보드를 바로 띄우지 않고, 창 맨 위(영수증 자동 입력)부터 보여 줘요.
       if (window.matchMedia && matchMedia('(pointer: coarse)').matches) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); dialog.scrollTop = 0; form.scrollTop = 0; requestAnimationFrame(() => { dialog.scrollTop = 0; }); }
@@ -1585,7 +1592,7 @@
     weeksEl.addEventListener('keydown', event => {
       if ((event.key === 'Enter' || event.key === ' ') && event.target.matches && event.target.matches('[data-day]')) { event.preventDefault(); openDay(event.target.dataset.day); }
     });
-    document.getElementById('entryKind').addEventListener('change', event => { document.getElementById('categoryField').hidden = event.target.value !== 'expense'; syncRepeatField(); });
+    document.getElementById('entryKind').addEventListener('change', event => { renderCategoryOptions(event.target.value === 'income' ? (INCOME_CATS.includes(editingItem?.category) ? editingItem.category : '급여') : editingItem?.kind === 'expense' ? editingItem.category : ''); syncRepeatField(); });
     document.getElementById('entryCategory').addEventListener('change', syncRepeatField);
     document.querySelectorAll('#recScope [data-scope]').forEach(b => b.addEventListener('click', () => setRecScope(b.dataset.scope)));
     document.getElementById('closeDialog').addEventListener('click', () => dialog.close());
@@ -1732,7 +1739,7 @@
         const r = await readReceipt(file, (pct, note) => setReceiptStatus(pct == null ? `영수증 읽는 중… ${note || ''}`.trim() : `영수증 읽는 중… ${pct}%`));
         if (!dialog.open) return;
         const amountEl = document.getElementById('entryAmount'), memoEl = document.getElementById('entryMemo'), catSelect = document.getElementById('entryCategory'), filled = [];
-        document.getElementById('entryKind').value = 'expense'; document.getElementById('categoryField').hidden = false;
+        document.getElementById('entryKind').value = 'expense'; renderCategoryOptions(''); syncRepeatField();
         if (r.amount) { amountEl.value = r.amount; filled.push(amountEl); }
         let moved = '';
         if (r.date && receiptDateOk(r.date)) { { if (r.date !== editingDate) { editingDate = r.date; moved = `${Number(r.date.slice(5, 7))}월 ${Number(r.date.slice(8, 10))}일`; document.getElementById('dialogDate').textContent = moved; } document.getElementById('entryDate').value = r.date; filled.push(document.getElementById('entryDate')); } }
@@ -1759,7 +1766,7 @@
       const kind = document.getElementById('entryKind').value, catSelect = document.getElementById('entryCategory');
       if (kind === 'expense' && !catSelect.value) { catSelect.setCustomValidity('지출 분류를 골라 주세요.'); catSelect.reportValidity(); catSelect.setCustomValidity(''); catSelect.focus(); return; }
       const newId = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
-      const item = { id: editingId || newId(), at: editingItem && editingItem.at && !editingItem.virtual ? editingItem.at : Date.now(), date: editingDate, kind, category: kind === 'expense' ? document.getElementById('entryCategory').value : '', amount, memo: document.getElementById('entryMemo').value.trim() };
+      const item = { id: editingId || newId(), at: editingItem && editingItem.at && !editingItem.virtual ? editingItem.at : Date.now(), date: editingDate, kind, category: kind === 'saving' ? '' : document.getElementById('entryCategory').value || '', amount, memo: document.getElementById('entryMemo').value.trim() };
       if (kind === 'saving' && data.savingAccts.length) item.acct = document.getElementById('entryAcct').value || data.savingAccts[0].id;
       if (kind === 'expense' && item.category === '대출이자' && data.loans.length) item.loan = document.getElementById('entryLoan').value || data.loans[0].id;
       const rule = ruleOf(editingItem);
