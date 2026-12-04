@@ -254,15 +254,6 @@
     .rec-total{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:#657fa1;font-weight:600}
     .rec-total:empty{display:none}.rec-total b{color:#142c52}
     .plan-empty.small{padding:16px 8px;font-size:13px}
-    .dash-alert{position:relative;z-index:2;align-self:flex-start;max-width:100%;display:flex;align-items:center;gap:10px;border:0;border-radius:14px;padding:10px 14px;background:rgba(255,255,255,.94);box-shadow:0 6px 20px rgba(28,66,130,.12);font:inherit;text-align:left;color:#142c52;cursor:pointer;border-left:4px solid #d1344b}
-    .dash-alert.warn{border-left-color:#e0a21b}
-    .dash-alert[hidden]{display:none}
-    .dash-alert i{font-style:normal;font-size:18px}.dash-alert em{font-style:normal;color:#8aa0bf;font-size:20px;margin-left:4px;line-height:1}
-    .dash-alert.mini{width:42px;height:42px;padding:0;justify-content:center;border-radius:50%;border-left:0;box-shadow:0 0 0 2px #f3a5b1,0 6px 20px rgba(28,66,130,.12)}
-    .dash-alert.mini.warn{box-shadow:0 0 0 2px #f1c86e,0 6px 20px rgba(28,66,130,.12)}
-    .dash-alert.mini span{display:none}.dash-alert.mini i{font-size:19px}
-    .dash-alert span{min-width:0}.dash-alert b{display:block;font-size:14px;font-weight:700}.dash-alert small{display:block;font-size:12px;color:#657fa1;margin-top:2px;font-weight:500}
-    .dash-alert small b{display:inline;font-size:12px;color:#d1344b}
     #dashToday.neg{color:#d1344b}
     .plan-today{padding:24px 26px 22px;background:linear-gradient(135deg,#1e90ff,#1975ff);border:0;color:#fff}
     .pt-main small{font-size:14px;font-weight:700;opacity:.9}
@@ -276,9 +267,9 @@
     .alert-card{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:#fff;border:1px solid #dce6f5;border-left:5px solid #d1344b}
     .alert-card.warn{border-left-color:#e0a21b}.alert-card.ok{border-left-color:#2f9e6a}
     .alert-card i{font-style:normal;font-size:20px;line-height:1.2}
-    .alert-card b{font-size:15px}.alert-card p{margin:4px 0 0;font-size:13px;color:#657fa1}.alert-card p b{font-size:13px;color:#142c52}
+    .alert-card b{font-size:15px}.alert-card p{margin:4px 0 0;font-size:13px;color:#657fa1;word-break:keep-all}.alert-card p b{font-size:13px;color:#142c52}
     .plan-alert:empty{display:none}
-    @media(max-width:700px){.dash-alert{padding:8px 11px;gap:8px;border-radius:12px}.dash-alert b{font-size:12.5px}.dash-alert small{font-size:11px}.dash-alert i{font-size:15px}
+    @media(max-width:700px){
       .plan-today{padding:20px}.pt-main>b{font-size:30px}.pt-row{font-size:12px;gap:6px 14px}}
     .sim-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
     .sim-form select{width:100%;box-sizing:border-box;border:1px solid #cfdcf0;border-radius:12px;padding:12px 10px;font:inherit;font-size:15px;color:#142c52;background:#f7faff;min-width:0}
@@ -381,7 +372,6 @@
         <div class="dash-hero" id="dashHero"><img class="dash-bg" id="dashBg" alt="" hidden><img class="dash-deco" src="welcome-party.webp" alt="" aria-hidden="true">
           <div class="dash-tools" id="dashTools"><button type="button" class="dash-tool" id="dashBgBtn">🖼️ 배경 바꾸기</button><button type="button" class="dash-tool" id="dashBgReset" disabled>기본으로</button><button type="button" class="dash-info" id="dashInfo" aria-expanded="false" aria-controls="dashTools" aria-label="배경 설정 보기" title="배경 설정">i</button><input type="file" id="dashBgInput" accept="image/*" hidden><p class="dash-hint"><span>권장 2000×1000px · JPG/PNG</span><span>휴대폰은 가운데 정사각형만 보여요</span></p></div>
           <div class="dash-hello" id="dashHello" tabindex="0" role="button" aria-pressed="false" title="눌러서 날짜 카드 숨기기"><small id="dashGreet"></small><b id="dashDate"></b><span class="dash-hello-mini" aria-hidden="true">📅</span></div>
-          <button type="button" class="dash-alert" id="dashAlert" hidden></button>
           <div class="dash-stats"><div class="dash-stat"><small id="dashTodayLabel">오늘 지출</small><b><span class="amt" id="dashToday" tabindex="0" role="button" title="눌러서 금액 가리기/보이기"></span></b><span class="sub" id="dashTodaySub"></span></div><div class="dash-stat"><small>최근 7일 지출</small><b><span class="amt" id="dashWeek" tabindex="0" role="button" title="눌러서 금액 가리기/보이기"></span></b><span class="sub" id="dashWeekCmp"></span></div><div class="dash-stat"><small>다가오는 지출</small><b class="dash-next" id="dashNext" tabindex="0" role="button" aria-pressed="false" title="눌러서 항목 가리기"></b><span class="sub" id="dashNextSub"></span></div></div>
         </div>
         <div class="dash-side">
@@ -1191,7 +1181,7 @@
     function alertText(al) {
       if (al.neg) {
         const c = al.cause(al.neg.k), when = al.neg.k === todayKey() ? '지금' : `${dayLabel(al.neg.k)}${c ? ` ${entryLabel(c)} 뒤` : ''}`;
-        return { tone: 'bad', title: `${when} 잔액이 부족해요`, html: `최대 <b class="amt-in">${escapeHtml(money(-al.neg.worst))}</b>가 모자라요${al.neg.back ? ` · ${dayLabel(al.neg.back)}에 다시 채워져요` : ''}` };
+        return { tone: 'bad', title: `${when} 잔액이 부족해요`, html: `최대 <b class="amt-in">${escapeHtml(money(-al.neg.worst))}</b>이 모자라요${al.neg.back ? ` · ${dayLabel(al.neg.back)}에 다시 채워져요` : ''}` };
       }
       if (al.low) { const c = al.cause(al.low.k); return { tone: 'warn', title: `${dayLabel(al.low.k)}${c ? ` ${entryLabel(c)} 뒤` : ''} 잔액이 빠듯해요`, html: `남겨 둘 돈 <b class="amt-in">${escapeHtml(money(al.buffer))}</b>보다 적은 <b class="amt-in">${escapeHtml(signedMoney(al.low.v))}</b>까지 줄어요` }; }
       return { tone: 'ok', title: `${dayLabel(al.hz.to)}까지 잔액이 부족한 날이 없어요`, html: '예정된 지출을 모두 내도 괜찮아요' };
@@ -1216,8 +1206,6 @@
       save(); render(); $d('planSetSaved').hidden = false; clearTimeout(planSetTimer); planSetTimer = setTimeout(() => { $d('planSetSaved').hidden = true; }, 2200);
     });
     $d('bufferAmount').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $d('planSetSave').click(); } });
-    const ALERT_KEY = 'money-flow-alert-mini';
-    $d('dashAlert').addEventListener('click', () => { const el = $d('dashAlert'); if (el.classList.contains('mini')) store.del(ALERT_KEY); else store.set(ALERT_KEY, el.dataset.sig || ''); renderDash(); });
     // ── 가상 지출 시뮬레이션 ─────────────────────────────────────
     // 가상의 지출을 잠깐 끼워 넣고 같은 계산을 다시 해서 전후를 비교해요. 실제 기록(data)은 바꾸지 않아요.
     function withSim(extra, fn) { const old = simExtra; simExtra = extra; dataVer++; try { return fn(); } finally { simExtra = old; dataVer++; } }
@@ -1307,15 +1295,6 @@
         $d('dashTodayLabel').textContent = '오늘 쓸 수 있는 돈'; $d('dashToday').textContent = bt.left < 0 ? '−' + money(-bt.left) : money(bt.left); $d('dashToday').classList.toggle('neg', bt.left < 0 || !bt.perDay);
         $d('dashTodaySub').innerHTML = `오늘 <span class="amt" tabindex="0" role="button">${escapeHtml(shortMoney(sumOf(expensesBetween(tKey, tKey))))}</span> 씀 · 하루 <span class="amt" tabindex="0" role="button">${escapeHtml(shortMoney(bt.perDay))}</span>`;
       } else { $d('dashTodayLabel').textContent = '오늘 지출'; $d('dashToday').textContent = money(sumOf(expensesBetween(tKey, tKey))); $d('dashToday').classList.remove('neg'); $d('dashTodaySub').textContent = ''; }
-      const al = planAlerts(), at = al && (al.neg || al.low) ? alertText(al) : null;
-      $d('dashAlert').hidden = !at;
-      if (at) {
-        // 누르면 작은 아이콘으로 접혀요. 같은 경고면 접힌 채로 두고, 새 경고가 생기면 다시 펼쳐요.
-        const sig = at.title + '|' + at.html, mini = store.get(ALERT_KEY) === sig, el = $d('dashAlert');
-        el.dataset.sig = sig; el.className = 'dash-alert ' + at.tone + (mini ? ' mini' : '');
-        el.setAttribute('aria-expanded', String(!mini)); el.title = mini ? '눌러서 경고 보기' : '눌러서 경고 접기';
-        el.innerHTML = `<i aria-hidden="true">${at.tone === 'warn' ? '🟡' : '⚠️'}</i><span><b>${escapeHtml(at.title)}</b><small>${at.html}</small></span>${mini ? '' : '<em aria-hidden="true">×</em>'}`;
-      }
       const w0 = dayKeyOf(back(6)), wPrev0 = dayKeyOf(back(13)), wPrev1 = dayKeyOf(back(7));
       const week = sumOf(expensesBetween(w0, tKey)), prev = sumOf(expensesBetween(wPrev0, wPrev1));
       $d('dashWeek').textContent = money(week);
@@ -2063,8 +2042,8 @@
       flush();
       if (unsubscribe) { unsubscribe(); unsubscribe = null; }
       document.getElementById('introTitle').textContent = DEFAULT_TITLE; document.getElementById('titleForm').hidden = true; document.querySelector('.intro-title').hidden = false; key = null; data = null; categories = []; vaultSalt = null; remoteRef = null; remoteOk = false; localKey = null; setupName = null;
-      ['weeks', 'categories', 'annualList', 'loanList', 'savingList', 'entryCategory', 'userName', 'donutSvg', 'donutLegend', 'planToday', 'planAlert', 'flowSum', 'flowChart', 'flowList', 'recList', 'recTotal', 'simResult', 'dashAlert'].forEach(id => { $(id).innerHTML = ''; });
-      ['anchorAmount', 'bufferAmount', 'simAmount', 'simMemo'].forEach(id => { $(id).value = ''; }); ['savingAccts', 'loanAccts'].forEach(id => { $(id).innerHTML = ''; }); acctEdit.saving = acctEdit.loan = null; $('dashAlert').hidden = true; flowPts = []; simExtra = []; ixCache = null;
+      ['weeks', 'categories', 'annualList', 'loanList', 'savingList', 'entryCategory', 'userName', 'donutSvg', 'donutLegend', 'planToday', 'planAlert', 'flowSum', 'flowChart', 'flowList', 'recList', 'recTotal', 'simResult'].forEach(id => { $(id).innerHTML = ''; });
+      ['anchorAmount', 'bufferAmount', 'simAmount', 'simMemo'].forEach(id => { $(id).value = ''; }); ['savingAccts', 'loanAccts'].forEach(id => { $(id).innerHTML = ''; }); acctEdit.saving = acctEdit.loan = null; flowPts = []; simExtra = []; ixCache = null;
       ['totalExpense', 'savingSum', 'totalIncome', 'monthNet', 'yearTotal', 'donutTotal', 'loanPaid', 'loanBalance', 'savingTotal'].forEach(id => { $(id).textContent = '—'; }); $('savingExclude').checked = false; $('loanExclude').checked = false;
       shell.hidden = true; gate.hidden = false;
       gateForm.reset();
