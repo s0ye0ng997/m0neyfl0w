@@ -25,6 +25,10 @@
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="M0NEY FL0W">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <style>
     @font-face{font-family:'Pretendard';font-weight:400;font-style:normal;font-display:swap;src:url('Pretendard-Regular.subset.woff2') format('woff2')}@font-face{font-family:'Pretendard';font-weight:500;font-style:normal;font-display:swap;src:url('Pretendard-Medium.subset.woff2') format('woff2')}@font-face{font-family:'Pretendard';font-weight:600;font-style:normal;font-display:swap;src:url('Pretendard-SemiBold.subset.woff2') format('woff2')}@font-face{font-family:'Pretendard';font-weight:700;font-style:normal;font-display:swap;src:url('Pretendard-Bold.subset.woff2') format('woff2')}@font-face{font-family:'Pretendard';font-weight:800;font-style:normal;font-display:swap;src:url('Pretendard-ExtraBold.subset.woff2') format('woff2')}
     :root{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#142c52;background:#f4f8ff;font-synthesis:none}
@@ -1541,6 +1545,10 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
     window.addEventListener('pagehide', () => flush());
     lock();
+  </script>
+  <script>
+    // 홈 화면에 추가해 앱처럼 쓸 수 있게 서비스 워커를 등록합니다.
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   </script>
 </body>
 </html>
