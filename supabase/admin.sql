@@ -317,6 +317,187 @@ begin
   limit least(greatest(coalesce(p_limit, 50), 1), 200) offset greatest(coalesce(p_offset, 0), 0);
 end $$;
 
+-- ───────── 백업·복구 ─────────
+-- Supabase 무료 요금제에는 자동 백업이 없어서, 저장 공간(암호화된 상태 그대로)을 이 데이터베이스 안에 따로 복사해 둡니다.
+--  · daily          : 매일 새벽 3시(한국)에 바뀐 저장 공간만 복사, 14일 보관 (저장 공간마다 가장 최근 것 1개는 계속 보관)
+--  · before_delete  : 관리자가 저장 공간/계정을 지우기 직전 상태, 30일 보관
+--  · before_restore : 백업으로 되살리기 직전의 현재 상태, 30일 보관
+create table if not exists public.vault_snapshots (
+  id               bigint generated always as identity primary key,
+  user_id          uuid not null,
+  user_label       text,
+  name_id          text not null,
+  vault            jsonb not null,
+  vault_updated_at timestamptz,
+  reason           text not null check (reason in ('daily', 'manual', 'before_delete', 'before_restore')),
+  created_at       timestamptz not null default now(),
+  expires_at       timestamptz not null
+);
+create index if not exists vault_snapshots_key_idx on public.vault_snapshots (user_id, name_id, created_at desc);
+create index if not exists vault_snapshots_created_idx on public.vault_snapshots (created_at desc);
+alter table public.vault_snapshots enable row level security;
+revoke all on public.vault_snapshots from anon, authenticated;
+
+create table if not exists public.backup_runs (
+  id          bigint generated always as identity primary key,
+  kind        text not null,
+  started_at  timestamptz not null default now(),
+  finished_at timestamptz,
+  copied      int,
+  removed     int,
+  ok          boolean,
+  error       text
+);
+alter table public.backup_runs enable row level security;
+revoke all on public.backup_runs from anon, authenticated;
+
+-- 한 저장 공간을 보관함에 복사 (내부용)
+create or replace function public._snapshot_vault(p_user uuid, p_name_id text, p_reason text)
+returns bigint language plpgsql volatile security definer set search_path = '' as $$
+declare new_id bigint;
+begin
+  insert into public.vault_snapshots(user_id, user_label, name_id, vault, vault_updated_at, reason, expires_at)
+  select v.user_id, public._user_label(v.user_id), v.name_id, v.vault, v.updated_at, p_reason,
+         now() + case when p_reason in ('daily', 'manual') then interval '14 days' else interval '30 days' end
+  from public.vaults v where v.user_id = p_user and v.name_id = p_name_id
+  returning id into new_id;
+  return new_id;
+end $$;
+
+-- 백업 실행: 마지막 백업 이후 바뀐 저장 공간만 복사하고, 기한이 지난 백업을 정리합니다.
+create or replace function public.backup_vaults(p_kind text default 'daily')
+returns json language plpgsql volatile security definer set search_path = '' as $$
+declare run_id bigint; n_copied int := 0; n_removed int := 0;
+begin
+  insert into public.backup_runs(kind) values (p_kind) returning id into run_id;
+  begin
+    with changed as (
+      select v.* from public.vaults v
+      where not exists (select 1 from public.vault_snapshots s
+                        where s.user_id = v.user_id and s.name_id = v.name_id and s.vault_updated_at >= v.updated_at)
+    ), ins as (
+      insert into public.vault_snapshots(user_id, user_label, name_id, vault, vault_updated_at, reason, expires_at)
+      select c.user_id, public._user_label(c.user_id), c.name_id, c.vault, c.updated_at, p_kind, now() + interval '14 days' from changed c
+      returning 1
+    ) select count(*) into n_copied from ins;
+    -- 기한 지난 백업 삭제. 단, 아직 있는 저장 공간의 가장 최근 백업은 남깁니다.
+    with del as (
+      delete from public.vault_snapshots s
+      where s.expires_at < now()
+        and not (s.id = (select max(s2.id) from public.vault_snapshots s2 where s2.user_id = s.user_id and s2.name_id = s.name_id)
+                 and exists (select 1 from public.vaults v where v.user_id = s.user_id and v.name_id = s.name_id))
+      returning 1
+    ) select count(*) into n_removed from del;
+    delete from public.backup_runs where started_at < now() - interval '90 days';
+    update public.backup_runs set finished_at = now(), copied = n_copied, removed = n_removed, ok = true where id = run_id;
+  exception when others then
+    update public.backup_runs set finished_at = now(), ok = false, error = left(sqlerrm, 300) where id = run_id;
+  end;
+  return json_build_object('copied', n_copied, 'removed', n_removed);
+end $$;
+revoke all on function public._snapshot_vault(uuid,text,text) from public, anon, authenticated;
+revoke all on function public.backup_vaults(text) from public, anon, authenticated;
+
+-- 매일 새벽 3시(한국 = UTC 18시) 자동 백업 예약 (pg_cron). 안 되는 환경이면 건너뜁니다.
+do $$
+begin
+  create extension if not exists pg_cron;
+  perform cron.schedule('m0neyfl0w-daily-backup', '0 18 * * *', $cmd$select public.backup_vaults('daily')$cmd$);
+exception when others then
+  raise notice '자동 백업 예약을 건너뜀: %', sqlerrm;
+end $$;
+-- 설치 직후 첫 백업
+select public.backup_vaults('manual') where not exists (select 1 from public.backup_runs);
+
+create or replace function public.admin_backup_status()
+returns json language plpgsql stable security definer set search_path = '' as $$
+declare r json; cron_on boolean := false; last_run public.backup_runs; last_ok public.backup_runs;
+begin
+  perform public._require_admin();
+  begin
+    execute $q$select exists (select 1 from cron.job where jobname = 'm0neyfl0w-daily-backup' and active)$q$ into cron_on;
+  exception when others then cron_on := false;
+  end;
+  select * into last_run from public.backup_runs order by started_at desc limit 1;
+  select * into last_ok from public.backup_runs where ok order by started_at desc limit 1;
+  select json_build_object(
+    'cron_enabled',   cron_on,
+    'last_run_at',    last_run.started_at,
+    'last_run_ok',    last_run.ok,
+    'last_run_error', last_run.error,
+    'last_ok_at',     last_ok.finished_at,
+    'last_copied',    last_ok.copied,
+    'next_run_at',    case when cron_on then (((now() at time zone 'Asia/Seoul')::date + case when (now() at time zone 'Asia/Seoul')::time < '03:00' then 0 else 1 end) + time '03:00') at time zone 'Asia/Seoul' end,
+    'vaults',         (select count(*) from public.vaults),
+    'covered',        (select count(*) from public.vaults v where exists (select 1 from public.vault_snapshots s where s.user_id = v.user_id and s.name_id = v.name_id and s.vault_updated_at >= v.updated_at)),
+    'any_backup',     (select count(*) from public.vaults v where exists (select 1 from public.vault_snapshots s where s.user_id = v.user_id and s.name_id = v.name_id)),
+    'snapshots',      (select count(*) from public.vault_snapshots),
+    'trash',          (select count(*) from public.vault_snapshots s where s.reason = 'before_delete' and not exists (select 1 from public.vaults v where v.user_id = s.user_id and v.name_id = s.name_id)),
+    'bytes',          (select coalesce(sum(pg_column_size(vault)), 0) from public.vault_snapshots),
+    'oldest_at',      (select min(created_at) from public.vault_snapshots)
+  ) into r;
+  return r;
+end $$;
+
+create or replace function public.admin_backup_runs(p_limit int default 10)
+returns setof public.backup_runs language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public._require_admin();
+  return query select * from public.backup_runs order by started_at desc limit least(greatest(coalesce(p_limit, 10), 1), 100);
+end $$;
+
+create or replace function public.admin_backup_run_now()
+returns json language plpgsql volatile security definer set search_path = '' as $$
+declare r json;
+begin
+  perform public._require_admin();
+  r := public.backup_vaults('manual');
+  perform public._audit('backup_run', null, r::jsonb);
+  return r;
+end $$;
+
+-- 백업 목록. p_deleted = true 면 지금은 없는 저장 공간(휴지통)만
+create or replace function public.admin_snapshots(p_user uuid default null, p_deleted boolean default false, p_limit int default 50, p_offset int default 0)
+returns table(id bigint, user_id uuid, user_label text, name_id text, bytes bigint, vault_updated_at timestamptz, reason text,
+              created_at timestamptz, expires_at timestamptz, user_exists boolean, vault_exists boolean, is_current boolean, total_count bigint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public._require_admin();
+  return query
+  select s.id, s.user_id, coalesce(public._user_label(s.user_id), s.user_label), s.name_id, pg_column_size(s.vault)::bigint,
+         s.vault_updated_at, s.reason, s.created_at, s.expires_at,
+         exists (select 1 from auth.users u where u.id = s.user_id),
+         v.name_id is not null,
+         v.name_id is not null and s.vault_updated_at >= v.updated_at,
+         count(*) over ()
+  from public.vault_snapshots s
+  left join public.vaults v on v.user_id = s.user_id and v.name_id = s.name_id
+  where (p_user is null or s.user_id = p_user) and (not coalesce(p_deleted, false) or v.name_id is null)
+  order by s.created_at desc, s.id desc
+  limit least(greatest(coalesce(p_limit, 50), 1), 200) offset greatest(coalesce(p_offset, 0), 0);
+end $$;
+
+-- 백업으로 되살리기. 원래 계정이 지워졌다면 p_target 에 사용자가 새로 로그인한 계정 ID를 넣습니다.
+-- (내역은 이름·비밀번호로 암호화돼 있어 계정이 바뀌어도 같은 이름·비밀번호로 열 수 있습니다.)
+create or replace function public.admin_restore_snapshot(p_id bigint, p_target uuid default null)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare snap public.vault_snapshots; target uuid;
+begin
+  perform public._require_admin();
+  select * into snap from public.vault_snapshots where id = p_id;
+  if not found then raise exception '백업을 찾을 수 없습니다'; end if;
+  target := coalesce(p_target, snap.user_id);
+  if not exists (select 1 from auth.users where id = target) then
+    raise exception '원래 계정이 삭제되어 있어요. 사용자가 다시 로그인한 뒤 그 계정을 골라 복구하세요.';
+  end if;
+  perform public._snapshot_vault(target, snap.name_id, 'before_restore');
+  insert into public.vaults(user_id, name_id, vault, updated_at) values (target, snap.name_id, snap.vault, now())
+  on conflict (user_id, name_id) do update set vault = excluded.vault, updated_at = excluded.updated_at;
+  perform public._audit('restore_vault', target, jsonb_build_object('snapshot_id', p_id, 'name_id', snap.name_id, 'from', snap.reason,
+                                                                    'backup_of', snap.vault_updated_at, 'original_user', snap.user_label,
+                                                                    'moved', target <> snap.user_id));
+end $$;
+
 -- 사용자 목록 (검색: 닉네임·이메일·ID)
 drop function if exists public.admin_users(text,int,int,text);
 create or replace function public.admin_users(p_search text default '', p_limit int default 50, p_offset int default 0, p_sort text default 'created')
@@ -364,25 +545,32 @@ begin
 end $$;
 
 -- 한 사용자의 저장 공간(이름별 금고) 목록. 내용은 암호화되어 있어 반환하지 않습니다.
+drop function if exists public.admin_user_vaults(uuid);
 create or replace function public.admin_user_vaults(p_user uuid)
-returns table(name_id text, bytes bigint, updated_at timestamptz)
+returns table(name_id text, bytes bigint, updated_at timestamptz, last_backup_at timestamptz, backed_up boolean)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public._require_admin();
   return query
-  select v.name_id::text, pg_column_size(v.vault)::bigint, v.updated_at::timestamptz
+  select v.name_id::text, pg_column_size(v.vault)::bigint, v.updated_at::timestamptz,
+         (select max(s.created_at) from public.vault_snapshots s where s.user_id = v.user_id and s.name_id = v.name_id),
+         exists (select 1 from public.vault_snapshots s where s.user_id = v.user_id and s.name_id = v.name_id and s.vault_updated_at >= v.updated_at)
   from public.vaults v where v.user_id = p_user order by v.updated_at desc;
 end $$;
 
-create or replace function public.admin_delete_vault(p_name_id text)
-returns void language plpgsql volatile security definer set search_path = '' as $$
-declare v record;
+-- 예전 버전(이름만으로 지우던 함수)은 같은 이름을 쓰는 다른 사용자 것까지 지울 수 있어 없앱니다.
+drop function if exists public.admin_delete_vault(text);
+create or replace function public.admin_delete_vault(p_user uuid, p_name_id text)
+returns bigint language plpgsql volatile security definer set search_path = '' as $$
+declare v record; snap_id bigint;
 begin
   perform public._require_admin();
-  delete from public.vaults where name_id = p_name_id returning user_id, pg_column_size(vault) as bytes, updated_at into v;
+  snap_id := public._snapshot_vault(p_user, p_name_id, 'before_delete');
+  delete from public.vaults where user_id = p_user and name_id = p_name_id returning pg_column_size(vault) as bytes, updated_at into v;
   if found then
-    perform public._audit('delete_vault', v.user_id, jsonb_build_object('name_id', p_name_id, 'bytes', v.bytes, 'last_saved', v.updated_at));
+    perform public._audit('delete_vault', p_user, jsonb_build_object('name_id', p_name_id, 'bytes', v.bytes, 'last_saved', v.updated_at, 'snapshot_id', snap_id));
   end if;
+  return snap_id;
 end $$;
 
 -- 이용 정지/해제 (Supabase Auth 의 banned_until 사용: 정지되면 로그인·토큰 갱신이 막힙니다)
@@ -416,6 +604,7 @@ begin
     select jsonb_build_object('email', coalesce(u.email, u.raw_user_meta_data->>'email'), 'joined', u.created_at,
                               'vaults', (select count(*) from public.vaults v where v.user_id = p_user))
     from auth.users u where u.id = p_user));
+  perform public._snapshot_vault(v.user_id, v.name_id, 'before_delete') from public.vaults v where v.user_id = p_user;
   delete from public.vaults where user_id = p_user;
   delete from auth.users where id = p_user;
 end $$;
@@ -428,7 +617,8 @@ begin
     'is_admin()', 'claim_first_admin()', '_require_admin()',
     'report_sync_error(text,text,text,timestamptz)', 'admin_feedback_counts()',
     'admin_feedback_list(text,text,int,int)', 'admin_audit_list(text,uuid,int,int)', 'admin_feedback_update(bigint,text,text)', 'admin_sync_overview(int)', 'admin_sync_errors(text,uuid,int,int)', 'admin_overview()', 'admin_daily(int)',
-    'admin_users(text,int,int,text)', 'admin_user_vaults(uuid)', 'admin_delete_vault(text)',
+    'admin_users(text,int,int,text)', 'admin_user_vaults(uuid)', 'admin_delete_vault(uuid,text)',
+    'admin_backup_status()', 'admin_backup_runs(int)', 'admin_backup_run_now()', 'admin_snapshots(uuid,boolean,int,int)', 'admin_restore_snapshot(bigint,uuid)',
     'admin_set_banned(uuid,boolean)', 'admin_set_admin(uuid,boolean)', 'admin_delete_user(uuid)'
   ] loop
     execute format('revoke all on function public.%s from public, anon', f);
