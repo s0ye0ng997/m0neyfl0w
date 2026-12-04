@@ -357,7 +357,15 @@
     .topbar .tab{display:flex;align-items:center;padding:0 16px;font-size:15px}
     @media(max-width:1180px){.topbar{flex-wrap:wrap;height:auto;row-gap:0;padding-top:14px}.topbar .brand,.topbar .top-right{min-height:48px}.topbar .tabs{order:3;flex-basis:100%;justify-content:flex-start;margin-top:4px}.topbar .tab{padding:13px 14px}}
     @media(max-width:700px){.topbar{padding-top:10px}.topbar .brand,.topbar .top-right{min-height:44px}.topbar .tab{padding:12px 11px;font-size:13px}.topbar .tabs{margin-left:-4px}}
-</style>
+    .topbar{position:sticky;top:var(--tb-stick,0px);z-index:40;background:#f4f8ff;box-shadow:0 0 0 100vmax #f4f8ff;clip-path:inset(0 -100vmax -12px)}.topbar.stuck{box-shadow:0 0 0 100vmax #f4f8ff,0 8px 14px -10px rgba(28,66,130,.18)}html{scroll-padding-top:calc(var(--tb-h,0px) + 12px)}
+    .dash-hero .dash-bg{object-fit:fill;inset:auto;max-width:none;user-select:none;-webkit-user-drag:none}
+    .dash-adj{display:none}.dash-hero.adjusting{cursor:grab;touch-action:none}.dash-hero.adjusting.drag{cursor:grabbing}.dash-hero.adjusting .dash-tools,.dash-hero.adjusting .dash-hello,.dash-hero.adjusting .dash-stats{display:none!important}
+    .dash-hero.adjusting .dash-adj{display:flex;position:absolute;left:14px;right:14px;bottom:14px;z-index:3;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:11px 12px;border-radius:16px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(28,66,130,.16);cursor:default}
+    .dash-adj-tip{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:7px 13px;border-radius:99px;background:rgba(20,44,82,.72);color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none}
+    .dash-adj label{display:flex;align-items:center;gap:8px;flex:1 1 160px;min-width:0;font-size:12.5px;font-weight:700;color:#4c6489}.dash-adj input[type=range]{flex:1;min-width:0;accent-color:#1975ff}
+    .dash-adj .adj-mode{flex:1 0 100%;font-size:11.5px;font-weight:600;color:#7d93b3;margin:0}.dash-adj .adj-btns{display:flex;gap:6px;margin-left:auto}.dash-adj button{border:0;border-radius:10px;padding:8px 13px;font:inherit;font-size:12.5px;font-weight:700;background:#eef3fb;color:#385b88;cursor:pointer;white-space:nowrap}.dash-adj button.solid{background:#1975ff;color:#fff}
+    @media(max-width:700px){.dash-adj-tip{font-size:11.5px;top:12px}.dash-hero.adjusting .dash-adj{left:10px;right:10px;bottom:10px}}
+  </style>
 </head>
 <body>
   <div id="gate" class="gate">
@@ -386,7 +394,7 @@
       <section class="intro"><div><div class="eyebrow">MONTHLY OVERVIEW</div><h1 class="intro-title"><span id="introTitle">적어야 산다💵✍️</span><button type="button" id="titleEdit" class="title-edit" aria-label="제목 수정" title="제목 수정"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button></h1><form id="titleForm" class="title-form" hidden><input id="titleInput" type="text" maxlength="30" autocomplete="off" aria-label="제목" placeholder="적어야 산다💵✍️"><button type="submit" class="tf-save">저장</button><button type="button" id="titleCancel" class="tf-cancel">취소</button></form><p>지난 소비부터 앞으로 나갈 돈까지, 내 돈의 흐름을 일정표로 관리해요.</p><p class="sync" id="syncStatus" role="status"></p></div><div class="month-control" aria-label="표시 월 선택"><button id="previous" type="button" aria-label="이전 달">‹</button><strong id="monthTitle" aria-live="polite"></strong><button id="next" type="button" aria-label="다음 달">›</button></div></section>
       <section class="dash" id="dash" aria-label="한눈에 보기">
         <div class="dash-hero" id="dashHero"><img class="dash-bg" id="dashBg" alt="" hidden><img class="dash-deco" src="welcome-party.webp" alt="" aria-hidden="true">
-          <div class="dash-tools" id="dashTools"><button type="button" class="dash-tool" id="dashBgBtn">🖼️ 배경 바꾸기</button><button type="button" class="dash-tool" id="dashBgReset" disabled>기본으로</button><button type="button" class="dash-info" id="dashInfo" aria-expanded="false" aria-controls="dashTools" aria-label="배경 설정 보기" title="배경 설정">i</button><input type="file" id="dashBgInput" accept="image/*" hidden><p class="dash-hint"><span>권장 2000×1000px · JPG/PNG</span><span>휴대폰은 가운데 정사각형만 보여요</span></p></div>
+          <div class="dash-tools" id="dashTools"><button type="button" class="dash-tool" id="dashBgBtn">🖼️ 배경 바꾸기</button><button type="button" class="dash-tool" id="dashBgMove" hidden>✋ 위치 조정</button><button type="button" class="dash-tool" id="dashBgReset" disabled>기본으로</button><button type="button" class="dash-info" id="dashInfo" aria-expanded="false" aria-controls="dashTools" aria-label="배경 설정 보기" title="배경 설정">i</button><input type="file" id="dashBgInput" accept="image/*" hidden><p class="dash-hint"><span>권장 2000×1000px · JPG/PNG</span><span>위치 조정은 PC·휴대폰 따로 저장돼요</span></p></div><div class="dash-adj-tip" id="dashAdjTip" hidden>사진을 끌어서 위치를 옮겨요</div><div class="dash-adj" id="dashAdj"><p class="adj-mode" id="dashAdjMode"></p><label>확대<input type="range" id="dashAdjZoom" min="100" max="300" step="1" value="100" aria-label="확대"></label><div class="adj-btns"><button type="button" id="dashAdjCenter">가운데로</button><button type="button" id="dashAdjCancel">취소</button><button type="button" class="solid" id="dashAdjSave">저장</button></div></div>
           <div class="dash-hello" id="dashHello" tabindex="0" role="button" aria-pressed="false" title="눌러서 날짜 카드 숨기기"><small id="dashGreet"></small><b id="dashDate"></b><span class="dash-hello-mini" aria-hidden="true">📅</span></div>
           <div class="dash-stats"><div class="dash-stat"><small>월급까지</small><b id="dashPay" class="dash-pay"></b><span class="sub" id="dashPaySub"></span></div><div class="dash-stat"><small>최근 7일 지출</small><b><span class="amt" id="dashWeek" tabindex="0" role="button" title="눌러서 금액 가리기/보이기"></span></b><span class="sub" id="dashWeekCmp"></span></div><div class="dash-stat"><small>다가오는 지출</small><b class="dash-next" id="dashNext" tabindex="0" role="button" aria-pressed="false" title="눌러서 항목 가리기"></b><span class="sub" id="dashNextSub"></span></div></div>
         </div>
@@ -1425,15 +1433,71 @@
     // 배경 사진: 작게 줄여 암호화된 내 기록에 함께 저장 → 카카오로 연결된 다른 기기에서도 같은 배경이 보여요.
     function applyDashBg() {
       const src = data && data.dashBg, img = $d('dashBg');
-      if (src) { img.src = src; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
-      $d('dashHero').classList.toggle('custom', !!src); $d('dashBgReset').disabled = !src;
+      if (src) { if (img.getAttribute('src') !== src) img.src = src; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
+      $d('dashHero').classList.toggle('custom', !!src); $d('dashBgReset').disabled = !src; $d('dashBgMove').hidden = !src;
+      if (!src && bgAdj) endBgAdjust(false);
+      layoutDashBg();
+    }
+    // 배경 위치·확대: PC(넓은 화면)와 휴대폰(좁은 화면)을 따로 저장해요. x·y는 0~100(%), z는 확대 배율.
+    const bgNarrow = matchMedia('(max-width:700px)');
+    const bgKey = () => bgNarrow.matches ? 'm' : 'd';
+    let bgAdj = null; // 조정 중일 때 {x,y,z}
+    const bgPos = () => bgAdj || (data && data.dashBgPos && data.dashBgPos[bgKey()]) || { x: 50, y: 50, z: 1 };
+    function layoutDashBg() {
+      const img = $d('dashBg'), hero = $d('dashHero');
+      if (img.hidden || !img.naturalWidth) return;
+      const W = hero.clientWidth, H = hero.clientHeight, p = bgPos();
+      const sc = Math.max(W / img.naturalWidth, H / img.naturalHeight) * p.z, iw = img.naturalWidth * sc, ih = img.naturalHeight * sc;
+      Object.assign(img.style, { width: iw + 'px', height: ih + 'px', left: (W - iw) * p.x / 100 + 'px', top: (H - ih) * p.y / 100 + 'px' });
+      return { W, H, iw, ih };
+    }
+    $d('dashBg').addEventListener('load', layoutDashBg);
+    new ResizeObserver(() => layoutDashBg()).observe($d('dashHero'));
+    bgNarrow.addEventListener('change', () => { if (bgAdj) endBgAdjust(false); layoutDashBg(); });
+    function startBgAdjust() {
+      if (!data || !data.dashBg) return;
+      bgAdj = { ...bgPos() }; setDashTools(false);
+      $d('dashHero').classList.add('adjusting'); $d('dashAdjTip').hidden = false;
+      $d('dashAdjMode').textContent = bgNarrow.matches ? '📱 휴대폰 화면 위치를 맞추는 중이에요 (PC 위치는 따로 저장돼요)' : '🖥️ PC 화면 위치를 맞추는 중이에요 (휴대폰 위치는 따로 저장돼요)';
+      $d('dashAdjZoom').value = Math.round(bgAdj.z * 100); layoutDashBg();
+    }
+    function endBgAdjust(keep) {
+      if (keep && bgAdj && data) { data.dashBgPos = { ...(data.dashBgPos || {}), [bgKey()]: { x: +bgAdj.x.toFixed(1), y: +bgAdj.y.toFixed(1), z: +bgAdj.z.toFixed(2) } }; save(); }
+      bgAdj = null; $d('dashHero').classList.remove('adjusting', 'drag'); $d('dashAdjTip').hidden = true; layoutDashBg();
+    }
+    $d('dashBgMove').onclick = startBgAdjust;
+    $d('dashAdjSave').onclick = () => endBgAdjust(true);
+    $d('dashAdjCancel').onclick = () => endBgAdjust(false);
+    $d('dashAdjCenter').onclick = () => { if (!bgAdj) return; bgAdj = { x: 50, y: 50, z: 1 }; $d('dashAdjZoom').value = 100; layoutDashBg(); };
+    $d('dashAdjZoom').oninput = () => { if (!bgAdj) return; bgAdj.z = Number($d('dashAdjZoom').value) / 100; layoutDashBg(); };
+    $d('dashHero').addEventListener('wheel', e => { if (!bgAdj) return; e.preventDefault(); bgAdj.z = Math.min(3, Math.max(1, bgAdj.z - e.deltaY * .0015)); $d('dashAdjZoom').value = Math.round(bgAdj.z * 100); layoutDashBg(); }, { passive: false });
+    {
+      const ptrs = new Map(); let pinch = 0;
+      const hero = $d('dashHero');
+      hero.addEventListener('pointerdown', e => { if (!bgAdj || e.target.closest('.dash-adj')) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); hero.setPointerCapture(e.pointerId); hero.classList.add('drag'); pinch = 0; });
+      hero.addEventListener('pointermove', e => {
+        if (!bgAdj || !ptrs.has(e.pointerId)) return;
+        const prev = ptrs.get(e.pointerId), cur = { x: e.clientX, y: e.clientY }; ptrs.set(e.pointerId, cur);
+        if (ptrs.size >= 2) { // 두 손가락: 확대·축소
+          const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (pinch) { bgAdj.z = Math.min(3, Math.max(1, bgAdj.z * d / pinch)); $d('dashAdjZoom').value = Math.round(bgAdj.z * 100); }
+          pinch = d; layoutDashBg(); return;
+        }
+        const g = layoutDashBg(); if (!g) return;
+        const dx = cur.x - prev.x, dy = cur.y - prev.y;
+        if (g.iw - g.W > .5) bgAdj.x = Math.min(100, Math.max(0, bgAdj.x - dx / (g.iw - g.W) * 100));
+        if (g.ih - g.H > .5) bgAdj.y = Math.min(100, Math.max(0, bgAdj.y - dy / (g.ih - g.H) * 100));
+        layoutDashBg();
+      });
+      const up = e => { ptrs.delete(e.pointerId); pinch = 0; if (!ptrs.size) hero.classList.remove('drag'); };
+      hero.addEventListener('pointerup', up); hero.addEventListener('pointercancel', up);
     }
     $d('dashBgBtn').onclick = () => $d('dashBgInput').click();
     // 배경 설정은 평소엔 i 버튼만 보이고, 누르면 펼쳐져요.
     const setDashTools = open => { $d('dashTools').classList.toggle('open', open); $d('dashInfo').setAttribute('aria-expanded', String(open)); $d('dashInfo').setAttribute('aria-label', open ? '배경 설정 닫기' : '배경 설정 보기'); };
     $d('dashInfo').onclick = () => setDashTools(!$d('dashTools').classList.contains('open'));
     document.addEventListener('click', e => { if ($d('dashTools').classList.contains('open') && !e.target.closest('#dashTools')) setDashTools(false); });
-    $d('dashBgReset').onclick = () => { if (!data) return; delete data.dashBg; save(); applyDashBg(); };
+    $d('dashBgReset').onclick = () => { if (!data) return; delete data.dashBg; delete data.dashBgPos; save(); applyDashBg(); };
     $d('dashBgInput').onchange = async () => {
       const file = $d('dashBgInput').files[0]; $d('dashBgInput').value = ''; if (!file || !data) return;
       try {
@@ -1445,7 +1509,7 @@
           cv.width = Math.round(src.width * sc); cv.height = Math.round(src.height * sc); cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
           url = cv.toDataURL('image/jpeg', tries < 2 ? .78 : .66); if (url.length < 120000) break; side = Math.round(side * .82);
         }
-        data.dashBg = url; save(); applyDashBg();
+        data.dashBg = url; delete data.dashBgPos; save(); applyDashBg(); startBgAdjust();
       } catch { alert('사진을 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요.'); }
     };
     function renderDonut(expenses, pm) {
@@ -1939,9 +2003,21 @@
     document.getElementById('savingExclude').addEventListener('change', event => { if (!data) return; data.savings.exclude = event.target.checked; save(); render(); });
     document.getElementById('previous').addEventListener('click', () => { month--; if (month < 0) { month = 11; year--; } render(); });
     document.getElementById('next').addEventListener('click', () => { month++; if (month > 11) { month = 0; year++; } render(); });
+    // 머리줄 고정: 넓은 화면은 머리줄 전체, 좁은 화면은 로고 줄은 올라가고 탭 줄만 위에 붙어요.
+    const topbarEl = document.querySelector('.topbar'), topTabs = topbarEl.querySelector('.tabs');
+    let topStick = 0;
+    const stuckTopbarH = () => topbarEl.offsetHeight + topStick;
+    function sizeTopbar() {
+      topStick = -Math.max(0, Math.round(topTabs.getBoundingClientRect().top - topbarEl.getBoundingClientRect().top));
+      if (topTabs.offsetHeight >= topbarEl.offsetHeight - 2) topStick = 0;
+      document.documentElement.style.setProperty('--tb-stick', topStick + 'px');
+      document.documentElement.style.setProperty('--tb-h', stuckTopbarH() + 'px');
+    }
+    new ResizeObserver(sizeTopbar).observe(topbarEl); sizeTopbar();
+    addEventListener('scroll', () => topbarEl.classList.toggle('stuck', scrollY > -topStick + 4), { passive: true });
     const tabs = [...document.querySelectorAll('.tab')];
     tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => { tabs.forEach(t => { const active = t === tab; t.setAttribute('aria-selected', String(active)); document.getElementById(t.getAttribute('aria-controls')).hidden = !active; }); if (!tab.dataset.noScroll) requestAnimationFrame(() => { const panel = document.getElementById(tab.getAttribute('aria-controls')), target = !periodBar.hidden ? periodBar : panel; const y = target.getBoundingClientRect().top + scrollY - 12; if (Math.abs(scrollY - y) > 40) scrollTo({ top: y, behavior: 'smooth' }); }); periodBar.hidden = tab.id === 'tab-plan'; });
+      tab.addEventListener('click', () => { tabs.forEach(t => { const active = t === tab; t.setAttribute('aria-selected', String(active)); document.getElementById(t.getAttribute('aria-controls')).hidden = !active; }); if (!tab.dataset.noScroll) requestAnimationFrame(() => { const panel = document.getElementById(tab.getAttribute('aria-controls')), target = !periodBar.hidden ? periodBar : panel; const y = target.getBoundingClientRect().top + scrollY - 12 - stuckTopbarH(); if (Math.abs(scrollY - y) > 40) scrollTo({ top: y, behavior: 'smooth' }); }); periodBar.hidden = tab.id === 'tab-plan'; });
       tab.addEventListener('keydown', event => { if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); const next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; next.focus(); next.click(); } });
     });
 
