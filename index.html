@@ -237,7 +237,8 @@
     .repeat-check{display:flex!important;grid-template-columns:none!important;gap:10px!important;align-items:flex-start;padding:12px 13px;border-radius:12px;background:#f4f8ff;cursor:pointer;font-weight:700}
     .repeat-check input{width:18px!important;height:18px!important;min-height:0!important;margin:2px 0 0;accent-color:#1975ff;flex:none}
     .repeat-check small{display:block;font-size:12px;font-weight:500;color:#7d93b2;margin-top:3px}
-    .repeat-check[hidden],.rec-scope[hidden]{display:none!important}
+    .repeat-check[hidden],.rec-scope[hidden],.repeat-day[hidden]{display:none!important}
+    .repeat-day{margin-top:-8px}
     .rec-scope{display:grid;gap:9px;padding:12px 13px;border-radius:12px;background:#f4f8ff}
     .rec-info{margin:0;font-size:13px;color:#4c6489;line-height:1.5}.rec-info b{color:#1975ff}
     .rec-mark{font-style:normal;font-weight:800;color:#1975ff;margin-right:3px}
@@ -412,7 +413,7 @@
             <div class="rec-list" id="recList"></div><div class="rec-total" id="recTotal"></div>
           </section>
           <section class="card plan-box"><h2>계산 기준</h2>
-            <label class="loan-input"><span>월급일 (한 달의 시작)</span><select id="paydaySel" class="plan-select" aria-label="월급일"><option value="1">매달 1일 (달력 기준)</option><option value="2">매달 2일</option><option value="3">매달 3일</option><option value="4">매달 4일</option><option value="5">매달 5일</option><option value="6">매달 6일</option><option value="7">매달 7일</option><option value="8">매달 8일</option><option value="9">매달 9일</option><option value="10">매달 10일</option><option value="11">매달 11일</option><option value="12">매달 12일</option><option value="13">매달 13일</option><option value="14">매달 14일</option><option value="15">매달 15일</option><option value="16">매달 16일</option><option value="17">매달 17일</option><option value="18">매달 18일</option><option value="19">매달 19일</option><option value="20">매달 20일</option><option value="21">매달 21일</option><option value="22">매달 22일</option><option value="23">매달 23일</option><option value="24">매달 24일</option><option value="25">매달 25일</option><option value="26">매달 26일</option><option value="27">매달 27일</option><option value="28">매달 28일</option><option value="29">매달 29일</option><option value="30">매달 30일</option><option value="31">매달 31일</option></select></label>
+            <label class="loan-input"><span>월급일 (한 달의 시작)</span><select id="paydaySel" class="plan-select" aria-label="월급일"><option value="1">매달 1일 (달력 기준)</option><option value="2">매달 2일</option><option value="3">매달 3일</option><option value="4">매달 4일</option><option value="5">매달 5일</option><option value="6">매달 6일</option><option value="7">매달 7일</option><option value="8">매달 8일</option><option value="9">매달 9일</option><option value="10">매달 10일</option><option value="11">매달 11일</option><option value="12">매달 12일</option><option value="13">매달 13일</option><option value="14">매달 14일</option><option value="15">매달 15일</option><option value="16">매달 16일</option><option value="17">매달 17일</option><option value="18">매달 18일</option><option value="19">매달 19일</option><option value="20">매달 20일</option><option value="21">매달 21일</option><option value="22">매달 22일</option><option value="23">매달 23일</option><option value="24">매달 24일</option><option value="25">매달 25일</option><option value="26">매달 26일</option><option value="27">매달 27일</option><option value="28">매달 28일</option><option value="29">매달 29일</option><option value="30">매달 30일</option><option value="31">매달 말일</option></select></label>
             <p class="plan-note" id="paydayNote"></p>
             <button type="button" class="payday-suggest" id="paydaySuggest" hidden></button>
             <label class="loan-input"><span>남겨 둘 돈 (비상금)</span><input id="bufferAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="남겨 둘 돈" enterkeyhint="done"></label>
@@ -489,6 +490,7 @@
       <label>금액 (원)<input id="entryAmount" type="text" inputmode="numeric" autocomplete="off" required placeholder="예: 15,000"></label>
       <label>내역 · 메모<input id="entryMemo" type="text" maxlength="80" placeholder="예: 점심 식사"></label>
       <label class="repeat-check" id="repeatField"><input type="checkbox" id="entryRepeat"><span>매달 같은 날 반복<small>월세·구독료·보험료·월급처럼 매달 나가고 들어오는 돈</small><small class="repeat-end" id="repeatEndNote"></small></span></label>
+      <div class="seg repeat-day" id="repeatDay" role="radiogroup" aria-label="반복 날짜" hidden><button type="button" role="radio" data-rday="date" aria-checked="true">매달 4일</button><button type="button" role="radio" data-rday="last" aria-checked="false">매달 말일</button></div>
       <div class="rec-scope" id="recScope" hidden><p class="rec-info" id="recInfo"></p><div class="seg" role="radiogroup" aria-label="적용 범위"><button type="button" role="radio" data-scope="one" aria-checked="true">이번 달만</button><button type="button" role="radio" data-scope="all" aria-checked="false">이번 달부터 계속</button></div></div>
       <div class="dialog-actions"><button id="deleteEntry" class="delete-entry" type="button" hidden>삭제</button><button class="save-entry" type="submit">저장</button></div>
     </form>
@@ -1120,7 +1122,7 @@
     // 고정 지출·수입 목록
     function renderRecList() {
       const ym = ymOf(todayKey()), rules = data.recurring.filter(r => !r.end || r.end >= ym).sort((a, b) => Number(a.day) - Number(b.day) || (a.kind === 'income' ? -1 : 1));
-      $d('recList').innerHTML = rules.length ? rules.map(r => `<button type="button" class="rec-row ${r.kind}" data-rec="${escapeHtml(r.id)}"><span><b>${escapeHtml(r.memo || r.category || '수입')}</b><small>매달 ${Number(r.day)}일 · ${r.kind === 'income' ? escapeHtml(r.category || '수입') : escapeHtml(r.category)}${r.start > ym ? ` · ${ymText(r.start)}부터` : ''}${r.end ? ` · ${ymText(r.end)}까지` : ''}</small></span><b class="amt-in">${r.kind === 'income' ? '+' : '−'}${escapeHtml(money(r.amount))}</b></button>`).join('')
+      $d('recList').innerHTML = rules.length ? rules.map(r => `<button type="button" class="rec-row ${r.kind}" data-rec="${escapeHtml(r.id)}"><span><b>${escapeHtml(r.memo || r.category || '수입')}</b><small>매달 ${recDayText(r.day)} · ${r.kind === 'income' ? escapeHtml(r.category || '수입') : escapeHtml(r.category)}${r.start > ym ? ` · ${ymText(r.start)}부터` : ''}${r.end ? ` · ${ymText(r.end)}까지` : ''}</small></span><b class="amt-in">${r.kind === 'income' ? '+' : '−'}${escapeHtml(money(r.amount))}</b></button>`).join('')
         : '<p class="plan-empty small">아직 없어요. 월세·통신비·구독료·보험료·월급을 등록해 보세요.</p>';
       const tot = kind => rules.filter(r => r.kind === kind && r.start <= ym).reduce((t, r) => t + Number(r.amount), 0), out = tot('expense'), inc = tot('income');
       $d('recTotal').innerHTML = rules.length ? `<span>매달 고정 지출 <b class="amt" tabindex="0" role="button">${escapeHtml(money(out))}</b></span><span>고정 수입 <b class="amt" tabindex="0" role="button">${escapeHtml(money(inc))}</b></span>` : '';
@@ -1243,7 +1245,7 @@
       $d('paydayNote').textContent = p > 1 ? `한 달을 ‘${p}일 ~ 다음 달 ${p - 1 || ''}${p - 1 ? '일' : ''}’로 묶어 봐요. 지금은 ${cycleText(cur)}이에요.` : '달력의 1일~말일을 한 달로 봐요. 월급날을 고르면 월급날부터 다음 월급 전날까지를 한 달로 묶어요.';
       const top = data.recurring.filter(r => r.kind === 'income' && (!r.end || r.end >= ymOf(todayKey()))).sort((a, b) => b.amount - a.amount)[0];
       const sug = $d('paydaySuggest'); sug.hidden = !top || Number(top.day) === p || Number(top.day) === 1;
-      if (top) { sug.dataset.day = top.day; sug.textContent = `💡 ‘${top.memo || '수입'}’이 매달 ${Number(top.day)}일이에요. 월급일로 맞출까요?`; }
+      if (top) { sug.dataset.day = top.day; sug.textContent = `💡 ‘${top.memo || '수입'}’이 매달 ${recDayText(top.day)}이에요. 월급일로 맞출까요?`; }
     }
     $d('paydaySuggest').addEventListener('click', () => { $d('paydaySel').value = $d('paydaySuggest').dataset.day; $d('planSetSave').click(); });
     function renderPlan() {
@@ -1538,7 +1540,18 @@
       const ym = id.slice(-7); return recurFor(ym).find(it => it.id === id) || null;
     }
     const ruleOf = item => item && item.rec ? data.recurring.find(r => r.id === item.rec) || null : null;
-    let editingItem = null, recScopeVal = 'one', pendingRepeatEnd = null;
+    let editingItem = null, recScopeVal = 'one', pendingRepeatEnd = null, repeatDayVal = 'date';
+    // 반복 날짜: day 31 이상은 ‘말일’이에요(짧은 달엔 그달 마지막 날로 맞춰져요).
+    const recDayText = d => Number(d) >= 31 ? '말일' : `${Number(d)}일`;
+    function setRepeatDay(v) {
+      repeatDayVal = v;
+      document.querySelectorAll('#repeatDay [data-rday]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.rday === v)));
+    }
+    function syncRepeatDay() {
+      const box = document.getElementById('repeatDay'), d = /^\d{4}-\d{2}-\d{2}$/.test(document.getElementById('entryDate').value) ? Number(document.getElementById('entryDate').value.slice(8, 10)) : null;
+      box.hidden = document.getElementById('repeatField').hidden || !document.getElementById('entryRepeat').checked;
+      box.querySelector('[data-rday=date]').textContent = d ? `매달 ${d}일` : '이 날짜';
+    }
     function setRecScope(v) {
       recScopeVal = v;
       document.querySelectorAll('#recScope [data-scope]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.scope === v)));
@@ -1547,6 +1560,7 @@
     function syncRepeatField() {
       const kind = document.getElementById('entryKind').value, rule = ruleOf(editingItem);
       document.getElementById('repeatField').hidden = !!rule || kind === 'saving';
+      syncRepeatDay();
       document.getElementById('acctField').hidden = !(kind === 'saving' && data.savingAccts.length > 1);
       document.getElementById('loanField').hidden = !(kind === 'expense' && document.getElementById('entryCategory').value === '대출이자' && data.loans.length > 1);
     }
@@ -1563,6 +1577,7 @@
       document.getElementById('deleteEntry').hidden = !item; document.getElementById('deleteEntry').textContent = '삭제';
       const rule = ruleOf(item);
       document.getElementById('entryRepeat').checked = !!opts.repeat;
+      setRepeatDay('date');
       document.getElementById('entryAcct').innerHTML = data.savingAccts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join('');
       document.getElementById('entryLoan').innerHTML = data.loans.map(l => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`).join('');
       if (data.savingAccts.length) document.getElementById('entryAcct').value = item && item.kind === 'saving' ? savAcctOf(item) : data.savingAccts[0].id;
@@ -1574,7 +1589,7 @@
       document.getElementById('recScope').hidden = !rule;
       if (rule) {
         document.getElementById('dialogTitle').textContent = '반복 내역 수정';
-        document.getElementById('recInfo').innerHTML = `<b>↻ 매달 ${Number(rule.day)}일 반복</b> · ${ymText(rule.start)}부터${rule.end ? ` ${ymText(rule.end)}까지` : ''}${item.virtual ? '' : ' · 이달은 따로 고친 내역'}`;
+        document.getElementById('recInfo').innerHTML = `<b>↻ 매달 ${recDayText(rule.day)} 반복</b> · ${ymText(rule.start)}부터${rule.end ? ` ${ymText(rule.end)}까지` : ''}${item.virtual ? '' : ' · 이달은 따로 고친 내역'}`;
         setRecScope(opts.scope || 'one');
       }
       if (opts.repeat && !item) document.getElementById('dialogTitle').textContent = '고정 내역 추가';
@@ -1759,7 +1774,9 @@
       } finally { receiptBusy = false; receiptBtn.disabled = false; }
     });
     // 날짜 직접 고치기: 날짜 칸을 바꾸면 위쪽 날짜 표시도 같이 바뀌어요.
-    document.getElementById('entryDate').addEventListener('change', event => { const v = event.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; editingDate = v; document.getElementById('dialogDate').textContent = `${Number(v.slice(5, 7))}월 ${Number(v.slice(8, 10))}일`; });
+    document.getElementById('entryDate').addEventListener('change', event => { const v = event.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; editingDate = v; document.getElementById('dialogDate').textContent = `${Number(v.slice(5, 7))}월 ${Number(v.slice(8, 10))}일`; syncRepeatDay(); });
+    document.getElementById('entryRepeat').addEventListener('change', syncRepeatDay);
+    document.querySelectorAll('#repeatDay [data-rday]').forEach(b => b.addEventListener('click', () => setRepeatDay(b.dataset.rday)));
     form.addEventListener('submit', event => {
       event.preventDefault();
       const dateEl = document.getElementById('entryDate'); if (!/^\d{4}-\d{2}-\d{2}$/.test(dateEl.value)) { dateEl.setCustomValidity('날짜를 골라 주세요.'); dateEl.reportValidity(); dateEl.setCustomValidity(''); return; } editingDate = dateEl.value;
@@ -1780,7 +1797,7 @@
           if (editingItem.virtual) data.entries.push(one); else data.entries = data.entries.map(row => row.id === one.id ? one : row);
         } else {
           // 이번 달부터 계속: 지난달까지는 예전 규칙, 이번 달부터 새 규칙
-          const next = { id: newId(), kind, category: item.category, ...(item.loan ? { loan: item.loan } : {}), amount, memo: item.memo, day: Number(editingDate.slice(8, 10)), start: ym, end: rule.end || null, skips: (rule.skips || []).filter(x => x > ym) };
+          const next = { id: newId(), kind, category: item.category, ...(item.loan ? { loan: item.loan } : {}), amount, memo: item.memo, day: Number(rule.day) >= 31 && Number(editingDate.slice(8, 10)) === lastDayOf(ymOf(editingDate)) ? 31 : Number(editingDate.slice(8, 10)), start: ym, end: rule.end || null, skips: (rule.skips || []).filter(x => x > ym) };
           data.entries = data.entries.filter(e => !(e.rec === rule.id && e.recYm >= ym));
           if (rule.start >= ym) data.recurring = data.recurring.map(r => r === rule ? { ...next, id: rule.id, start: rule.start } : r);
           else { rule.end = addMonths(ym, -1); data.recurring.push(next); }
@@ -1788,7 +1805,7 @@
       } else if (kind !== 'saving' && document.getElementById('entryRepeat').checked) {
         // 매달 반복: 이 날짜의 ‘일’에 맞춰 매달 생겨요. 기존 내역이었다면 반복 규칙으로 바꿔요.
         if (editingId) data.entries = data.entries.filter(row => row.id !== editingId);
-        data.recurring.push({ id: newId(), kind, category: item.category, ...(item.loan ? { loan: item.loan } : {}), amount, memo: item.memo, day: Number(editingDate.slice(8, 10)), start: ymOf(editingDate), end: pendingRepeatEnd && pendingRepeatEnd >= ymOf(editingDate) ? pendingRepeatEnd : null, skips: [] });
+        data.recurring.push({ id: newId(), kind, category: item.category, ...(item.loan ? { loan: item.loan } : {}), amount, memo: item.memo, day: repeatDayVal === 'last' ? 31 : Number(editingDate.slice(8, 10)), start: ymOf(editingDate), end: pendingRepeatEnd && pendingRepeatEnd >= ymOf(editingDate) ? pendingRepeatEnd : null, skips: [] });
       } else if (editingId) data.entries = data.entries.map(row => { if (row.id !== editingId) return row; const merged = { ...row, ...item }; if (!item.acct) delete merged.acct; if (!item.loan) delete merged.loan; return merged; }); else data.entries.push(item);
       save(); dialog.close(); render();
     });
