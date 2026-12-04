@@ -279,6 +279,23 @@
     .plan-alert:empty{display:none}
     @media(max-width:700px){.dash-alert{padding:8px 11px;gap:8px;border-radius:12px}.dash-alert b{font-size:12.5px}.dash-alert small{font-size:11px}.dash-alert i{font-size:15px}
       .plan-today{padding:20px}.pt-main>b{font-size:30px}.pt-row{font-size:12px;gap:6px 14px}}
+    .sim-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .sim-form select{width:100%;box-sizing:border-box;border:1px solid #cfdcf0;border-radius:12px;padding:12px 10px;font:inherit;font-size:15px;color:#142c52;background:#f7faff;min-width:0}
+    .sim-form input{min-width:0}.sim-form input[type=date]{font-size:15px;padding:11px 10px}
+    .sim-result{display:grid;gap:12px;margin-top:16px}.sim-result:empty{display:none}
+    .sim-rows{display:grid;gap:2px;background:#f7faff;border-radius:14px;padding:8px 14px}
+    .sim-row{display:grid;grid-template-columns:minmax(0,1fr) 120px 18px 120px;align-items:center;gap:6px;padding:7px 0;font-size:13.5px;color:#4c6489;font-weight:600}
+    .sim-row+.sim-row{border-top:1px solid #e9f0fa}
+    .sim-row.head{font-size:11.5px;color:#8aa0bf;padding:2px 0}
+    .sim-row b,.sim-row.head span:not(:first-child){text-align:right;white-space:nowrap}
+    .sim-row b{color:#142c52;font-size:14px}.sim-row b.down{color:#d1344b}
+    .sim-row i{font-style:normal;color:#a3b4cc;text-align:center}
+    .sim-note{margin:0;font-size:12.5px;color:#657fa1}.sim-note b{color:#142c52}
+    .sim-need{margin:0;font-size:13px;color:#657fa1;background:#f4f8ff;border-radius:12px;padding:12px 14px}
+    .sim .loan-actions{margin-top:0}
+    .repeat-end{color:#1975ff!important;font-weight:700!important}.repeat-end:empty{display:none!important}
+    @media(max-width:900px){.sim-form{grid-template-columns:1fr 1fr}}
+    @media(max-width:700px){.sim-row{grid-template-columns:minmax(0,1fr) 86px 14px 86px;font-size:12px}.sim-row b{font-size:12.5px}}
   </style>
 </head>
 <body>
@@ -328,6 +345,15 @@
         <div class="plan-main">
           <section class="card plan-today" id="planToday"></section>
           <div class="plan-alert" id="planAlert"></div>
+          <section class="card plan-box sim"><h2>🛒 이거 사도 될까?</h2><p class="plan-help">사고 싶은 것의 금액을 넣어 보세요. 예정된 지출·고정지출까지 따져서 생활비가 충분한지 알려 드려요. 실제 내역에는 저장되지 않아요.</p>
+            <div class="sim-form">
+              <label class="loan-input"><span>금액</span><input id="simAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 350,000" aria-label="살 물건 금액"></label>
+              <label class="loan-input"><span>결제일</span><input id="simDate" type="date" aria-label="결제일"></label>
+              <label class="loan-input"><span>결제 방식</span><select id="simPlan" aria-label="결제 방식"><option value="1">일시불</option><option value="2">2개월 할부</option><option value="3">3개월 할부</option><option value="4">4개월 할부</option><option value="5">5개월 할부</option><option value="6">6개월 할부</option><option value="7">7개월 할부</option><option value="8">8개월 할부</option><option value="9">9개월 할부</option><option value="10">10개월 할부</option><option value="11">11개월 할부</option><option value="12">12개월 할부</option><option value="18">18개월 할부</option><option value="24">24개월 할부</option></select></label>
+              <label class="loan-input"><span>무엇인가요? (선택)</span><input id="simMemo" type="text" maxlength="40" autocomplete="off" placeholder="예: 무선 이어폰" aria-label="무엇을 사는지"></label>
+            </div>
+            <div class="sim-result" id="simResult" aria-live="polite"></div>
+          </section>
           <section class="card plan-flow"><div class="card-heading"><h2>날짜별 예상 잔액</h2><small id="flowRange"></small></div>
             <div class="flow-sum" id="flowSum"></div>
             <div class="flow-chart" id="flowChart"></div>
@@ -335,7 +361,7 @@
           </section>
         </div>
         <aside class="plan-side">
-          <section class="card plan-box"><h2>지금 잔액 맞추기</h2><p class="plan-help">생활비 통장에 지금 있는 돈을 적어 두면, 거기서 앞으로의 수입·지출을 더하고 빼서 날짜별 잔액을 예상해요.</p>
+          <section class="card plan-box"><h2>지금 잔액 맞추기</h2><p class="plan-help">생활비 통장에 지금 있는 돈을 적어 두면, 거기서 앞으로의 수입·지출을 더하고 빼서 날짜별 잔액을 예상해요. 저장한 뒤에 적는 내역부터 잔액에 더하고 빼요.</p>
             <label class="loan-input"><span>오늘까지 반영된 실제 잔액</span><input id="anchorAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 1,250,000" aria-label="오늘까지 반영된 실제 잔액" enterkeyhint="done"></label>
             <div class="loan-actions"><button type="button" class="loan-btn ghost" id="anchorClear">지우기</button><button type="button" class="loan-btn solid" id="anchorSave">저장</button></div>
             <p class="plan-note" id="anchorNote"></p>
@@ -413,7 +439,7 @@
       <label>날짜<input id="entryDate" type="date" required></label>
       <label>금액 (원)<input id="entryAmount" type="number" inputmode="numeric" min="1" step="1" required placeholder="예: 15000"></label>
       <label>내역 · 메모<input id="entryMemo" type="text" maxlength="80" placeholder="예: 점심 식사"></label>
-      <label class="repeat-check" id="repeatField"><input type="checkbox" id="entryRepeat"><span>매달 같은 날 반복<small>월세·구독료·보험료·월급처럼 매달 나가고 들어오는 돈</small></span></label>
+      <label class="repeat-check" id="repeatField"><input type="checkbox" id="entryRepeat"><span>매달 같은 날 반복<small>월세·구독료·보험료·월급처럼 매달 나가고 들어오는 돈</small><small class="repeat-end" id="repeatEndNote"></small></span></label>
       <div class="rec-scope" id="recScope" hidden><p class="rec-info" id="recInfo"></p><div class="seg" role="radiogroup" aria-label="적용 범위"><button type="button" role="radio" data-scope="one" aria-checked="true">이번 달만</button><button type="button" role="radio" data-scope="all" aria-checked="false">이번 달부터 계속</button></div></div>
       <div class="dialog-actions"><button id="deleteEntry" class="delete-entry" type="button" hidden>삭제</button><button class="save-entry" type="submit">저장</button></div>
     </form>
@@ -678,9 +704,12 @@
     }
     // 실제 잔액 맞추기: 사용자가 적은 ‘그날까지 반영된 실제 잔액’이 있으면 그 뒤로는 거기서부터 더하고 빼요.
     const anchorOf = () => { const a = data && data.plan && data.plan.anchor; return a && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && Number.isFinite(a.amount) ? a : null; };
+    // 잔액을 맞춘 날의 내역은 이미 반영된 것으로 보되, 맞춘 뒤에 적은 내역(작성 시각 at)과 가상 지출은 더해요.
+    const afterAnchor = (it, a) => it.sim || (it.at && a.at && it.at > a.at);
+    const anchorDayNet = a => netSum(itemsBetween(a.date, a.date).filter(it => afterAnchor(it, a)));
     function balanceAt(d) {
       const a = anchorOf();
-      if (a && d >= a.date) return a.amount + netSum(itemsBetween(addDays(a.date, 1), d));
+      if (a && d >= a.date) return a.amount + anchorDayNet(a) + netSum(itemsBetween(addDays(a.date, 1), d));
       const ym = cycleOf(d); return carryInto(ym) + netSum(itemsBetween(cycleRange(ym).from, d));
     }
     // 날짜별 하루 마감 잔액(예상)
@@ -689,7 +718,7 @@
       const byDate = new Map(); itemsBetween(from, to).forEach(it => byDate.set(it.date, (byDate.get(it.date) || 0) + netOf(it)));
       const a = anchorOf(); let bal = balanceAt(addDays(from, -1));
       for (let d = from, i = 0; d <= to && i < 1200; d = addDays(d, 1), i++) {
-        if (a && d === a.date) bal = a.amount;
+        if (a && d === a.date) bal = a.amount + anchorDayNet(a);
         else if ((!a || d < a.date) && d === cycleRange(cycleOf(d)).from) bal = carryInto(cycleOf(d)) + (byDate.get(d) || 0);
         else bal += byDate.get(d) || 0;
         out.set(d, bal);
@@ -922,7 +951,7 @@
     bindMoneyInput($d('anchorAmount'), true);
     function saveAnchor() {
       if (!data) return; const v = readMoney($d('anchorAmount'));
-      if (v == null) { delete data.plan.anchor; } else data.plan.anchor = { date: todayKey(), amount: v };
+      if (v == null) { delete data.plan.anchor; } else data.plan.anchor = { date: todayKey(), amount: v, at: Date.now() };
       $d('anchorAmount').blur(); save(); render();
     }
     $d('anchorSave').addEventListener('click', saveAnchor);
@@ -999,8 +1028,57 @@
     });
     $d('bufferAmount').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $d('planSetSave').click(); } });
     $d('dashAlert').addEventListener('click', () => { $d('tab-plan').click(); $d('planAlert').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    // ── 가상 지출 시뮬레이션 ─────────────────────────────────────
+    // 가상의 지출을 잠깐 끼워 넣고 같은 계산을 다시 해서 전후를 비교해요. 실제 기록(data)은 바꾸지 않아요.
+    function withSim(extra, fn) { const old = simExtra; simExtra = extra; dataVer++; try { return fn(); } finally { simExtra = old; dataVer++; } }
+    function simItems(amount, date, n, memo) {
+      const per = Math.floor(amount / n / 10) * 10, out = [];
+      for (let i = 0; i < n; i++) {
+        const ym = addMonths(ymOf(date), i), d = `${ym}-${pad(Math.min(Number(date.slice(8, 10)), lastDayOf(ym)))}`;
+        out.push({ id: 'sim-' + i, date: d, kind: 'expense', category: '', amount: i === n - 1 ? amount - per * (n - 1) : per, memo: (memo || '가상 지출') + (n > 1 ? ` (${i + 1}/${n})` : ''), sim: true });
+      }
+      return out;
+    }
+    function simMeasure(to) {
+      const t = todayKey(), end = cycleRange(cycleOf(t)).to, bals = balancesBetween(t, to);
+      let minK = t; bals.forEach((v, k) => { if (v < bals.get(minK)) minK = k; });
+      const cycleMin = Math.min(...[...bals].filter(([k]) => k <= end).map(([, v]) => v)), days = daysBetween(t, end) + 1;
+      let neg = null; for (const [k, v] of bals) if (v < 0) { neg = { k, v }; break; }
+      return { endBal: bals.get(end), min: bals.get(minK), minK, neg, perDay: Math.max(0, Math.floor((cycleMin - bufferOf()) / days / 100) * 100) };
+    }
+    function renderSim() {
+      const box = $d('simResult'), amount = readMoney($d('simAmount')), date = $d('simDate').value, n = Number($d('simPlan').value) || 1;
+      if (!$d('simDate').value) $d('simDate').value = todayKey();
+      $d('simDate').min = todayKey();
+      if (!data || !amount || amount <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { box.innerHTML = ''; return; }
+      if (!hasBasis()) { box.innerHTML = '<p class="sim-need">먼저 수입을 기록하거나 ‘지금 잔액 맞추기’를 해 주세요. 그래야 사도 되는지 계산할 수 있어요.</p>'; return; }
+      const d = date < todayKey() ? todayKey() : date, extra = simItems(amount, d, n, $d('simMemo').value.trim());
+      const to = [planHorizon().to, cycleRange(cycleOf(extra[extra.length - 1].date)).to].sort().pop();
+      const before = simMeasure(to), after = withSim(extra, () => simMeasure(to)), buffer = bufferOf();
+      let tone, title, why;
+      if (after.neg) { tone = 'bad'; title = '지금은 사지 않는 게 좋아요'; why = `${before.neg ? '이미 부족한 잔액이 더 부족해져요' : `${dayLabel(after.neg.k)}에 잔액이 모자라게 돼요`} · 가장 적을 때 <b class="amt-in">${escapeHtml(signedMoney(after.min))}</b> (${dayLabel(after.minK)})`; }
+      else if (buffer && after.min < buffer) { tone = 'warn'; title = '살 수는 있지만 빠듯해요'; why = `${dayLabel(after.minK)}에 남겨 둘 돈(<b class="amt-in">${escapeHtml(money(buffer))}</b>)보다 적은 <b class="amt-in">${escapeHtml(money(after.min))}</b>까지 줄어요`; }
+      else if (before.perDay && after.perDay < before.perDay / 2) { tone = 'warn'; title = '사도 되지만 한동안 아껴야 해요'; why = `남은 기간 하루 몫이 절반 아래로 줄어요`; }
+      else { tone = 'ok'; title = '사도 괜찮아요!'; why = `예정된 지출을 모두 내도 가장 적을 때 <b class="amt-in">${escapeHtml(money(after.min))}</b>가 남아요`; }
+      const row = (label, a, b, fmt = signedMoney) => `<div class="sim-row"><span>${label}</span><b class="amt-in">${escapeHtml(fmt(a))}</b><i aria-hidden="true">→</i><b class="amt-in${b < a ? ' down' : ''}">${escapeHtml(fmt(b))}</b></div>`;
+      box.innerHTML = `<div class="alert-card ${tone}"><i aria-hidden="true">${tone === 'ok' ? '✅' : tone === 'warn' ? '🟡' : '⛔'}</i><div><b>${title}</b><p>${why}</p></div></div>
+        <div class="sim-rows"><div class="sim-row head"><span></span><span>사기 전</span><i></i><span>사면</span></div>
+        ${row('남은 기간 하루 몫', before.perDay, after.perDay, money)}${row('이번 주기 마감 잔액', before.endBal, after.endBal)}${row('가장 적을 때 잔액', before.min, after.min)}</div>
+        ${n > 1 ? `<p class="sim-note">매달 <b class="amt-in">${escapeHtml(money(extra[0].amount))}</b>씩 ${n}개월 (${dayLabel(extra[0].date)} ~ ${dayLabel(extra[n - 1].date)}) · 할부 수수료는 빠져 있어요</p>` : ''}
+        <div class="loan-actions"><button type="button" class="loan-btn ghost" id="simClear">지우기</button><button type="button" class="loan-btn solid" id="simAdd">달력에 추가</button></div>`;
+    }
+    bindMoneyInput($d('simAmount'), false);
+    ['simAmount', 'simDate', 'simPlan', 'simMemo'].forEach(id => $d(id).addEventListener(id === 'simPlan' || id === 'simDate' ? 'change' : 'input', renderSim));
+    $d('simResult').addEventListener('click', e => {
+      if (e.target.id === 'simClear') { $d('simAmount').value = ''; $d('simMemo').value = ''; $d('simPlan').value = '1'; $d('simDate').value = todayKey(); renderSim(); return; }
+      if (e.target.id !== 'simAdd' || !data) return;
+      const amount = readMoney($d('simAmount')), n = Number($d('simPlan').value) || 1, date = $d('simDate').value < todayKey() ? todayKey() : $d('simDate').value, memo = $d('simMemo').value.trim();
+      const first = simItems(amount, date, n, memo)[0];
+      openEntry(date, null, n > 1 ? { repeat: true, repeatEnd: addMonths(ymOf(date), n - 1), amount: first.amount, memo: memo ? `${memo} (${n}개월 할부)` : `${n}개월 할부` } : { amount, memo });
+    });
     function renderPlan() {
       if (!data) return;
+      renderSim();
       renderAnchor(); renderFlow(); renderRecList(); renderPlanToday();
       if (document.activeElement !== $d('bufferAmount')) $d('bufferAmount').value = bufferOf() ? bufferOf().toLocaleString('ko-KR') : '';
     }
@@ -1283,7 +1361,7 @@
       const ym = id.slice(-7); return recurFor(ym).find(it => it.id === id) || null;
     }
     const ruleOf = item => item && item.rec ? data.recurring.find(r => r.id === item.rec) || null : null;
-    let editingItem = null, recScopeVal = 'one';
+    let editingItem = null, recScopeVal = 'one', pendingRepeatEnd = null;
     function setRecScope(v) {
       recScopeVal = v;
       document.querySelectorAll('#recScope [data-scope]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.scope === v)));
@@ -1306,6 +1384,10 @@
       document.getElementById('deleteEntry').hidden = !item; document.getElementById('deleteEntry').textContent = '삭제';
       const rule = ruleOf(item);
       document.getElementById('entryRepeat').checked = !!opts.repeat;
+      pendingRepeatEnd = opts.repeatEnd || null;
+      document.getElementById('repeatEndNote').textContent = pendingRepeatEnd ? `${ymText(pendingRepeatEnd)}까지만 반복돼요` : '';
+      if (opts.amount) document.getElementById('entryAmount').value = opts.amount;
+      if (opts.memo) document.getElementById('entryMemo').value = opts.memo;
       document.getElementById('recScope').hidden = !rule;
       if (rule) {
         document.getElementById('dialogTitle').textContent = '반복 내역 수정';
@@ -1503,7 +1585,7 @@
       const kind = document.getElementById('entryKind').value, catSelect = document.getElementById('entryCategory');
       if (kind === 'expense' && !catSelect.value) { catSelect.setCustomValidity('지출 분류를 골라 주세요.'); catSelect.reportValidity(); catSelect.setCustomValidity(''); catSelect.focus(); return; }
       const newId = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
-      const item = { id: editingId || newId(), date: editingDate, kind, category: kind === 'expense' ? document.getElementById('entryCategory').value : '', amount, memo: document.getElementById('entryMemo').value.trim() };
+      const item = { id: editingId || newId(), at: editingItem && editingItem.at && !editingItem.virtual ? editingItem.at : Date.now(), date: editingDate, kind, category: kind === 'expense' ? document.getElementById('entryCategory').value : '', amount, memo: document.getElementById('entryMemo').value.trim() };
       const rule = ruleOf(editingItem);
       if (rule) {
         const ym = editingItem.recYm;
@@ -1521,7 +1603,7 @@
       } else if (kind !== 'saving' && document.getElementById('entryRepeat').checked) {
         // 매달 반복: 이 날짜의 ‘일’에 맞춰 매달 생겨요. 기존 내역이었다면 반복 규칙으로 바꿔요.
         if (editingId) data.entries = data.entries.filter(row => row.id !== editingId);
-        data.recurring.push({ id: newId(), kind, category: item.category, amount, memo: item.memo, day: Number(editingDate.slice(8, 10)), start: ymOf(editingDate), end: null, skips: [] });
+        data.recurring.push({ id: newId(), kind, category: item.category, amount, memo: item.memo, day: Number(editingDate.slice(8, 10)), start: ymOf(editingDate), end: pendingRepeatEnd && pendingRepeatEnd >= ymOf(editingDate) ? pendingRepeatEnd : null, skips: [] });
       } else if (editingId) data.entries = data.entries.map(row => row.id === editingId ? { ...row, ...item } : row); else data.entries.push(item);
       save(); dialog.close(); render();
     });
