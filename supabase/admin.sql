@@ -632,3 +632,56 @@ grant execute on function public.submit_feedback(text,text,text,jsonb) to anon, 
 
 -- ▼ 자동 등록 시간이 지났다면: /admin/ 화면에 표시되는 내 사용자 ID를 넣어 한 번 실행하세요.
 -- insert into public.admins(user_id) values ('여기에-사용자-ID') on conflict do nothing;
+
+-- ───────── 사이트 배너 ─────────
+-- 관리자 화면에서 올린 배너 사진은 공개 저장소(site)에 두고, 어떤 사진을 쓸지는 site_settings 에 적어 둡니다.
+-- 값이 없으면 앱은 기본 배너(top-banner.webp)를 씁니다.
+create table if not exists public.site_settings (
+  key         text primary key,
+  value       jsonb not null,
+  updated_at  timestamptz not null default now(),
+  updated_by  uuid
+);
+alter table public.site_settings enable row level security;
+revoke all on public.site_settings from anon, authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('site', 'site', true, 5242880, array['image/webp','image/jpeg','image/png'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "site admin insert" on storage.objects;
+drop policy if exists "site admin update" on storage.objects;
+drop policy if exists "site admin delete" on storage.objects;
+create policy "site admin insert" on storage.objects for insert to authenticated with check (bucket_id = 'site' and public.is_admin());
+create policy "site admin update" on storage.objects for update to authenticated using (bucket_id = 'site' and public.is_admin());
+create policy "site admin delete" on storage.objects for delete to authenticated using (bucket_id = 'site' and public.is_admin());
+
+-- 누구나(로그인 전에도) 읽기: 지금 쓰는 배너 설정
+create or replace function public.get_site_banner()
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select value || jsonb_build_object('updated_at', updated_at) from public.site_settings where key = 'banner';
+$$;
+
+-- 관리자 전용: 배너 바꾸기(p_banner 가 null 이면 기본 배너로 되돌리기)
+create or replace function public.admin_set_banner(p_banner jsonb)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform public._require_admin();
+  if p_banner is null then
+    delete from public.site_settings where key = 'banner';
+    perform public._audit('banner_reset', null, null);
+    return null;
+  end if;
+  if jsonb_typeof(p_banner -> 'pc') <> 'object' or coalesce(p_banner #>> '{pc,url}', '') !~ '^https://' then
+    raise exception '배너 사진 주소가 올바르지 않습니다' using errcode = '22023';
+  end if;
+  insert into public.site_settings(key, value, updated_at, updated_by) values ('banner', p_banner, now(), auth.uid())
+  on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = auth.uid();
+  perform public._audit('banner_set', null, jsonb_build_object('mobile', p_banner ? 'mobile' and p_banner -> 'mobile' <> 'null'::jsonb));
+  return public.get_site_banner();
+end $$;
+
+revoke all on function public.get_site_banner() from public;
+grant execute on function public.get_site_banner() to anon, authenticated;
+revoke all on function public.admin_set_banner(jsonb) from public, anon;
+grant execute on function public.admin_set_banner(jsonb) to authenticated;

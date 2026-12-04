@@ -54,7 +54,7 @@
     .cat-handle{flex:none;display:grid;gap:3px;align-content:center;width:24px;height:30px;margin:0 -3px 0 -7px;padding:0 6px;border:0;border-radius:7px;background:transparent;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.cat-handle i{display:block;height:2px;border-radius:2px;background:#b5c4d8}.cat-handle:hover i,.cat-handle:focus-visible i,.category.dragging .cat-handle i{background:#1975ff}.cat-handle:focus-visible{outline:2px solid #1975ff}.category.dragging{position:relative;z-index:2;background:#f1f6ff;border-radius:10px;box-shadow:0 6px 18px rgba(28,66,130,.14);border-bottom-color:transparent}.category.dragging .cat-handle{cursor:grabbing}body.cat-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
     .receipt-row{display:flex}.receipt-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1.5px dashed #9cc2ff;border-radius:10px;background:#f3f8ff;color:#1975ff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.receipt-btn:hover{background:#e8f1ff}.receipt-btn[disabled]{opacity:.6;cursor:progress}.receipt-btn[hidden]{display:none}.receipt-status{margin:-6px 0 0;font-size:13px;font-weight:600;line-height:1.5;color:#1d5fc4;background:#eef5ff;border-radius:9px;padding:9px 11px;word-break:keep-all}.receipt-status[data-tone=warn]{color:#a3355a;background:#ffeef3}.receipt-status[hidden]{display:none}.entry-form label.filled input,.entry-form label.filled select{background:#eef5ff;border-color:#8fb8ff}
     #entryDate{text-align:left;min-height:43px}#entryDate::-webkit-date-and-time-value{text-align:left}
-    .top-banner{margin:26px 0 0;aspect-ratio:5/1}.top-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px}.top-banner+.intro{padding-top:30px}@media(max-width:700px){.top-banner{margin-top:16px}.top-banner+.intro{padding-top:22px}}
+    .top-banner{margin:26px 0 0;aspect-ratio:var(--bn-ar,5/1)}.top-banner picture{display:block;height:100%}.top-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px}.top-banner+.intro{padding-top:30px}@media(max-width:700px){.top-banner{margin-top:16px;aspect-ratio:var(--bn-ar-m,var(--bn-ar,5/1))}.top-banner+.intro{padding-top:22px}}
     .guide{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(20,44,82,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:wFade .3s ease both}.guide[hidden]{display:none}
     .guide-card{width:100%;max-width:400px;border-radius:24px;background:#fff;border:1px solid #dde7f6;box-shadow:0 24px 60px rgba(28,66,130,.22);overflow:hidden;animation:gPop .35s cubic-bezier(.2,1.2,.4,1) both}
     .guide-top{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 0}.guide-count{font-size:12px;font-weight:700;letter-spacing:.08em;color:#8aa0bf}.guide-skip{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#657fa1;padding:6px 4px;cursor:pointer}.guide-skip:hover{color:#1975ff}
@@ -390,7 +390,7 @@
   <div class="shell" hidden>
     <header class="topbar"><div class="brand"><span class="brand-icon brand-plain" aria-hidden="true">💸</span><span>M0NEY FL0W</span></div><div class="tabs" role="tablist" aria-label="M0NEY FL0W 보기"><button class="tab" id="tab-calendar" role="tab" aria-selected="true" aria-controls="view-calendar" type="button">월간 일정표</button><button class="tab" id="tab-plan" role="tab" aria-selected="false" aria-controls="view-plan" type="button">자금 계획</button><button class="tab" id="tab-annual" role="tab" aria-selected="false" aria-controls="view-annual" type="button">월별 카드 사용금액</button><button class="tab" id="tab-saving" role="tab" aria-selected="false" aria-controls="view-saving" type="button">내 적금 총액</button><button class="tab" id="tab-loan" role="tab" aria-selected="false" aria-controls="view-loan" type="button">내 대출 잔액</button></div><div class="top-right"><span class="top-hint">MONTHLY MONEY PLANNER</span><span class="status" id="userName"></span><label class="auto-lock"><span>자동 잠금</span><select id="autoLock" aria-label="자동 잠금 시간"><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option><option value="30">30분</option><option value="0">끄기</option></select></label><button type="button" id="lockBtn" class="lock-btn">잠금</button></div></header>
     <main>
-      <div class="top-banner"><img src="top-banner.webp" srcset="top-banner-1000.webp 1000w, top-banner.webp 2000w" sizes="(max-width:1640px) 100vw, 1548px" width="2000" height="400" alt="M0NEY FL0W · 내 돈의 흐름을 한번에 — MZ들의 개인화 가계부" decoding="async"></div>
+      <div class="top-banner" id="topBanner"><picture><img id="topBannerImg" src="top-banner.webp" srcset="top-banner-1000.webp 1000w, top-banner.webp 2000w" sizes="(max-width:1640px) 100vw, 1548px" width="2000" height="400" alt="M0NEY FL0W · 내 돈의 흐름을 한번에 — MZ들의 수기형 가계부" decoding="async"></picture></div>
       <section class="intro"><div><div class="eyebrow">MONTHLY OVERVIEW</div><h1 class="intro-title"><span id="introTitle">적어야 산다💵✍️</span><button type="button" id="titleEdit" class="title-edit" aria-label="제목 수정" title="제목 수정"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button></h1><form id="titleForm" class="title-form" hidden><input id="titleInput" type="text" maxlength="30" autocomplete="off" aria-label="제목" placeholder="적어야 산다💵✍️"><button type="submit" class="tf-save">저장</button><button type="button" id="titleCancel" class="tf-cancel">취소</button></form><p>지난 소비부터 앞으로 나갈 돈까지, 내 돈의 흐름을 일정표로 관리해요.</p><p class="sync" id="syncStatus" role="status"></p></div><div class="month-control" aria-label="표시 월 선택"><button id="previous" type="button" aria-label="이전 달">‹</button><strong id="monthTitle" aria-live="polite"></strong><button id="next" type="button" aria-label="다음 달">›</button></div></section>
       <section class="dash" id="dash" aria-label="한눈에 보기">
         <div class="dash-hero" id="dashHero"><img class="dash-bg" id="dashBg" alt="" hidden><img class="dash-deco" src="welcome-party.webp" alt="" aria-hidden="true">
@@ -611,6 +611,28 @@
       oauthError = params.get('error_description') || params.get('error') || '';
       if (window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     } catch {}
+    // 맨 위 배너: 관리자 화면에서 바꾼 배너가 있으면 그걸 쓰고, 없으면 기본 배너(top-banner.webp)를 써요.
+    const BANNER_KEY = 'money-flow-banner';
+    function applyBanner(cfg) {
+      const box = document.getElementById('topBanner'), img = document.getElementById('topBannerImg'); if (!box || !img) return;
+      const pic = img.parentElement; pic.querySelectorAll('source').forEach(n => n.remove());
+      const pc = cfg && cfg.pc && /^https:\/\//.test(cfg.pc.url || '') ? cfg.pc : null;
+      if (!pc) {
+        img.srcset = 'top-banner-1000.webp 1000w, top-banner.webp 2000w'; img.src = 'top-banner.webp'; img.width = 2000; img.height = 400;
+        img.alt = 'M0NEY FL0W · 내 돈의 흐름을 한번에 — MZ들의 수기형 가계부'; box.style.removeProperty('--bn-ar'); box.style.removeProperty('--bn-ar-m'); return;
+      }
+      const m = cfg.mobile && /^https:\/\//.test(cfg.mobile.url || '') ? cfg.mobile : null;
+      if (m) { const src = document.createElement('source'); src.media = '(max-width:700px)'; src.srcset = m.url; if (m.w && m.h) { src.width = m.w; src.height = m.h; } pic.prepend(src); box.style.setProperty('--bn-ar-m', `${m.w || 5} / ${m.h || 1}`); }
+      else box.style.removeProperty('--bn-ar-m');
+      img.srcset = pc.url1000 ? `${pc.url1000} 1000w, ${pc.url} ${pc.w || 2000}w` : ''; img.src = pc.url;
+      if (pc.w && pc.h) { img.width = pc.w; img.height = pc.h; box.style.setProperty('--bn-ar', `${pc.w} / ${pc.h}`); } else box.style.removeProperty('--bn-ar');
+      img.alt = cfg.alt || 'M0NEY FL0W 배너';
+    }
+    try { applyBanner(JSON.parse(store.get(BANNER_KEY) || 'null')); } catch {}
+    fetch(`${SUPABASE_URL}/rest/v1/rpc/get_site_banner`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(cfg => { if (cfg && cfg.pc) store.set(BANNER_KEY, JSON.stringify(cfg)); else store.del(BANNER_KEY); applyBanner(cfg); })
+      .catch(() => {});
     function supabaseDoc(uid, nameKey) {
       const read = () => sb.from('vaults').select('vault').eq('name_id', nameKey).maybeSingle();
       const snap = row => ({ exists: !!row, data: () => (row ? row.vault : undefined), metadata: { hasPendingWrites: false, fromCache: false } });
