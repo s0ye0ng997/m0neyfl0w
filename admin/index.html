@@ -38,7 +38,7 @@
     .intro h1{font-size:clamp(24px,2.6vw,34px);letter-spacing:-.06em;margin:0}.intro p{font-size:14px;color:var(--muted);margin:8px 0 0}
     .metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:18px}
     .metric{background:#fff;border:1px solid var(--line);border-radius:17px;padding:18px 18px 16px}
-    .metric:first-child{background:#1e90ff;border-color:#1e90ff;color:#fff}.metric:first-child .label,.metric:first-child .note{color:#fff}
+    #metrics .metric:first-child{background:#1e90ff;border-color:#1e90ff;color:#fff}#metrics .metric:first-child .label,#metrics .metric:first-child .note{color:#fff}
     .metric .label{font-size:13px;color:#557195;font-weight:700}.metric .value{font-size:28px;font-weight:800;letter-spacing:-.04em;margin:10px 0 4px;font-variant-numeric:tabular-nums}
     .metric .note{font-size:12px;color:#8399b8}
     .card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 7px 27px #1975ff0a}
@@ -421,7 +421,7 @@
     async function openUser(u) {
       current = u;
       $('dlgUser').replaceChildren(...userCell(u).childNodes);
-      const info = [['사용자 ID', u.id], ['이메일', u.email || '—'], ['로그인 방식', u.provider], ['가입', fmtDate(u.created_at)], ['최근 로그인', fmtDate(u.last_sign_in_at)], ['마지막 저장', fmtDate(u.last_saved_at)], ['마지막 오류', fmtDate(u.last_error_at)], ['상태', isBanned(u) ? '정지됨' : '정상']];
+      const info = [['사용자 ID', u.id], ['이메일', u.email || '—'], ['로그인 방식', u.provider], ['가입', fmtDate(u.created_at)], ['최근 로그인', fmtDate(u.last_sign_in_at)], ['마지막 저장', fmtDate(u.last_saved_at)], ['마지막 오류', fmtDate(u.last_error_at)], ['상태', [isBanned(u) ? '정지됨' : '정상', u.last_error_at && (!u.last_saved_at || new Date(u.last_error_at) > new Date(u.last_saved_at)) ? '동기화 오류 미해결' : ''].filter(Boolean).join(' · ')]];
       $('dlgInfo').replaceChildren(...info.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]));
       const self = me && u.id === me.id;
       $('actBan').textContent = isBanned(u) ? '정지 해제' : '이용 정지'; $('actBan').className = 'btn' + (isBanned(u) ? '' : ' danger'); $('actBan').disabled = self;
