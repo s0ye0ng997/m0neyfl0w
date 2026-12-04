@@ -83,6 +83,21 @@
     .badge.ok{background:#e3f6ea;color:#17703c}.badge.warn{background:#fff1dc;color:#8a5200}
     .err-item{padding:9px 12px;border:1px solid #f2dde2;background:#fffafb;border-radius:11px;margin-bottom:6px;font-size:13px}.err-item .muted{font-size:12px}
     @media (max-width:1100px){.metrics.four{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}}
+    .nav{display:flex;gap:4px;border-bottom:1px solid #cfddf1;margin-bottom:22px;overflow-x:auto}
+    .nav button{border:0;background:none;padding:13px 18px;color:#657fa1;font-size:15px;font-weight:700;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap;display:flex;align-items:center;gap:7px}
+    .nav button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}.nav button:hover{color:var(--blue)}
+    .nav .count{background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:2px 7px;font-weight:800}
+    .view[hidden]{display:none!important}
+    .seg-group{display:flex;gap:4px;background:#eef3fb;border-radius:11px;padding:3px}.seg-group button{border:0;background:none;border-radius:8px;padding:6px 11px;font-size:13px;font-weight:700;color:#5b7398}.seg-group button[aria-pressed=true]{background:#fff;color:var(--blue);box-shadow:0 1px 4px #1147a81a}
+    .fb-list{display:grid;gap:10px;padding:14px 18px 18px}
+    .fb{border:1px solid #e1eaf7;border-radius:15px;padding:15px 17px;display:grid;gap:10px;background:#fff}.fb.new{border-color:#bcd6ff;box-shadow:0 0 0 3px #1975ff12}
+    .fb-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.fb-who{font-size:13px;color:#53698a}.fb-who b{color:#142c52}
+    .fb-msg{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.65}
+    .fb-meta{font-size:12px;color:#8399b8;display:flex;flex-wrap:wrap;gap:4px 12px}
+    .fb-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px dashed #e1eaf7;padding-top:10px}
+    .fb-actions select{border:1px solid #d5e2f4;border-radius:9px;padding:6px 9px;font-size:13px;background:#fff}
+    .fb-note-in{flex:1;min-width:200px;border:1px solid #d5e2f4;border-radius:9px;padding:7px 10px;font-size:13px}
+    .badge.idea{background:#e6f0ff;color:#1559c7}.badge.bug{background:#ffe9ed;color:#b81f3c}.badge.st-new{background:#1975ff;color:#fff}.badge.st-checking{background:#fff1dc;color:#8a5200}.badge.st-done{background:#e3f6ea;color:#17703c}
     .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#142c52;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:40}
     @media (max-width:1100px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media (max-width:760px){.shell{padding:0 16px 48px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}.search{min-width:0;flex:1}.topbar{height:auto;padding:14px 0}.who{display:none}}
@@ -132,6 +147,14 @@
         <button class="btn" id="refresh">↻ 새로고침</button>
       </div>
 
+      <nav class="nav" role="tablist" aria-label="관리 메뉴">
+        <button role="tab" data-view="overview" aria-selected="true">📊 현황</button>
+        <button role="tab" data-view="sync" aria-selected="false">⚠️ 오류·동기화 <span class="count" id="navSync" hidden></span></button>
+        <button role="tab" data-view="feedback" aria-selected="false">💌 제보함 <span class="count" id="navFeedback" hidden></span></button>
+        <button role="tab" data-view="users" aria-selected="false">👥 사용자</button>
+      </nav>
+
+      <div class="view" data-view="overview">
       <div class="notice">🔒 사용자 내역은 각자의 이름·비밀번호로 암호화되어 저장되므로 관리자도 내용을 볼 수 없습니다. 이 페이지는 가입·로그인 정보와 저장 공간의 크기·시각만 보여줍니다. (카카오 로그인 없이 기기에만 저장하는 사용자는 집계되지 않습니다.)</div>
 
       <div class="metrics" id="metrics"></div>
@@ -147,7 +170,10 @@
         </section>
       </div>
 
-      <div class="sec-title">
+      </div>
+
+      <div class="view" data-view="sync" hidden>
+      <div class="sec-title" style="margin-top:0">
         <h2>오류·동기화 현황</h2>
         <select class="seg" id="syncDays" aria-label="오류 집계 기간"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="30">최근 30일</option></select>
       </div>
@@ -173,6 +199,24 @@
         <div class="pager"><span id="errPageInfo"></span><div class="tools"><button class="btn" id="errPrev">이전</button><button class="btn" id="errNext">다음</button></div></div>
       </section>
 
+      </div>
+
+      <div class="view" data-view="feedback" hidden>
+      <div class="sec-title" style="margin-top:0"><h2>의견·버그 제보함</h2></div>
+      <div class="metrics four" id="fbMetrics"></div>
+      <section class="card">
+        <div class="card-heading">
+          <div class="seg-group" id="fbStatus" role="group" aria-label="처리 상태">
+            <button data-v="" aria-pressed="false">전체</button><button data-v="new" aria-pressed="true">접수</button><button data-v="checking" aria-pressed="false">확인 중</button><button data-v="done" aria-pressed="false">완료</button>
+          </div>
+          <select class="seg" id="fbKind" aria-label="종류"><option value="">모든 종류</option><option value="idea">💡 개선 의견</option><option value="bug">🐞 오류 제보</option></select>
+        </div>
+        <div class="fb-list" id="fbList"></div>
+        <div class="pager"><span id="fbPageInfo"></span><div class="tools"><button class="btn" id="fbPrev">이전</button><button class="btn" id="fbNext">다음</button></div></div>
+      </section>
+      </div>
+
+      <div class="view" data-view="users" hidden>
       <section class="card">
         <div class="card-heading">
           <h2>사용자 <small id="userCount"></small></h2>
@@ -195,6 +239,7 @@
         </div>
         <div class="pager"><span id="pageInfo"></span><div class="tools"><button class="btn" id="prev">이전</button><button class="btn" id="next">다음</button></div></div>
       </section>
+      </div>
     </main>
   </div>
 
@@ -252,6 +297,7 @@
     // ---------- 로그인 ----------
     async function boot() {
       show('gateLoading');
+      const startView = /^#[a-z]+$/.test(location.hash) ? location.hash.slice(1) : '';
       const params = new URLSearchParams(location.search + '&' + location.hash.slice(1));
       const oauthErr = params.get('error_description') || params.get('error');
       const { data } = await sb.auth.getSession();
@@ -271,6 +317,7 @@
         toast('첫 관리자로 등록됐어요');
       }
       show('app');
+      showView(startView || 'overview');
       loadAll();
     }
     $('kakaoLogin').addEventListener('click', async () => {
@@ -285,7 +332,7 @@
     $('copySql').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('grantSql').textContent); toast('복사했어요'); } catch { toast('직접 선택해서 복사하세요'); } });
 
     // ---------- 대시보드 ----------
-    async function loadAll() { await Promise.allSettled([loadOverview(), loadDaily(), loadSync(), loadErrors(), loadUsers()]); $('updatedAt').textContent = '마지막 갱신 ' + fmtDate(new Date().toISOString()); }
+    async function loadAll() { await Promise.allSettled([loadOverview(), loadDaily(), loadSync(), loadErrors(), loadFeedback(), loadUsers()]); $('updatedAt').textContent = '마지막 갱신 ' + fmtDate(new Date().toISOString()); }
     $('refresh').addEventListener('click', loadAll);
 
     async function loadOverview() {
@@ -348,6 +395,7 @@
       let o;
       try { o = await rpc('admin_sync_overview', { p_days: Number($('syncDays').value) }); }
       catch (e) { $('syncMetrics').replaceChildren(el('div', { class: 'error', style: 'grid-column:1/-1', text: isMissingFn(e) ? '오류 기록 기능이 아직 설치되지 않았어요. Supabase SQL Editor에서 supabase/admin.sql 을 다시 실행해 주세요.' : '불러오지 못했어요: ' + e.message })); throw e; }
+      setCount('navSync', Number(o.users_failing));
       const period = { 1: '오늘', 7: '최근 7일', 30: '최근 30일' }[o.days] || `최근 ${o.days}일`;
       const tiles = [
         ['지금 동기화 실패 중', num(o.users_failing) + '명', '마지막 오류 이후 아직 정상 저장이 없는 사용자', o.users_failing > 0],
@@ -383,6 +431,57 @@
     $('errKind').addEventListener('change', () => { errPage = 0; loadErrors(); });
     $('errPrev').addEventListener('click', () => { if (errPage > 0) { errPage--; loadErrors(); } });
     $('errNext').addEventListener('click', () => { errPage++; loadErrors(); });
+
+    // ---------- 탭 ----------
+    function showView(name) {
+      if (!document.querySelector(`.view[data-view="${name}"]`)) name = 'overview';
+      document.querySelectorAll('.nav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === name)));
+      document.querySelectorAll('.view').forEach(v => v.hidden = v.dataset.view !== name);
+      if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+    }
+    document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+    const setCount = (id, n) => { $(id).textContent = n > 99 ? '99+' : n; $(id).hidden = !n; };
+
+    // ---------- 의견·버그 제보함 ----------
+    const FB_STATUS = { new: '접수', checking: '확인 중', done: '완료' };
+    let fbPage = 0, fbStatus = 'new';
+    async function loadFeedback() {
+      const [c, rows] = await Promise.all([
+        rpc('admin_feedback_counts'),
+        rpc('admin_feedback_list', { p_status: fbStatus || null, p_kind: $('fbKind').value || null, p_limit: 20, p_offset: fbPage * 20 })
+      ]).catch(e => { $('fbList').replaceChildren(el('div', { class: 'error', text: isMissingFn(e) ? '제보함 기능이 아직 설치되지 않았어요. Supabase SQL Editor에서 supabase/admin.sql 을 다시 실행해 주세요.' : '불러오지 못했어요: ' + e.message })); throw e; });
+      setCount('navFeedback', Number(c.new));
+      const tiles = [['새로 접수', num(c.new) + '건', '아직 확인하지 않은 제보', c.new > 0], ['확인 중', num(c.checking) + '건', '처리하고 있는 제보'], ['완료', num(c.done) + '건', `전체 ${num(c.total)}건`], ['최근 7일', num(c.last_7d) + '건', `💡 의견 ${num(c.idea)} · 🐞 오류 ${num(c.bug)}`]];
+      $('fbMetrics').replaceChildren(...tiles.map(([l, v, n, alert]) => el('div', { class: 'metric' + (alert ? ' alert' : '') }, el('div', { class: 'label', text: l }), el('div', { class: 'value', text: v }), el('div', { class: 'note', text: n }))));
+      const total = rows.length ? Number(rows[0].total_count) : 0;
+      $('fbList').replaceChildren(...(rows.length ? rows.map(fbCard) : [el('div', { class: 'empty', text: fbStatus === 'new' ? '새로 들어온 제보가 없어요 👍' : '해당하는 제보가 없어요' })]));
+      const from = total ? fbPage * 20 + 1 : 0, to = Math.min((fbPage + 1) * 20, total);
+      $('fbPageInfo').textContent = `${num(from)}–${num(to)} / ${num(total)}`;
+      $('fbPrev').disabled = fbPage === 0; $('fbNext').disabled = to >= total;
+    }
+    function fbCard(f) {
+      const ctx = f.context || {};
+      const who = f.user_id ? el('span', { class: 'fb-who' }, el('b', { text: f.nickname || (f.email ? f.email.split('@')[0] : '이름 없음') }), f.email ? ` · ${f.email}` : '') : el('span', { class: 'fb-who', text: '로그인하지 않은 사용자' });
+      const sel = el('select', { 'aria-label': '처리 상태' }, ...Object.entries(FB_STATUS).map(([v, t]) => { const o = el('option', { value: v, text: t }); if (v === f.status) o.selected = true; return o; }));
+      const note = el('input', { class: 'fb-note-in', type: 'text', maxlength: 2000, placeholder: '관리자 메모 (사용자에게 보이지 않아요)' }); note.value = f.admin_note || '';
+      const saveBtn = el('button', { class: 'btn primary', text: '저장' });
+      saveBtn.addEventListener('click', async () => {
+        saveBtn.disabled = true;
+        try { await rpc('admin_feedback_update', { p_id: f.id, p_status: sel.value, p_note: note.value }); toast('저장했어요'); loadFeedback(); }
+        catch (e) { toast('실패: ' + e.message); saveBtn.disabled = false; }
+      });
+      const meta = [fmtDate(f.created_at), device(ctx.ua), ctx.login ? { kakao: '카카오 로그인', local: '기기 저장 모드', none: '로그인 전' }[ctx.login] || ctx.login : '', ctx.sync ? `동기화: ${{ ok: '정상', fail: '실패', big: '용량 초과', local: '기기에만', saving: '저장 중' }[ctx.sync] || ctx.sync}` : '', ctx.sync_error ? `오류: ${ctx.sync_error}` : '', ctx.tab ? `보던 화면: ${ctx.tab}` : '', ctx.screen ? `화면 ${ctx.screen}` : ''].filter(Boolean);
+      return el('article', { class: 'fb' + (f.status === 'new' ? ' new' : '') },
+        el('div', { class: 'fb-head' }, el('div', {}, el('span', { class: 'badge ' + f.kind, text: f.kind === 'bug' ? '🐞 오류 제보' : '💡 개선 의견' }), el('span', { class: 'badge st-' + f.status, text: FB_STATUS[f.status] }), ' ', who),
+          f.contact ? el('span', { class: 'fb-who' }, '연락처 ', el('b', { text: f.contact })) : null),
+        el('div', { class: 'fb-msg', text: f.message }),
+        el('div', { class: 'fb-meta' }, ...meta.map(m => el('span', { text: m }))),
+        el('div', { class: 'fb-actions' }, sel, note, saveBtn));
+    }
+    $('fbStatus').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fbStatus = b.dataset.v; fbPage = 0; $('fbStatus').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); loadFeedback(); });
+    $('fbKind').addEventListener('change', () => { fbPage = 0; loadFeedback(); });
+    $('fbPrev').addEventListener('click', () => { if (fbPage > 0) { fbPage--; loadFeedback(); } });
+    $('fbNext').addEventListener('click', () => { fbPage++; loadFeedback(); });
 
     // ---------- 사용자 목록 ----------
     async function loadUsers() {

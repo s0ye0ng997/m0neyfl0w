@@ -71,6 +71,12 @@
     #entryDialog{width:min(420px,calc(100vw - 32px));border:1px solid #dce6f5;border-radius:20px;padding:0;color:#142c52;box-shadow:0 24px 70px #103d9133}#entryDialog::backdrop{background:#09255288}.entry-form{padding:25px;display:grid;gap:17px}.dialog-heading{display:flex;justify-content:space-between;align-items:start}.dialog-heading small{color:#1975ff;font-weight:700}.dialog-heading h2{margin:5px 0 0;font-size:22px}.dialog-heading button{border:0;background:transparent;color:#647c9d;font-size:26px}.entry-form label{display:grid;gap:7px;font-size:14px;font-weight:700}.entry-form input,.entry-form select{font:inherit;width:100%;min-height:43px;border:1px solid #cbdcf2;border-radius:9px;padding:9px 11px;color:#142c52;background:#fff}.entry-form input:focus-visible,.entry-form select:focus-visible{outline:2px solid #1975ff}.dialog-actions{display:flex;gap:10px;margin-top:5px}.dialog-actions button{border:0;border-radius:10px;padding:12px 17px;font-weight:700}.save-entry{background:#1975ff;color:white;flex:1}.delete-entry{background:#f1f5fb;color:#385b88}
     @media(max-width:700px){.annual-row{grid-template-columns:44px 1fr 110px}.day{min-height:165px}}
     .gate{min-height:100vh;display:grid;place-items:center;padding:24px 16px}.gate[hidden],.shell[hidden]{display:none}
+    #fbDialog{width:min(440px,calc(100vw - 32px));border:1px solid #dce6f5;border-radius:20px;padding:0;color:#142c52;box-shadow:0 24px 70px #103d9133}#fbDialog::backdrop{background:#09255288}
+    .fb-kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fb-kinds label{display:flex!important;align-items:center;justify-content:center;gap:6px;min-height:46px;border:1px solid #cbdcf2;border-radius:11px;cursor:pointer;font-weight:700;font-size:14px}.fb-kinds input{position:absolute;opacity:0;width:1px;height:1px}.fb-kinds label:has(input:checked){border-color:#1975ff;background:#edf5ff;color:#1975ff}.fb-kinds label:has(input:focus-visible){outline:2px solid #1975ff;outline-offset:2px}
+    #fbMessage{font:inherit;width:100%;min-height:130px;resize:vertical;border:1px solid #cbdcf2;border-radius:9px;padding:10px 11px;color:#142c52;line-height:1.55}#fbMessage:focus-visible{outline:2px solid #1975ff}
+    .fb-note{margin:-4px 0 0;font-size:12px;color:#7d93b2;line-height:1.5}.fb-count{font-weight:500;color:#9aabc3;font-size:12px;justify-self:end;margin-top:-4px}.fb-error{color:#b3263a;font-size:13px;font-weight:600;margin:0}
+    .fb-done{text-align:center;padding:10px 0 4px}.fb-done[hidden],#fbFields[hidden]{display:none}#fbFields{display:grid;gap:17px}.fb-done-icon{font-size:40px}.fb-done .dialog-actions{margin-top:18px}.fb-done h3{margin:8px 0 6px;font-size:19px}.fb-done p{margin:0;color:#627c9f;font-size:14px;line-height:1.6}
+    .gate-help{text-align:center;font-size:12px;color:#879dba;margin:-4px 0 0}.gate-help button{border:0;background:none;padding:0;font:inherit;color:#5f7ea8;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
     .gate-card{width:min(400px,100%);background:#fff;border:1px solid #dce6f5;border-radius:22px;padding:30px 26px;display:grid;gap:16px;box-shadow:0 24px 70px #103d911a}
     .gate-card h1{margin:8px 0 0;font-size:26px;letter-spacing:-.04em}.gate-card p{margin:0;color:#627c9f;font-size:14px;line-height:1.6}
     .gate-card label{display:grid;gap:7px;font-size:14px;font-weight:700;color:#314d73}.gate-card label[hidden]{display:none}
@@ -161,6 +167,7 @@
       <p id="gateError" class="gate-error" role="alert" hidden></p>
       <button id="gateSubmit" class="gate-submit pin-step" type="submit">로그인</button>
       <div class="gate-reset pin-step" id="gateReset"><button type="button" id="resetStart" class="link">비밀번호를 잊으셨나요?</button><div id="resetBox" class="reset-box" hidden><p>비밀번호는 복구할 수 없어요. 초기화하면 위에 입력한 이름의 내역이 휴대폰·컴퓨터 등 모든 기기에서 삭제되고 새로 시작합니다. 다른 이름의 내역은 그대로예요.</p><button type="button" id="resetConfirm" class="danger">모든 데이터 삭제 후 새로 시작</button><button type="button" id="resetCancel" class="ghost">취소</button></div></div>
+      <p class="gate-help">로그인이 안 되거나 문제가 있나요? <button type="button" class="fb-open">의견·버그 보내기</button></p>
     </form>
   </div>
   <div class="shell" hidden>
@@ -175,7 +182,7 @@
         <div class="workspace"><section class="card calendar-card"><div class="card-heading"><h2 id="calendarHeading">월간 지출 일정</h2><small class="legend"><i class="lg spend" aria-hidden="true"></i>지출 많은 날<i class="lg earn" aria-hidden="true"></i>수입 많은 날</small></div><div class="calendar-scroll"><div class="calendar-inner"><div class="weekdays"><div class="weekday"><span class="wd-long">일요일</span><span class="wd-short">일</span></div><div class="weekday"><span class="wd-long">월요일</span><span class="wd-short">월</span></div><div class="weekday"><span class="wd-long">화요일</span><span class="wd-short">화</span></div><div class="weekday"><span class="wd-long">수요일</span><span class="wd-short">수</span></div><div class="weekday"><span class="wd-long">목요일</span><span class="wd-short">목</span></div><div class="weekday"><span class="wd-long">금요일</span><span class="wd-short">금</span></div><div class="weekday"><span class="wd-long">토요일</span><span class="wd-short">토</span></div></div><div id="weeks"></div></div></div></section><aside class="side"><section class="card"><div class="card-heading"><h2>소비분류</h2><small>누적 지출</small></div><div class="category-head"><span>분류</span><span>지출액</span><span>비율</span><span></span></div><div class="category-list" id="categories"></div><form id="categoryForm" class="category-form"><label for="newCategory">새 지출 항목</label><div><input id="newCategory" type="text" maxlength="20" required placeholder="예: 병원비" autocomplete="off"><button type="submit">항목 추가</button></div><p id="categoryError" role="alert" hidden></p></form></section><div class="note-card"><b>월간 관리 메모</b><p>날짜를 눌러 지출·수입 내역을 입력하세요. 입력값은 현재 브라우저에 자동 저장됩니다.</p></div></aside></div>
       </section>
       <section id="view-annual" class="panel" role="tabpanel" aria-labelledby="tab-annual" hidden><div class="annual"><section class="card"><div class="card-heading"><h2 id="annualHeading">월별 카드 사용금액</h2><small>단위 원</small></div><div id="annualList" class="annual-list"></div></section><div class="card annual-note"><h2>카드 사용 현황</h2><p>월간 일정표에 기록한 지출을 달마다 자동으로 더해요. ‘대출이자’는 카드 사용이 아니라서 빠져요.</p><div class="year-total"><span>기간 합계</span><b class="amt" tabindex="0" role="button" id="yearTotal">—</b></div></div></div></section><section id="view-saving" class="panel" role="tabpanel" aria-labelledby="tab-saving" hidden><div class="annual loan"><section class="card"><div class="card-heading"><h2 id="savingHeading">월별 적금</h2><small>단위 원</small></div><div id="savingList" class="annual-list"></div></section><div class="card annual-note loan-summary"><h2>내 적금</h2><div class="loan-input"><span>납입 방식</span><div class="seg" role="radiogroup" aria-label="납입 방식"><button type="button" role="radio" aria-checked="false" data-saving-auto="1">매달 자동이체</button><button type="button" role="radio" aria-checked="true" data-saving-auto="0">직접 입력</button></div></div><div id="savingAutoBox" class="saving-auto" hidden><label class="loan-input"><span>월 납입액</span><input id="savingAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 300,000" aria-label="월 납입액"></label><div class="saving-two"><label class="loan-input"><span>이체일</span><select id="savingDay" aria-label="이체일"><option value="1">1일</option><option value="2">2일</option><option value="3">3일</option><option value="4">4일</option><option value="5">5일</option><option value="6">6일</option><option value="7">7일</option><option value="8">8일</option><option value="9">9일</option><option value="10">10일</option><option value="11">11일</option><option value="12">12일</option><option value="13">13일</option><option value="14">14일</option><option value="15">15일</option><option value="16">16일</option><option value="17">17일</option><option value="18">18일</option><option value="19">19일</option><option value="20">20일</option><option value="21">21일</option><option value="22">22일</option><option value="23">23일</option><option value="24">24일</option><option value="25">25일</option><option value="26">26일</option><option value="27">27일</option><option value="28">28일</option><option value="29">29일</option><option value="30">30일</option><option value="31">31일</option></select></label><label class="loan-input"><span>시작 월</span><input id="savingStart" type="month" aria-label="자동이체 시작 월"></label></div><div class="loan-actions"><button type="button" class="loan-btn solid" id="savingSave">저장</button></div><p class="loan-saved" id="savingSaved" role="status" hidden>저장했어요 ✓</p></div><label class="saving-check"><input type="checkbox" id="savingExclude"><span>적금 금액을 ‘월 잔액’에서 빼기</span></label><div class="year-total"><span>지금까지 쌓인 적금</span><b class="amt" tabindex="0" role="button" id="savingTotal">—</b></div><p class="loan-help">자동이체 금액과 월간 일정표에서 구분을 ‘적금’으로 기록한 금액을 모두 더해요. 이체일이 지난 금액만 쌓여요.</p></div></div></section><section id="view-loan" class="panel" role="tabpanel" aria-labelledby="tab-loan" hidden><div class="annual loan"><section class="card"><div class="card-heading"><h2 id="loanHeading">월별 대출이자</h2><small>단위 원</small></div><div id="loanList" class="annual-list"></div></section><div class="card annual-note loan-summary"><h2>내 대출 잔액</h2><div class="loan-input"><span>대출금</span><div class="loan-view" id="loanView"><b class="amt" tabindex="0" role="button" id="loanPrincipalText">—</b><button type="button" class="loan-btn ghost" id="loanEdit">수정</button></div><div id="loanEditBox" hidden><input id="loanPrincipal" type="text" inputmode="numeric" autocomplete="off" placeholder="대출금 입력" aria-label="대출금" enterkeyhint="done"><div class="loan-actions"><button type="button" class="loan-btn ghost" id="loanCancel">취소</button><button type="button" class="loan-btn solid" id="loanSave">저장</button></div></div><p class="loan-saved" id="loanSaved" role="status" hidden>저장했어요 ✓</p></div><div class="loan-line"><span>대출이자 합계</span><b class="amt" tabindex="0" role="button" id="loanPaid">—</b></div><label class="saving-check"><input type="checkbox" id="loanExclude"><span>대출이자 금액을 ‘월 누적 사용액’에서 제외하기</span></label><div class="year-total"><span>잔액 총계</span><b class="amt" tabindex="0" role="button" id="loanBalance">—</b></div><p class="loan-help">지출에서 분류를 ‘대출이자’로 기록하면 그 금액이 대출금에서 자동으로 빠져요.</p></div></div></section>
-    </main><footer><button type="button" class="guide-link" id="guideOpen">사용설명서 보기</button>M0NEY FL0W</footer>
+    </main><footer><button type="button" class="guide-link" id="guideOpen">사용설명서 보기</button><button type="button" class="guide-link fb-open">의견·버그 보내기</button>M0NEY FL0W</footer>
   <div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-label="사용설명서"><div class="guide-card"><div class="guide-top"><span class="guide-count" id="guideCount" aria-live="polite"></span><button type="button" class="guide-skip" id="guideSkip">건너뛰기</button></div><div class="guide-view" id="guideView"><div class="guide-track" id="guideTrack">
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">👋</div><h2 id="guideHello">반가워요!</h2><p>M0NEY FL0W는 월별 일정과 소비 분류를 한눈에 보는 가계부예요. 카드를 옆으로 넘기며 사용법을 살펴보세요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">✍️</div><h2>내역 추가하기</h2><p>달력 날짜 칸의 <b>+ 내역 추가</b>를 눌러 구분·소비분류·금액을 적고 저장하세요. 날짜를 누르면 그날 내역을 모아 볼 수 있어요.</p></section>
@@ -210,6 +217,21 @@
       <div id="dayList" class="day-list"></div>
       <button type="button" id="dayAdd" class="day-add">+ 내역 추가</button>
     </div>
+  </dialog>
+  <dialog id="fbDialog" aria-labelledby="fbTitle">
+    <form id="fbForm" class="entry-form" novalidate>
+      <div class="dialog-heading"><div><small>M0NEY FL0W에 전하기</small><h2 id="fbTitle">의견·버그 보내기</h2></div><button type="button" id="fbClose" aria-label="닫기">×</button></div>
+      <div id="fbFields">
+        <div class="fb-kinds" role="radiogroup" aria-label="종류"><label><input type="radio" name="fbKind" value="idea" checked>💡 개선 의견</label><label><input type="radio" name="fbKind" value="bug">🐞 오류 제보</label></div>
+        <label>내용<textarea id="fbMessage" maxlength="2000" placeholder="불편했던 점, 바라는 기능, 오류가 났던 상황을 자유롭게 적어 주세요."></textarea></label>
+        <span class="fb-count" id="fbCount">0 / 2000</span>
+        <label>답변 받을 연락처 (선택)<input id="fbContact" type="text" maxlength="100" placeholder="이메일 또는 카카오톡 ID"></label>
+        <p class="fb-note">문제 해결을 돕기 위해 기기 종류와 동기화 상태가 함께 전달돼요. 가계부 내역은 보내지 않아요.</p>
+        <p class="fb-error" id="fbError" role="alert" hidden></p>
+        <div class="dialog-actions"><button class="save-entry" type="submit" id="fbSubmit">보내기</button></div>
+      </div>
+      <div class="fb-done" id="fbDone" hidden><div class="fb-done-icon" aria-hidden="true">💌</div><h3>보내 주셔서 고마워요!</h3><p>꼼꼼히 읽고 더 좋은 M0NEY FL0W로 만들게요.</p><div class="dialog-actions"><button type="button" class="save-entry" id="fbDoneClose">닫기</button></div></div>
+    </form>
   </dialog>
   <dialog id="entryDialog" aria-labelledby="dialogTitle">
     <form id="entryForm" class="entry-form">
@@ -1358,6 +1380,32 @@
       if (error) { $('kakaoLogin').disabled = false; showError('카카오 로그인을 시작하지 못했어요. 잠시 후 다시 시도하세요.'); }
     }
     $('kakaoLogin').addEventListener('click', startKakaoLogin);
+    // 의견·버그 보내기 (로그인하지 않아도 보낼 수 있음)
+    const fbDialog = $('fbDialog');
+    function openFeedback(kind) {
+      $('fbFields').hidden = false; $('fbDone').hidden = true; $('fbError').hidden = true; $('fbSubmit').disabled = false;
+      if (kind) document.querySelector(`input[name=fbKind][value=${kind}]`).checked = true;
+      fbDialog.showModal(); $('fbMessage').focus();
+    }
+    document.querySelectorAll('.fb-open').forEach(b => b.addEventListener('click', () => openFeedback(b.closest('.gate') ? 'bug' : null)));
+    $('fbMessage').addEventListener('input', () => { $('fbCount').textContent = `${$('fbMessage').value.length} / 2000`; });
+    ['fbClose', 'fbDoneClose'].forEach(id => $(id).addEventListener('click', () => fbDialog.close()));
+    $('fbForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = $('fbMessage').value.trim(), err = $('fbError');
+      const fail = text => { err.textContent = text; err.hidden = false; $('fbSubmit').disabled = false; };
+      if (msg.length < 2) { fail('내용을 2자 이상 적어 주세요.'); $('fbMessage').focus(); return; }
+      if (!sb) { fail('지금은 보낼 수 없어요. 새로고침 후 다시 시도해 주세요.'); return; }
+      err.hidden = true; $('fbSubmit').disabled = true;
+      const sync = document.getElementById('syncStatus'), tab = document.querySelector('.tab[aria-selected=true]');
+      const context = { login: kakaoUser ? 'kakao' : (store.get(modeKey) === 'local' ? 'local' : 'none'), locked: !key, sync: sync ? sync.dataset.state || '' : '', sync_error: lastSyncError || '',
+        tab: tab ? tab.textContent.trim().slice(0, 30) : '', screen: `${innerWidth}x${innerHeight}`, ua: navigator.userAgent.slice(0, 300), at: new Date().toISOString() };
+      const kind = document.querySelector('input[name=fbKind]:checked').value;
+      const { error } = await withTimeout(sb.rpc('submit_feedback', { p_kind: kind, p_message: msg, p_contact: $('fbContact').value.trim() || null, p_context: context }), 12000, { error: { message: '연결이 느려요' } });
+      if (error) { fail(/잠시 후/.test(error.message || '') ? '조금 전에 여러 번 보내셨어요. 잠시 후 다시 보내 주세요.' : '보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'); return; }
+      $('fbMessage').value = ''; $('fbContact').value = ''; $('fbCount').textContent = '0 / 2000';
+      $('fbFields').hidden = true; $('fbDone').hidden = false;
+    });
     $('localOnly').addEventListener('click', () => { store.set(modeKey, 'local'); setStep('pin'); $('gateName').focus(); });
     $('kakaoSwitch').addEventListener('click', async () => {
       if (!kakaoUser) { store.del(modeKey); startKakaoLogin(); return; }

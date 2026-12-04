@@ -170,6 +170,98 @@ begin
   limit least(greatest(coalesce(p_limit, 50), 1), 200) offset greatest(coalesce(p_offset, 0), 0);
 end $$;
 
+-- ───────── 의견·버그 제보함 ─────────
+-- 앱의 "의견·버그 보내기"로 받은 내용. 로그인하지 않은 사용자도 보낼 수 있습니다(도배 방지 제한 있음).
+create table if not exists public.feedback (
+  id          bigint generated always as identity primary key,
+  user_id     uuid references auth.users(id) on delete set null,
+  kind        text not null check (kind in ('idea', 'bug')),
+  message     text not null,
+  contact     text,
+  context     jsonb,
+  status      text not null default 'new' check (status in ('new', 'checking', 'done')),
+  admin_note  text,
+  client_hash text,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists feedback_created_idx on public.feedback (created_at desc);
+create index if not exists feedback_status_idx on public.feedback (status, created_at desc);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon, authenticated;
+
+create or replace function public.submit_feedback(p_kind text, p_message text, p_contact text default null, p_context jsonb default null)
+returns bigint language plpgsql volatile security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  ip text := split_part(coalesce(current_setting('request.headers', true)::json->>'x-forwarded-for', ''), ',', 1);
+  h text := md5('m0neyfl0w-feedback:' || coalesce(ip, ''));
+  msg text := trim(coalesce(p_message, ''));
+  new_id bigint;
+begin
+  if p_kind not in ('idea', 'bug') then raise exception '종류가 올바르지 않습니다'; end if;
+  if char_length(msg) < 2 then raise exception '내용을 2자 이상 적어 주세요'; end if;
+  -- 도배 방지: 로그인 사용자는 시간당 10건, 비로그인은 같은 접속지에서 시간당 5건, 비로그인 전체 하루 300건
+  if uid is not null then
+    if (select count(*) from public.feedback where user_id = uid and created_at > now() - interval '1 hour') >= 10 then raise exception '잠시 후 다시 보내 주세요'; end if;
+  else
+    if (select count(*) from public.feedback where user_id is null and client_hash = h and created_at > now() - interval '1 hour') >= 5 then raise exception '잠시 후 다시 보내 주세요'; end if;
+    if (select count(*) from public.feedback where user_id is null and created_at > now() - interval '1 day') >= 300 then raise exception '잠시 후 다시 보내 주세요'; end if;
+  end if;
+  insert into public.feedback(user_id, kind, message, contact, context, client_hash)
+  values (uid, p_kind, left(msg, 2000), nullif(left(trim(coalesce(p_contact, '')), 100), ''),
+          case when p_context is not null and octet_length(p_context::text) <= 2000 then p_context end, h)
+  returning id into new_id;
+  return new_id;
+end $$;
+
+create or replace function public.admin_feedback_counts()
+returns json language plpgsql stable security definer set search_path = '' as $$
+declare r json;
+begin
+  perform public._require_admin();
+  select json_build_object(
+    'new',      count(*) filter (where status = 'new'),
+    'checking', count(*) filter (where status = 'checking'),
+    'done',     count(*) filter (where status = 'done'),
+    'idea',     count(*) filter (where kind = 'idea'),
+    'bug',      count(*) filter (where kind = 'bug'),
+    'last_7d',  count(*) filter (where created_at >= now() - interval '7 days'),
+    'total',    count(*)
+  ) into r from public.feedback;
+  return r;
+end $$;
+
+create or replace function public.admin_feedback_list(p_status text default null, p_kind text default null, p_limit int default 50, p_offset int default 0)
+returns table(id bigint, user_id uuid, nickname text, email text, kind text, message text, contact text, context jsonb,
+              status text, admin_note text, created_at timestamptz, updated_at timestamptz, total_count bigint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public._require_admin();
+  return query
+  select f.id, f.user_id,
+         coalesce(u.raw_user_meta_data->>'nickname', u.raw_user_meta_data->>'name', u.raw_user_meta_data->>'full_name')::text,
+         coalesce(u.email, u.raw_user_meta_data->>'email')::text,
+         f.kind, f.message, f.contact, f.context, f.status, f.admin_note, f.created_at, f.updated_at,
+         count(*) over ()
+  from public.feedback f left join auth.users u on u.id = f.user_id
+  where (nullif(p_status, '') is null or f.status = p_status) and (nullif(p_kind, '') is null or f.kind = p_kind)
+  order by case f.status when 'new' then 0 when 'checking' then 1 else 2 end, f.created_at desc
+  limit least(greatest(coalesce(p_limit, 50), 1), 200) offset greatest(coalesce(p_offset, 0), 0);
+end $$;
+
+create or replace function public.admin_feedback_update(p_id bigint, p_status text default null, p_note text default null)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform public._require_admin();
+  if p_status is not null and p_status not in ('new', 'checking', 'done') then raise exception '상태 값이 올바르지 않습니다'; end if;
+  update public.feedback
+     set status = coalesce(p_status, status),
+         admin_note = case when p_note is null then admin_note else nullif(left(p_note, 2000), '') end,
+         updated_at = now()
+   where id = p_id;
+end $$;
+
 -- 사용자 목록 (검색: 닉네임·이메일·ID)
 drop function if exists public.admin_users(text,int,int,text);
 create or replace function public.admin_users(p_search text default '', p_limit int default 50, p_offset int default 0, p_sort text default 'created')
@@ -268,7 +360,8 @@ declare f text;
 begin
   foreach f in array array[
     'is_admin()', 'claim_first_admin()', '_require_admin()',
-    'report_sync_error(text,text,text,timestamptz)', 'admin_sync_overview(int)', 'admin_sync_errors(text,uuid,int,int)', 'admin_overview()', 'admin_daily(int)',
+    'report_sync_error(text,text,text,timestamptz)', 'admin_feedback_counts()',
+    'admin_feedback_list(text,text,int,int)', 'admin_feedback_update(bigint,text,text)', 'admin_sync_overview(int)', 'admin_sync_errors(text,uuid,int,int)', 'admin_overview()', 'admin_daily(int)',
     'admin_users(text,int,int,text)', 'admin_user_vaults(uuid)', 'admin_delete_vault(text)',
     'admin_set_banned(uuid,boolean)', 'admin_set_admin(uuid,boolean)', 'admin_delete_user(uuid)'
   ] loop
@@ -276,6 +369,10 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- 의견 보내기는 로그인하지 않은 사용자도 쓸 수 있습니다
+revoke all on function public.submit_feedback(text,text,text,jsonb) from public;
+grant execute on function public.submit_feedback(text,text,text,jsonb) to anon, authenticated;
 
 -- ▼ 자동 등록 시간이 지났다면: /admin/ 화면에 표시되는 내 사용자 ID를 넣어 한 번 실행하세요.
 -- insert into public.admins(user_id) values ('여기에-사용자-ID') on conflict do nothing;
