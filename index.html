@@ -693,6 +693,7 @@
       sel.innerHTML = '<option value="" disabled>분류를 선택하세요</option>' + list.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
       sel.value = list.includes(keep) ? keep : '';
       document.getElementById('categoryLabel').textContent = kind === 'income' ? '수입 분류' : '소비분류';
+      document.getElementById('entryMemo').placeholder = kind === 'income' ? '예: 월급' : '예: 점심 식사';
       document.getElementById('categoryField').hidden = kind === 'saving';
     }
     const entryLabel = item => item.memo || (item.kind === 'saving' ? '적금' : item.category) || '수입';
