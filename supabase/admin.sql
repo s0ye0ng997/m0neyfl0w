@@ -11,6 +11,27 @@ create table if not exists public.admins (
 alter table public.admins enable row level security;  -- 정책 없음: 클라이언트에서 직접 읽기/쓰기 불가
 revoke all on public.admins from anon, authenticated;
 
+-- 첫 관리자 자동 등록: 이 SQL을 실행한 뒤 30분 안에 /admin/ 에 처음 로그인한 사람이 관리자가 됩니다.
+-- (관리자가 이미 한 명이라도 있으면 동작하지 않습니다.)
+create table if not exists public.admin_setup (
+  id        int primary key default 1 check (id = 1),
+  opened_at timestamptz not null default now()
+);
+alter table public.admin_setup enable row level security;
+revoke all on public.admin_setup from anon, authenticated;
+insert into public.admin_setup(id, opened_at) values (1, now()) on conflict (id) do update set opened_at = now();
+
+create or replace function public.claim_first_admin()
+returns boolean language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then return false; end if;
+  lock table public.admins in exclusive mode;
+  if exists (select 1 from public.admins) then return false; end if;
+  if not exists (select 1 from public.admin_setup where opened_at > now() - interval '30 minutes') then return false; end if;
+  insert into public.admins(user_id) values (auth.uid());
+  return true;
+end $$;
+
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.admins where user_id = auth.uid());
@@ -155,7 +176,7 @@ do $$
 declare f text;
 begin
   foreach f in array array[
-    'is_admin()', '_require_admin()', 'admin_overview()', 'admin_daily(int)',
+    'is_admin()', 'claim_first_admin()', '_require_admin()', 'admin_overview()', 'admin_daily(int)',
     'admin_users(text,int,int,text)', 'admin_user_vaults(uuid)', 'admin_delete_vault(text)',
     'admin_set_banned(uuid,boolean)', 'admin_set_admin(uuid,boolean)', 'admin_delete_user(uuid)'
   ] loop
@@ -164,5 +185,5 @@ begin
   end loop;
 end $$;
 
--- ▼ 첫 관리자 등록: /admin/ 에 카카오로 로그인하면 화면에 내 사용자 ID가 표시됩니다. 그 값을 넣어 한 번 실행하세요.
+-- ▼ 자동 등록 시간이 지났다면: /admin/ 화면에 표시되는 내 사용자 ID를 넣어 한 번 실행하세요.
 -- insert into public.admins(user_id) values ('여기에-사용자-ID') on conflict do nothing;

@@ -301,6 +301,8 @@
         const { data } = await withTimeout(sb.auth.getSession(), 10000, { data: {} });
         const session = data && data.session;
         if (location.search || location.hash) history.replaceState(null, '', location.pathname);
+        const adminReturn = Number(store.get('money-flow-admin-return') || 0);
+        if (adminReturn) { store.del('money-flow-admin-return'); if (session && Date.now() - adminReturn < 600000) { location.replace('/admin/'); return; } }
         if (!session) return;
         kakaoUser = session.user;
         const uid = session.user.id;

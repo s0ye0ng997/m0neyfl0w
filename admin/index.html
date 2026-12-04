@@ -102,7 +102,7 @@
 
     <section class="gate" id="gateDenied" hidden>
       <h1>관리자 권한이 없어요</h1>
-      <p>이 계정은 관리자로 등록되어 있지 않습니다. 사이트 운영자라면 Supabase SQL Editor에서 아래 문장을 한 번 실행한 뒤 새로고침하세요.</p>
+      <p>이 계정은 관리자로 등록되어 있지 않습니다. 사이트 운영자라면 Supabase SQL Editor에서 <b>supabase/admin.sql</b>을 다시 실행한 뒤 30분 안에 새로고침하거나, 아래 문장을 한 번 실행한 뒤 새로고침하세요.</p>
       <code class="code" id="grantSql"></code>
       <div class="row"><button class="btn" id="copySql">SQL 복사</button><button class="btn primary" id="retry">새로고침</button></div>
     </section>
@@ -228,13 +228,18 @@
       $('grantSql').textContent = `insert into public.admins(user_id) values ('${me.id}') on conflict do nothing;`;
       const { data: ok, error } = await sb.rpc('is_admin');
       if (error) { show('gateSetup'); if (!isMissingFn(error)) { $('setupError').textContent = error.message; $('setupError').hidden = false; } return; }
-      if (!ok) { show('gateDenied'); return; }
+      if (!ok) {
+        const { data: claimed } = await sb.rpc('claim_first_admin');
+        if (!claimed) { show('gateDenied'); return; }
+        toast('첫 관리자로 등록됐어요');
+      }
       show('app');
       loadAll();
     }
     $('kakaoLogin').addEventListener('click', async () => {
       $('kakaoLogin').disabled = true;
-      const { error } = await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: location.origin + location.pathname } });
+      try { localStorage.setItem('money-flow-admin-return', String(Date.now())); } catch {}
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: location.origin + '/' } });
       if (error) { $('kakaoLogin').disabled = false; $('loginError').textContent = error.message; $('loginError').hidden = false; }
     });
     $('logout').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
