@@ -51,6 +51,17 @@
     .receipt-row{display:flex}.receipt-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1.5px dashed #9cc2ff;border-radius:10px;background:#f3f8ff;color:#1975ff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.receipt-btn:hover{background:#e8f1ff}.receipt-btn[disabled]{opacity:.6;cursor:progress}.receipt-btn[hidden]{display:none}.receipt-status{margin:-6px 0 0;font-size:13px;font-weight:600;line-height:1.5;color:#1d5fc4;background:#eef5ff;border-radius:9px;padding:9px 11px;word-break:keep-all}.receipt-status[data-tone=warn]{color:#a3355a;background:#ffeef3}.receipt-status[hidden]{display:none}.entry-form label.filled input,.entry-form label.filled select{background:#eef5ff;border-color:#8fb8ff}
     #entryDate{text-align:left;min-height:43px}#entryDate::-webkit-date-and-time-value{text-align:left}
     .top-banner{margin:26px 0 0;aspect-ratio:5/1}.top-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px}.top-banner+.intro{padding-top:30px}@media(max-width:700px){.top-banner{margin-top:16px}.top-banner+.intro{padding-top:22px}}
+    .guide{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(20,44,82,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:wFade .3s ease both}.guide[hidden]{display:none}
+    .guide-card{width:100%;max-width:400px;border-radius:24px;background:#fff;border:1px solid #dde7f6;box-shadow:0 24px 60px rgba(28,66,130,.22);overflow:hidden;animation:gPop .35s cubic-bezier(.2,1.2,.4,1) both}
+    .guide-top{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 0}.guide-count{font-size:12px;font-weight:700;letter-spacing:.08em;color:#8aa0bf}.guide-skip{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#657fa1;padding:6px 4px;cursor:pointer}.guide-skip:hover{color:#1975ff}
+    .guide-view{overflow:hidden;touch-action:pan-y;cursor:grab}.guide-view.drag{cursor:grabbing}.guide-track{display:flex;transition:transform .35s cubic-bezier(.25,.8,.3,1)}.guide-view.drag .guide-track{transition:none}
+    .guide-slide{flex:0 0 100%;box-sizing:border-box;padding:18px 28px 6px;text-align:center;user-select:none;-webkit-user-select:none}.guide-icon{width:84px;height:84px;margin:4px auto 18px;border-radius:26px;display:grid;place-items:center;font-size:42px;line-height:1;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Segoe UI Symbol',sans-serif;background:linear-gradient(135deg,#eaf2ff,#dfeaff)}.guide-slide h2{margin:0 0 10px;font-size:21px;font-weight:700;letter-spacing:-.03em;color:#142c52;white-space:nowrap}.guide-slide p{margin:0;font-size:14.5px;line-height:1.65;color:#4c6489;word-break:keep-all;min-height:4.95em}.guide-slide b{color:#1975ff;font-weight:700}
+    .guide-dots{display:flex;justify-content:center;gap:6px;padding:14px 0 4px}.guide-dots button{width:7px;height:7px;padding:0;border:0;border-radius:7px;background:#d3dff0;cursor:pointer;transition:width .25s,background .25s}.guide-dots button[aria-current=true]{width:22px;background:#1975ff}
+    .guide-nav{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;padding:14px 18px 18px}.guide-btn{border:0;border-radius:12px;padding:13px 10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}.guide-btn.ghost{background:#eef3fb;color:#657fa1}.guide-btn.ghost:disabled{opacity:.45;cursor:default}.guide-btn.solid{background:#1975ff;color:#fff}
+    .guide-link{border:0;background:none;padding:0;margin-right:12px;font:inherit;color:#5f7ea8;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.guide-link:hover{color:#1975ff}
+    @keyframes gPop{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+    @media(max-width:380px){.guide-slide{padding:16px 20px 4px}.guide-slide h2{font-size:19px}.guide-slide p{font-size:14px}}
+    @media (prefers-reduced-motion:reduce){.guide,.guide-card,.guide-track{animation:none;transition:none}}
     footer{margin-top:26px;color:#879dba;font-size:12px;text-align:right}
     @media(max-width:1100px){.shell{padding:0 25px 50px}.workspace{grid-template-columns:1fr}.side{grid-template-columns:minmax(0,1fr) 280px}.annual{grid-template-columns:1fr}.annual-note{display:none}}
     @media(max-width:700px){.shell{padding:0 16px 44px}.topbar{height:70px}.brand{font-size:17px}.brand-icon{width:32px;height:32px;font-size:19px}.top-right .top-hint{display:none}.status{font-size:11px;padding:7px 9px}.intro{padding:33px 0 20px;display:block}.intro p{font-size:13px}.month-control{width:max-content;margin-top:22px}.tabs{margin-bottom:19px}.tab{font-size:13px;padding:13px 11px}.metrics{grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:16px}.metric{min-height:134px;padding:17px}.metric-label{font-size:12px}.metric-value{font-size:25px;margin:19px 0 7px}.metric-note{font-size:11px}.workspace,.side,.annual{gap:16px}.side{grid-template-columns:1fr}.card-heading{padding:18px}.card-heading h2{font-size:17px}.card-heading small{font-size:11px}.day{min-height:145px}.note-card{display:none}footer{text-align:center}.annual-list{padding:8px 18px 18px}.annual-row{grid-template-columns:44px 1fr 40px;gap:12px}}
@@ -164,7 +175,16 @@
         <div class="workspace"><section class="card calendar-card"><div class="card-heading"><h2 id="calendarHeading">월간 지출 일정</h2><small class="legend"><i class="lg spend" aria-hidden="true"></i>지출 많은 날<i class="lg earn" aria-hidden="true"></i>수입 많은 날</small></div><div class="calendar-scroll"><div class="calendar-inner"><div class="weekdays"><div class="weekday"><span class="wd-long">일요일</span><span class="wd-short">일</span></div><div class="weekday"><span class="wd-long">월요일</span><span class="wd-short">월</span></div><div class="weekday"><span class="wd-long">화요일</span><span class="wd-short">화</span></div><div class="weekday"><span class="wd-long">수요일</span><span class="wd-short">수</span></div><div class="weekday"><span class="wd-long">목요일</span><span class="wd-short">목</span></div><div class="weekday"><span class="wd-long">금요일</span><span class="wd-short">금</span></div><div class="weekday"><span class="wd-long">토요일</span><span class="wd-short">토</span></div></div><div id="weeks"></div></div></div></section><aside class="side"><section class="card"><div class="card-heading"><h2>소비분류</h2><small>누적 지출</small></div><div class="category-head"><span>분류</span><span>지출액</span><span>비율</span><span></span></div><div class="category-list" id="categories"></div><form id="categoryForm" class="category-form"><label for="newCategory">새 지출 항목</label><div><input id="newCategory" type="text" maxlength="20" required placeholder="예: 병원비" autocomplete="off"><button type="submit">항목 추가</button></div><p id="categoryError" role="alert" hidden></p></form></section><div class="note-card"><b>월간 관리 메모</b><p>날짜를 눌러 지출·수입 내역을 입력하세요. 입력값은 현재 브라우저에 자동 저장됩니다.</p></div></aside></div>
       </section>
       <section id="view-annual" class="panel" role="tabpanel" aria-labelledby="tab-annual" hidden><div class="annual"><section class="card"><div class="card-heading"><h2 id="annualHeading">월별 카드 사용금액</h2><small>단위 원</small></div><div id="annualList" class="annual-list"></div></section><div class="card annual-note"><h2>카드 사용 현황</h2><p>월간 일정표에 기록한 지출을 달마다 자동으로 더해요. ‘대출이자’는 카드 사용이 아니라서 빠져요.</p><div class="year-total"><span>기간 합계</span><b class="amt" tabindex="0" role="button" id="yearTotal">—</b></div></div></div></section><section id="view-saving" class="panel" role="tabpanel" aria-labelledby="tab-saving" hidden><div class="annual loan"><section class="card"><div class="card-heading"><h2 id="savingHeading">월별 적금</h2><small>단위 원</small></div><div id="savingList" class="annual-list"></div></section><div class="card annual-note loan-summary"><h2>내 적금</h2><div class="loan-input"><span>납입 방식</span><div class="seg" role="radiogroup" aria-label="납입 방식"><button type="button" role="radio" aria-checked="false" data-saving-auto="1">매달 자동이체</button><button type="button" role="radio" aria-checked="true" data-saving-auto="0">직접 입력</button></div></div><div id="savingAutoBox" class="saving-auto" hidden><label class="loan-input"><span>월 납입액</span><input id="savingAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 300,000" aria-label="월 납입액"></label><div class="saving-two"><label class="loan-input"><span>이체일</span><select id="savingDay" aria-label="이체일"><option value="1">1일</option><option value="2">2일</option><option value="3">3일</option><option value="4">4일</option><option value="5">5일</option><option value="6">6일</option><option value="7">7일</option><option value="8">8일</option><option value="9">9일</option><option value="10">10일</option><option value="11">11일</option><option value="12">12일</option><option value="13">13일</option><option value="14">14일</option><option value="15">15일</option><option value="16">16일</option><option value="17">17일</option><option value="18">18일</option><option value="19">19일</option><option value="20">20일</option><option value="21">21일</option><option value="22">22일</option><option value="23">23일</option><option value="24">24일</option><option value="25">25일</option><option value="26">26일</option><option value="27">27일</option><option value="28">28일</option><option value="29">29일</option><option value="30">30일</option><option value="31">31일</option></select></label><label class="loan-input"><span>시작 월</span><input id="savingStart" type="month" aria-label="자동이체 시작 월"></label></div><div class="loan-actions"><button type="button" class="loan-btn solid" id="savingSave">저장</button></div><p class="loan-saved" id="savingSaved" role="status" hidden>저장했어요 ✓</p></div><label class="saving-check"><input type="checkbox" id="savingExclude"><span>적금 금액을 ‘월 잔액’에서 빼기</span></label><div class="year-total"><span>지금까지 쌓인 적금</span><b class="amt" tabindex="0" role="button" id="savingTotal">—</b></div><p class="loan-help">자동이체 금액과 월간 일정표에서 구분을 ‘적금’으로 기록한 금액을 모두 더해요. 이체일이 지난 금액만 쌓여요.</p></div></div></section><section id="view-loan" class="panel" role="tabpanel" aria-labelledby="tab-loan" hidden><div class="annual loan"><section class="card"><div class="card-heading"><h2 id="loanHeading">월별 대출이자</h2><small>단위 원</small></div><div id="loanList" class="annual-list"></div></section><div class="card annual-note loan-summary"><h2>내 대출 잔액</h2><div class="loan-input"><span>대출금</span><div class="loan-view" id="loanView"><b class="amt" tabindex="0" role="button" id="loanPrincipalText">—</b><button type="button" class="loan-btn ghost" id="loanEdit">수정</button></div><div id="loanEditBox" hidden><input id="loanPrincipal" type="text" inputmode="numeric" autocomplete="off" placeholder="대출금 입력" aria-label="대출금" enterkeyhint="done"><div class="loan-actions"><button type="button" class="loan-btn ghost" id="loanCancel">취소</button><button type="button" class="loan-btn solid" id="loanSave">저장</button></div></div><p class="loan-saved" id="loanSaved" role="status" hidden>저장했어요 ✓</p></div><div class="loan-line"><span>대출이자 합계</span><b class="amt" tabindex="0" role="button" id="loanPaid">—</b></div><label class="saving-check"><input type="checkbox" id="loanExclude"><span>대출이자 금액을 ‘월 누적 사용액’에서 제외하기</span></label><div class="year-total"><span>잔액 총계</span><b class="amt" tabindex="0" role="button" id="loanBalance">—</b></div><p class="loan-help">지출에서 분류를 ‘대출이자’로 기록하면 그 금액이 대출금에서 자동으로 빠져요.</p></div></div></section>
-    </main><footer>M0NEY FL0W</footer>
+    </main><footer><button type="button" class="guide-link" id="guideOpen">사용설명서 보기</button>M0NEY FL0W</footer>
+  <div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-label="사용설명서"><div class="guide-card"><div class="guide-top"><span class="guide-count" id="guideCount" aria-live="polite"></span><button type="button" class="guide-skip" id="guideSkip">건너뛰기</button></div><div class="guide-view" id="guideView"><div class="guide-track" id="guideTrack">
+    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">👋</div><h2 id="guideHello">반가워요!</h2><p>M0NEY FL0W는 월별 일정과 소비 분류를 한눈에 보는 가계부예요. 카드를 옆으로 넘기며 사용법을 살펴보세요.</p></section>
+    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">✍️</div><h2>내역 추가하기</h2><p>달력 날짜 칸의 <b>+ 내역 추가</b>를 눌러 구분·소비분류·금액을 적고 저장하세요. 날짜를 누르면 그날 내역을 모아 볼 수 있어요.</p></section>
+    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">📷</div><h2>영수증으로 자동 입력</h2><p>입력 창의 <b>영수증으로 자동 입력</b>을 누르고 영수증을 찍으면 금액·날짜·상호가 채워지고 소비분류도 추천돼요. 틀린 곳은 직접 고치면 돼요.</p></section>
+    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">📆</div><h2>보고 싶은 기간 고르기</h2><p><b>‹ ›</b> 버튼으로 달을 옮기고, <b>1개월·3개월·6개월·1년·직접입력</b> 중에서 합계를 볼 기간을 고를 수 있어요.</p></section>
+    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🏷️</div><h2>소비분류는 내 마음대로</h2><p>소비분류 카드에서 항목을 자유롭게 추가·삭제하고, 왼쪽 <b>☰ 손잡이</b>를 끌어 순서를 바꿀 수 있어요.</p></section>
+    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🗂️</div><h2>탭별로 살펴보기</h2><p><b>월별 카드 사용금액</b>, <b>내 적금 총액</b>, <b>내 대출 잔액</b> 탭에서 카드값과 적금·대출 흐름을 따로 확인할 수 있어요.</p></section>
+    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🔒</div><h2>안전하게 잠가 두기</h2><p>기록은 비밀번호로 암호화해 저장돼요. 오른쪽 위 <b>자동 잠금</b> 시간을 정하거나 <b>잠금</b>을 눌러 바로 잠글 수 있어요.</p></section>
+  </div></div><div class="guide-dots" id="guideDots"></div><div class="guide-nav"><button type="button" class="guide-btn ghost" id="guidePrev">이전</button><button type="button" class="guide-btn solid" id="guideNext">다음</button></div></div></div>
   <div class="welcome" id="welcome" hidden role="status" aria-live="polite"><div class="welcome-stack"><div class="welcome-card welcome-back" aria-hidden="true"><img class="welcome-emoji" src="welcome-party.webp" alt="" width="116" height="110" decoding="async"><p class="welcome-title"></p><p class="welcome-sub">🪽이번 달도 들숨에 재력이 깃들길🪽</p></div><div class="welcome-card welcome-fg"><img class="welcome-emoji" src="welcome-party.webp" alt="" width="116" height="110" decoding="async"><p class="welcome-title"></p><p class="welcome-sub">🪽이번 달도 들숨에 재력이 깃들길🪽</p></div></div></div>
   </div>
   <dialog id="catDelDialog" aria-labelledby="catDelTitle">
@@ -1058,6 +1078,49 @@
       const tick = () => { const left = lockoutLeft(); $('gateSubmit').disabled = left > 0; showError(left ? `비밀번호를 여러 번 틀렸습니다. ${left}초 후에 다시 시도하세요.` : ''); if (!left) clearInterval(lockTimer); };
       tick(); lockTimer = setInterval(tick, 1000);
     }
+    // 사용설명서: 이 기기에서 그 이름으로 처음 들어올 때 한 번 보여 주고, 아래 '사용설명서 보기'로 다시 열 수 있어요.
+    const guide = { el: $('guide'), track: $('guideTrack'), view: $('guideView'), i: 0, timer: null };
+    guide.n = guide.track.children.length;
+    for (let k = 0; k < guide.n; k++) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `${k + 1}번째 카드`); b.onclick = () => guideGo(k); $('guideDots').appendChild(b); }
+    function guideGo(k) {
+      guide.i = Math.max(0, Math.min(guide.n - 1, k));
+      guide.track.style.transform = `translateX(${-guide.i * 100}%)`;
+      $('guideCount').textContent = `${guide.i + 1} / ${guide.n}`;
+      [...$('guideDots').children].forEach((d, j) => d.setAttribute('aria-current', j === guide.i ? 'true' : 'false'));
+      [...guide.track.children].forEach((sl, j) => { sl.setAttribute('aria-hidden', j === guide.i ? 'false' : 'true'); });
+      $('guidePrev').disabled = guide.i === 0;
+      $('guideNext').textContent = guide.i === guide.n - 1 ? '시작하기' : '다음';
+    }
+    function openGuide(name) {
+      $('guideHello').textContent = name ? `${name}님, 반가워요!` : '반가워요!';
+      guide.el.hidden = false; guideGo(0); $('guideNext').focus();
+    }
+    function closeGuide() { guide.el.hidden = true; clearTimeout(guide.timer); }
+    function maybeGuide(name) {
+      let seen = {}; try { seen = JSON.parse(localStorage.getItem('money-flow-guide') || '{}') || {}; } catch {}
+      if (seen[name]) return;
+      seen[name] = 1; try { localStorage.setItem('money-flow-guide', JSON.stringify(seen)); } catch {}
+      const go = () => { if (shell.hidden) return; if (!$('welcome').hidden) { guide.timer = setTimeout(go, 250); return; } openGuide(name); };
+      clearTimeout(guide.timer); guide.timer = setTimeout(go, 300);
+    }
+    $('guideSkip').onclick = closeGuide;
+    $('guidePrev').onclick = () => guideGo(guide.i - 1);
+    $('guideNext').onclick = () => { if (guide.i === guide.n - 1) closeGuide(); else guideGo(guide.i + 1); };
+    $('guideOpen').onclick = () => openGuide(($('userName').textContent || '').replace(/님$/, ''));
+    guide.el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeGuide(); } else if (e.key === 'ArrowRight') guideGo(guide.i + 1); else if (e.key === 'ArrowLeft') guideGo(guide.i - 1); });
+    guide.el.addEventListener('click', e => { if (e.target === guide.el) closeGuide(); });
+    (() => {
+      let x0 = null, y0 = 0, dx = 0, id = null;
+      guide.view.addEventListener('pointerdown', e => { if (e.button > 0) return; x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId; });
+      guide.view.addEventListener('pointermove', e => {
+        if (x0 === null || e.pointerId !== id) return; dx = e.clientX - x0;
+        if (!guide.view.classList.contains('drag')) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - y0)) return; guide.view.classList.add('drag'); try { guide.view.setPointerCapture(id); } catch {} }
+        const edge = (guide.i === 0 && dx > 0) || (guide.i === guide.n - 1 && dx < 0) ? .35 : 1;
+        guide.track.style.transform = `translateX(calc(${-guide.i * 100}% + ${dx * edge}px))`;
+      });
+      const end = () => { if (x0 === null) return; const dragged = guide.view.classList.contains('drag'); guide.view.classList.remove('drag'); x0 = null; if (!dragged) return; const w = guide.view.clientWidth; guideGo(dx < -Math.min(60, w / 5) ? guide.i + 1 : dx > Math.min(60, w / 5) ? guide.i - 1 : guide.i); };
+      guide.view.addEventListener('pointerup', end); guide.view.addEventListener('pointercancel', end); window.addEventListener('pointerup', end);
+    })();
     let welcomeTimer = null;
     function celebrate(name) {
       const w = $('welcome'); if (!w) return;
@@ -1098,7 +1161,7 @@
       $('userName').textContent = `${name}님`;
       store.set(lastNameKey, name);
       renderCategoryOptions(); render();
-      gateForm.reset(); gate.hidden = true; shell.hidden = false; celebrate(name);
+      gateForm.reset(); gate.hidden = true; shell.hidden = false; celebrate(name); maybeGuide(name);
       lastActive = Date.now();
       if (remoteRef && !unsubscribe) {
         unsubscribe = remoteRef.onSnapshot(snap => {
@@ -1117,6 +1180,7 @@
       }
     }
     function lock(reason) {
+      closeGuide();
       if (dialog.open) dialog.close();
       if (dayDialog.open) dayDialog.close();
       if (catDialog.open) catDialog.close();
