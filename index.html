@@ -1219,10 +1219,9 @@
           remoteRef = ref; remoteOk = !!ref; localKey = lk;
           vaultSalt = crypto.getRandomValues(new Uint8Array(16));
           key = await deriveKey(name, pin, vaultSalt);
-          let legacy = null; try { legacy = JSON.parse(store.get(legacyKey) || 'null'); } catch {}
-          data = normalize(legacy);
+          // 새로 만드는 이름은 늘 빈 상태(내역·카드값·적금·대출 0)로 시작해요. 이 기기에 남은 다른 기록은 가져오지 않아요.
+          data = normalize(null);
           save(); await flush();
-          store.del(legacyKey);
           unlock(name);
           return;
         }
