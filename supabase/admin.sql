@@ -11,6 +11,40 @@ create table if not exists public.admins (
 alter table public.admins enable row level security;  -- 정책 없음: 클라이언트에서 직접 읽기/쓰기 불가
 revoke all on public.admins from anon, authenticated;
 
+-- ───────── 관리 작업 기록 ─────────
+-- 관리자 작업(정지·삭제·권한 변경·제보 처리)을 남깁니다. 지우거나 고치는 함수는 없습니다.
+-- 대상이 나중에 삭제돼도 알아볼 수 있게 당시 이름을 함께 저장합니다.
+create table if not exists public.admin_audit (
+  id           bigint generated always as identity primary key,
+  actor_id     uuid,
+  actor_name   text,
+  action       text not null,
+  target_id    uuid,
+  target_name  text,
+  detail       jsonb,
+  created_at   timestamptz not null default now()
+);
+create index if not exists admin_audit_created_idx on public.admin_audit (created_at desc);
+create index if not exists admin_audit_target_idx on public.admin_audit (target_id, created_at desc);
+alter table public.admin_audit enable row level security;
+revoke all on public.admin_audit from anon, authenticated;
+
+create or replace function public._user_label(p_user uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce(raw_user_meta_data->>'nickname', raw_user_meta_data->>'name', raw_user_meta_data->>'full_name',
+                  email, raw_user_meta_data->>'email', left(id::text, 8))
+  from auth.users where id = p_user;
+$$;
+
+create or replace function public._audit(p_action text, p_target uuid default null, p_detail jsonb default null)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  insert into public.admin_audit(actor_id, actor_name, action, target_id, target_name, detail)
+  values (auth.uid(), public._user_label(auth.uid()), p_action, p_target, public._user_label(p_target), p_detail);
+end $$;
+revoke all on function public._user_label(uuid) from public, anon, authenticated;
+revoke all on function public._audit(text,uuid,jsonb) from public, anon, authenticated;
+
 -- 첫 관리자 자동 등록: 이 SQL을 실행한 뒤 30분 안에 /admin/ 에 처음 로그인한 사람이 관리자가 됩니다.
 -- (관리자가 이미 한 명이라도 있으면 동작하지 않습니다.)
 create table if not exists public.admin_setup (
@@ -29,6 +63,7 @@ begin
   if exists (select 1 from public.admins) then return false; end if;
   if not exists (select 1 from public.admin_setup where opened_at > now() - interval '30 minutes') then return false; end if;
   insert into public.admins(user_id) values (auth.uid());
+  perform public._audit('admin_claim', auth.uid());
   return true;
 end $$;
 
@@ -252,14 +287,34 @@ end $$;
 
 create or replace function public.admin_feedback_update(p_id bigint, p_status text default null, p_note text default null)
 returns void language plpgsql volatile security definer set search_path = '' as $$
+declare f public.feedback; new_note text;
 begin
   perform public._require_admin();
   if p_status is not null and p_status not in ('new', 'checking', 'done') then raise exception '상태 값이 올바르지 않습니다'; end if;
-  update public.feedback
-     set status = coalesce(p_status, status),
-         admin_note = case when p_note is null then admin_note else nullif(left(p_note, 2000), '') end,
-         updated_at = now()
-   where id = p_id;
+  select * into f from public.feedback where id = p_id;
+  if not found then raise exception '제보를 찾을 수 없습니다'; end if;
+  new_note := case when p_note is null then f.admin_note else nullif(left(p_note, 2000), '') end;
+  update public.feedback set status = coalesce(p_status, status), admin_note = new_note, updated_at = now() where id = p_id;
+  if coalesce(p_status, f.status) <> f.status then
+    perform public._audit('feedback_status', f.user_id, jsonb_build_object('feedback_id', p_id, 'from', f.status, 'to', p_status, 'kind', f.kind, 'message', left(f.message, 80)));
+  end if;
+  if new_note is distinct from f.admin_note then
+    perform public._audit('feedback_note', f.user_id, jsonb_build_object('feedback_id', p_id, 'note', left(new_note, 200), 'message', left(f.message, 80)));
+  end if;
+end $$;
+
+create or replace function public.admin_audit_list(p_action text default null, p_target uuid default null, p_limit int default 50, p_offset int default 0)
+returns table(id bigint, actor_id uuid, actor_name text, action text, target_id uuid, target_name text, detail jsonb, created_at timestamptz, total_count bigint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public._require_admin();
+  return query
+  select a.id, a.actor_id, a.actor_name, a.action, a.target_id, a.target_name, a.detail, a.created_at, count(*) over ()
+  from public.admin_audit a
+  where (nullif(p_action, '') is null or a.action = p_action or (p_action = 'feedback' and a.action like 'feedback_%'))
+    and (p_target is null or a.target_id = p_target)
+  order by a.created_at desc, a.id desc
+  limit least(greatest(coalesce(p_limit, 50), 1), 200) offset greatest(coalesce(p_offset, 0), 0);
 end $$;
 
 -- 사용자 목록 (검색: 닉네임·이메일·ID)
@@ -321,9 +376,13 @@ end $$;
 
 create or replace function public.admin_delete_vault(p_name_id text)
 returns void language plpgsql volatile security definer set search_path = '' as $$
+declare v record;
 begin
   perform public._require_admin();
-  delete from public.vaults where name_id = p_name_id;
+  delete from public.vaults where name_id = p_name_id returning user_id, pg_column_size(vault) as bytes, updated_at into v;
+  if found then
+    perform public._audit('delete_vault', v.user_id, jsonb_build_object('name_id', p_name_id, 'bytes', v.bytes, 'last_saved', v.updated_at));
+  end if;
 end $$;
 
 -- 이용 정지/해제 (Supabase Auth 의 banned_until 사용: 정지되면 로그인·토큰 갱신이 막힙니다)
@@ -333,6 +392,7 @@ begin
   perform public._require_admin();
   if p_user = auth.uid() then raise exception '자기 자신은 정지할 수 없습니다'; end if;
   update auth.users set banned_until = case when p_banned then 'infinity'::timestamptz else null end where id = p_user;
+  if found then perform public._audit(case when p_banned then 'ban' else 'unban' end, p_user); end if;
 end $$;
 
 create or replace function public.admin_set_admin(p_user uuid, p_on boolean)
@@ -342,6 +402,7 @@ begin
   if p_user = auth.uid() and not p_on then raise exception '자기 자신의 관리자 권한은 해제할 수 없습니다'; end if;
   if p_on then insert into public.admins(user_id) values (p_user) on conflict do nothing;
   else delete from public.admins where user_id = p_user; end if;
+  if found then perform public._audit(case when p_on then 'admin_grant' else 'admin_revoke' end, p_user); end if;
 end $$;
 
 -- 계정 삭제: 저장된 내역과 로그인 계정을 모두 지웁니다 (되돌릴 수 없음)
@@ -350,6 +411,11 @@ returns void language plpgsql volatile security definer set search_path = '' as 
 begin
   perform public._require_admin();
   if p_user = auth.uid() then raise exception '자기 자신은 삭제할 수 없습니다'; end if;
+  -- 삭제 전에 기록 (삭제 후에는 이름을 알 수 없음)
+  perform public._audit('delete_user', p_user, (
+    select jsonb_build_object('email', coalesce(u.email, u.raw_user_meta_data->>'email'), 'joined', u.created_at,
+                              'vaults', (select count(*) from public.vaults v where v.user_id = p_user))
+    from auth.users u where u.id = p_user));
   delete from public.vaults where user_id = p_user;
   delete from auth.users where id = p_user;
 end $$;
@@ -361,7 +427,7 @@ begin
   foreach f in array array[
     'is_admin()', 'claim_first_admin()', '_require_admin()',
     'report_sync_error(text,text,text,timestamptz)', 'admin_feedback_counts()',
-    'admin_feedback_list(text,text,int,int)', 'admin_feedback_update(bigint,text,text)', 'admin_sync_overview(int)', 'admin_sync_errors(text,uuid,int,int)', 'admin_overview()', 'admin_daily(int)',
+    'admin_feedback_list(text,text,int,int)', 'admin_audit_list(text,uuid,int,int)', 'admin_feedback_update(bigint,text,text)', 'admin_sync_overview(int)', 'admin_sync_errors(text,uuid,int,int)', 'admin_overview()', 'admin_daily(int)',
     'admin_users(text,int,int,text)', 'admin_user_vaults(uuid)', 'admin_delete_vault(text)',
     'admin_set_banned(uuid,boolean)', 'admin_set_admin(uuid,boolean)', 'admin_delete_user(uuid)'
   ] loop

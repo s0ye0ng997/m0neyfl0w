@@ -98,6 +98,8 @@
     .fb-actions select{border:1px solid #d5e2f4;border-radius:9px;padding:6px 9px;font-size:13px;background:#fff}
     .fb-note-in{flex:1;min-width:200px;border:1px solid #d5e2f4;border-radius:9px;padding:7px 10px;font-size:13px}
     .badge.idea{background:#e6f0ff;color:#1559c7}.badge.bug{background:#ffe9ed;color:#b81f3c}.badge.st-new{background:#1975ff;color:#fff}.badge.st-checking{background:#fff1dc;color:#8a5200}.badge.st-done{background:#e3f6ea;color:#17703c}
+    .badge.act-danger{background:#ffe9ed;color:#b81f3c}.badge.act-warn{background:#fff1dc;color:#8a5200}.badge.act-admin{background:#e6f0ff;color:#1559c7}.badge.act-ok{background:#e3f6ea;color:#17703c}.badge.act-plain{background:#eef2f7;color:#53698a}
+    .audit-detail{color:#53698a;white-space:normal;min-width:260px;max-width:460px;line-height:1.5}
     .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#142c52;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:40}
     @media (max-width:1100px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media (max-width:760px){.shell{padding:0 16px 48px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}.search{min-width:0;flex:1}.topbar{height:auto;padding:14px 0}.who{display:none}}
@@ -152,6 +154,7 @@
         <button role="tab" data-view="sync" aria-selected="false">⚠️ 오류·동기화 <span class="count" id="navSync" hidden></span></button>
         <button role="tab" data-view="feedback" aria-selected="false">💌 제보함 <span class="count" id="navFeedback" hidden></span></button>
         <button role="tab" data-view="users" aria-selected="false">👥 사용자</button>
+        <button role="tab" data-view="audit" aria-selected="false">📝 작업 기록</button>
       </nav>
 
       <div class="view" data-view="overview">
@@ -240,6 +243,21 @@
         <div class="pager"><span id="pageInfo"></span><div class="tools"><button class="btn" id="prev">이전</button><button class="btn" id="next">다음</button></div></div>
       </section>
       </div>
+
+      <div class="view" data-view="audit" hidden>
+      <div class="sec-title" style="margin-top:0"><h2>관리 작업 기록</h2></div>
+      <div class="notice">📝 관리자가 계정을 정지·삭제하거나 권한을 바꾸고, 제보를 처리한 기록이 자동으로 남습니다. 기록은 고치거나 지울 수 없어요.</div>
+      <section class="card">
+        <div class="card-heading">
+          <h2>기록 <small id="auditCount"></small></h2>
+          <select class="seg" id="auditAction" aria-label="작업 종류">
+            <option value="">모든 작업</option><option value="ban">이용 정지</option><option value="unban">정지 해제</option><option value="delete_user">계정 삭제</option><option value="delete_vault">저장 공간 삭제</option><option value="admin_grant">관리자 지정</option><option value="admin_revoke">관리자 해제</option><option value="feedback">제보 처리</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>시각</th><th>관리자</th><th>작업</th><th>대상</th><th>내용</th></tr></thead><tbody id="audit"></tbody></table></div>
+        <div class="pager"><span id="auditPageInfo"></span><div class="tools"><button class="btn" id="auditPrev">이전</button><button class="btn" id="auditNext">다음</button></div></div>
+      </section>
+      </div>
     </main>
   </div>
 
@@ -251,6 +269,8 @@
       <div id="dlgVaults"></div>
       <h3>최근 동기화 오류</h3>
       <div id="dlgErrors"></div>
+      <h3>이 사용자에 대한 관리 기록</h3>
+      <div id="dlgAudit"></div>
     </div>
     <div class="dlg-actions">
       <button class="btn" id="actBan"></button>
@@ -332,7 +352,7 @@
     $('copySql').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('grantSql').textContent); toast('복사했어요'); } catch { toast('직접 선택해서 복사하세요'); } });
 
     // ---------- 대시보드 ----------
-    async function loadAll() { await Promise.allSettled([loadOverview(), loadDaily(), loadSync(), loadErrors(), loadFeedback(), loadUsers()]); $('updatedAt').textContent = '마지막 갱신 ' + fmtDate(new Date().toISOString()); }
+    async function loadAll() { await Promise.allSettled([loadOverview(), loadDaily(), loadSync(), loadErrors(), loadFeedback(), loadUsers(), loadAudit()]); $('updatedAt').textContent = '마지막 갱신 ' + fmtDate(new Date().toISOString()); }
     $('refresh').addEventListener('click', loadAll);
 
     async function loadOverview() {
@@ -467,7 +487,7 @@
       const saveBtn = el('button', { class: 'btn primary', text: '저장' });
       saveBtn.addEventListener('click', async () => {
         saveBtn.disabled = true;
-        try { await rpc('admin_feedback_update', { p_id: f.id, p_status: sel.value, p_note: note.value }); toast('저장했어요'); loadFeedback(); }
+        try { await rpc('admin_feedback_update', { p_id: f.id, p_status: sel.value, p_note: note.value }); toast('저장했어요'); loadFeedback(); loadAudit(); }
         catch (e) { toast('실패: ' + e.message); saveBtn.disabled = false; }
       });
       const meta = [fmtDate(f.created_at), device(ctx.ua), ctx.login ? { kakao: '카카오 로그인', local: '기기 저장 모드', none: '로그인 전' }[ctx.login] || ctx.login : '', ctx.sync ? `동기화: ${{ ok: '정상', fail: '실패', big: '용량 초과', local: '기기에만', saving: '저장 중' }[ctx.sync] || ctx.sync}` : '', ctx.sync_error ? `오류: ${ctx.sync_error}` : '', ctx.tab ? `보던 화면: ${ctx.tab}` : '', ctx.screen ? `화면 ${ctx.screen}` : ''].filter(Boolean);
@@ -482,6 +502,47 @@
     $('fbKind').addEventListener('change', () => { fbPage = 0; loadFeedback(); });
     $('fbPrev').addEventListener('click', () => { if (fbPage > 0) { fbPage--; loadFeedback(); } });
     $('fbNext').addEventListener('click', () => { fbPage++; loadFeedback(); });
+
+    // ---------- 관리 작업 기록 ----------
+    const ACTIONS = {
+      ban: ['이용 정지', 'act-danger'], unban: ['정지 해제', 'act-ok'], delete_user: ['계정 삭제', 'act-danger'], delete_vault: ['저장 공간 삭제', 'act-danger'],
+      admin_grant: ['관리자 지정', 'act-admin'], admin_revoke: ['관리자 해제', 'act-warn'], admin_claim: ['첫 관리자 등록', 'act-admin'],
+      feedback_status: ['제보 상태 변경', 'act-plain'], feedback_note: ['제보 메모', 'act-plain'],
+    };
+    function auditText(a) {
+      const d = a.detail || {};
+      switch (a.action) {
+        case 'delete_user': return `가입 ${fmtDate(d.joined, false)} · 저장 공간 ${num(d.vaults)}개 함께 삭제${d.email ? ' · ' + d.email : ''}`;
+        case 'delete_vault': return `저장 공간 ${String(d.name_id || '').slice(0, 10)}… · ${bytes(d.bytes)} · 마지막 저장 ${fmtDate(d.last_saved)}`;
+        case 'feedback_status': return `제보 #${d.feedback_id} ${FB_STATUS[d.from] || d.from} → ${FB_STATUS[d.to] || d.to} · “${d.message || ''}”`;
+        case 'feedback_note': return `제보 #${d.feedback_id} 메모: ${d.note ? '“' + d.note + '”' : '(지움)'}`;
+        case 'ban': return '로그인·동기화가 막힘';
+        case 'unban': return '다시 이용 가능';
+        default: return '';
+      }
+    }
+    let auditPage = 0;
+    const auditBadge = a => { const [t, c] = ACTIONS[a.action] || [a.action, 'act-plain']; return el('span', { class: 'badge ' + c, text: t }); };
+    async function loadAudit() {
+      let rows;
+      try { rows = await rpc('admin_audit_list', { p_action: $('auditAction').value || null, p_limit: PAGE, p_offset: auditPage * PAGE }); }
+      catch (e) { $('audit').replaceChildren(el('tr', {}, el('td', { colspan: 5 }, el('div', { class: 'error', text: isMissingFn(e) ? '작업 기록 기능이 아직 설치되지 않았어요. Supabase SQL Editor에서 supabase/admin.sql 을 다시 실행해 주세요.' : '불러오지 못했어요: ' + e.message })))); throw e; }
+      const total = rows.length ? Number(rows[0].total_count) : 0;
+      $('auditCount').textContent = `${num(total)}건`;
+      $('audit').replaceChildren(...(rows.length ? rows.map(a => el('tr', {},
+        el('td', { text: fmtDate(a.created_at) }),
+        el('td', {}, el('b', { text: a.actor_name || '—' })),
+        el('td', {}, auditBadge(a)),
+        el('td', { text: a.target_name || (a.target_id ? a.target_id.slice(0, 8) + '…' : '—') }),
+        el('td', {}, el('div', { class: 'audit-detail', text: auditText(a) || '—' }))))
+        : [el('tr', {}, el('td', { colspan: 5, class: 'empty', text: '아직 기록된 작업이 없어요' }))]));
+      const from = total ? auditPage * PAGE + 1 : 0, to = Math.min((auditPage + 1) * PAGE, total);
+      $('auditPageInfo').textContent = `${num(from)}–${num(to)} / ${num(total)}`;
+      $('auditPrev').disabled = auditPage === 0; $('auditNext').disabled = to >= total;
+    }
+    $('auditAction').addEventListener('change', () => { auditPage = 0; loadAudit(); });
+    $('auditPrev').addEventListener('click', () => { if (auditPage > 0) { auditPage--; loadAudit(); } });
+    $('auditNext').addEventListener('click', () => { auditPage++; loadAudit(); });
 
     // ---------- 사용자 목록 ----------
     async function loadUsers() {
@@ -528,6 +589,12 @@
       $('actDelete').disabled = self;
       $('dlgVaults').replaceChildren(el('p', { class: 'muted', text: '불러오는 중…' }));
       $('dlgErrors').replaceChildren(el('p', { class: 'muted', text: '불러오는 중…' }));
+      $('dlgAudit').replaceChildren(el('p', { class: 'muted', text: '불러오는 중…' }));
+      rpc('admin_audit_list', { p_target: u.id, p_limit: 10 }).then(rows => {
+        $('dlgAudit').replaceChildren(...(rows.length ? rows.map(a => el('div', { class: 'vault' },
+          el('div', {}, auditBadge(a), ' ', el('span', { class: 'muted', text: `${fmtDate(a.created_at)} · ${a.actor_name || '—'}` }), auditText(a) ? el('div', { class: 'muted', text: auditText(a) }) : null)))
+          : [el('p', { class: 'muted', text: '관리 기록이 없어요.' })]));
+      }).catch(e => $('dlgAudit').replaceChildren(el('div', { class: 'error', text: e.message })));
       if (!$('dlg').open) $('dlg').showModal();
       rpc('admin_sync_errors', { p_user: u.id, p_limit: 10 }).then(errs => {
         $('dlgErrors').replaceChildren(...(errs.length ? errs.map(e => el('div', { class: 'err-item' },
@@ -541,13 +608,13 @@
           el('div', {}, el('code', { text: v.name_id }), el('div', { class: 'muted', text: `${bytes(v.bytes)} · ${fmtDate(v.updated_at)} 저장` })),
           el('button', { class: 'btn danger', text: '내역 삭제', onclick: async () => {
             if (!confirm('이 저장 공간의 내역을 서버에서 삭제할까요?\n사용자 기기에 남은 사본이 있으면 다음 저장 때 다시 올라올 수 있어요. 되돌릴 수 없습니다.')) return;
-            try { await rpc('admin_delete_vault', { p_name_id: v.name_id }); toast('삭제했어요'); openUser(u); loadOverview(); loadUsers(); } catch (e) { toast('실패: ' + e.message); }
+            try { await rpc('admin_delete_vault', { p_name_id: v.name_id }); toast('삭제했어요'); openUser(u); loadOverview(); loadUsers(); loadAudit(); } catch (e) { toast('실패: ' + e.message); }
           } }))) : [el('p', { class: 'muted', text: '서버에 저장된 내역이 없어요.' })]));
       } catch (e) { $('dlgVaults').replaceChildren(el('div', { class: 'error', text: e.message })); }
     }
     $('dlgClose').addEventListener('click', () => $('dlg').close());
     $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
-    async function act(fn, args, msg) { try { await rpc(fn, args); toast(msg); $('dlg').close(); loadOverview(); loadSync(); loadErrors(); loadUsers(); } catch (e) { toast('실패: ' + e.message); } }
+    async function act(fn, args, msg) { try { await rpc(fn, args); toast(msg); $('dlg').close(); loadOverview(); loadSync(); loadErrors(); loadUsers(); loadAudit(); } catch (e) { toast('실패: ' + e.message); } }
     $('actBan').addEventListener('click', () => { const ban = !isBanned(current); if (ban && !confirm(`'${nameOf(current)}' 님을 이용 정지할까요? 로그인과 동기화가 막힙니다.`)) return; act('admin_set_banned', { p_user: current.id, p_banned: ban }, ban ? '정지했어요' : '정지를 해제했어요'); });
     $('actAdmin').addEventListener('click', () => { const on = !current.is_admin; if (!confirm(on ? `'${nameOf(current)}' 님에게 관리자 권한을 줄까요?` : `'${nameOf(current)}' 님의 관리자 권한을 해제할까요?`)) return; act('admin_set_admin', { p_user: current.id, p_on: on }, on ? '관리자로 지정했어요' : '관리자 권한을 해제했어요'); });
     $('actDelete').addEventListener('click', () => { const typed = prompt(`계정과 서버에 저장된 모든 내역을 영구 삭제합니다.\n확인하려면 '삭제'라고 입력하세요.`); if (typed !== '삭제') return; act('admin_delete_user', { p_user: current.id }, '계정을 삭제했어요'); });
