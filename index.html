@@ -131,7 +131,7 @@
       .calendar-inner{min-width:0}.weekdays,.week{grid-template-columns:repeat(7,minmax(0,1fr))}
       .wd-long{display:none}.wd-short{display:inline}.weekday{padding:9px 0;font-size:12px}
       .day{min-height:70px;padding:6px 2px 5px;gap:3px;align-items:center}
-      .day .entries,.day .add-entry,.day .day-total{display:none}
+      .day .entries,.day .add-entry,.day .day-total,.day .day-bal{display:none}
       .date{width:24px;height:24px;font-size:12px;border-radius:7px}
       .mini{display:grid;gap:1px;width:100%;text-align:center;font-size:10px;line-height:1.3;font-weight:700}
       .mini i{font-style:normal;white-space:nowrap;overflow:hidden}.mx{color:#1d5fc4}.mi{color:#b8266a}
@@ -740,7 +740,7 @@
     // 예상 잔액을 믿을 만한지: 실제 잔액을 맞췄거나 수입을 하나라도 기록했을 때
     const hasBasis = () => !!anchorOf() || data.entries.some(e => e.kind === 'income') || data.recurring.some(r => r.kind === 'income');
     const signedMoney = v => (v < 0 ? '−' : '') + money(Math.abs(v));
-    const signedShort = v => (v < 0 ? '−' : '') + shortMoney(Math.abs(v));
+    const signedShort = v => { const n = Math.abs(v); return (v < 0 ? '−' : '') + (n >= 1000000 ? `${Math.round(n / 10000)}만` : shortMoney(n)); };
     // 보는 기간: 1·3·6·12개월(위에서 고른 달까지) 또는 직접 입력. 모든 탭이 같은 기간을 따라요.
     const PERIOD_KEY = 'money-flow-period', ymRe = /^\d{4}-\d{2}$/;
     let period = { mode: '1', from: '', to: '' };
