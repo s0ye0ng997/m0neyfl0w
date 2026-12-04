@@ -228,7 +228,7 @@
   <script>
     const now = new Date();
     let year = now.getFullYear(), month = now.getMonth();
-    const defaultCategories = ['식사','편의점','카페','교통','택시','쇼핑','문화','구독','점술상담','쿠팡','기타','통신','생활용품','대출이자'];
+    const defaultCategories = ['급여','대출이자','식사','편의점','카페','교통','택시','통신','쇼핑','문화','생활용품','구독','기타'];
     const legacyKey = 'money-calendar-v1', vaultKey = 'money-flow-vault-v1', lockoutKey = 'money-flow-lockout';
     const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch {} } };
     const normalize = stored => {
