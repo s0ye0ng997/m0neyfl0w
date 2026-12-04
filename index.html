@@ -93,7 +93,7 @@
 
     .day{min-width:0}.day .entries{display:grid;gap:5px}.entry-item,.add-entry{width:100%;text-align:left;border:0;border-radius:7px;padding:5px 6px;font-size:12px;background:#edf5ff;color:#234d88;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entry-item.income{background:#e3f0ff;color:#124c99}.add-entry{background:transparent;border:1px dashed #b9d3f5;color:#1975ff;text-align:center}.entry-item:hover,.add-entry:hover{background:#dceaff}.day-total b,.week-total b{color:#315f9f}.annual-row input{width:100%;min-width:0;text-align:right;border:1px solid #dce6f5;border-radius:8px;padding:7px 8px;color:#142c52;background:#fff;font:inherit}.annual-row input:focus-visible{outline:2px solid #1975ff}.annual-row{grid-template-columns:58px 1fr 128px}.annual-row .bar{min-width:20px}.annual-row input::placeholder{color:#879fbe}
     .category-form{border-top:1px solid #e5edf9;padding:17px 22px 21px}.category-form label{display:block;font-size:13px;font-weight:700;color:#46648c;margin-bottom:9px}.category-form>div{display:flex;gap:7px}.category-form input{min-width:0;flex:1;width:100%;border:1px solid #cbdcf2;border-radius:8px;padding:9px 10px;font:inherit;font-size:13px;color:#142c52}.category-form button{flex:none;border:0;border-radius:8px;background:#1975ff;color:#fff;padding:9px 12px;font-weight:700;font-size:13px}.category-form input:focus-visible,.category-form button:focus-visible{outline:2px solid #1975ff;outline-offset:2px}.category-form p{margin:8px 0 0;color:#9b3f4c;font-size:12px}.category .name{min-width:0;overflow:hidden;text-overflow:ellipsis}.category .name i{flex:none}
-    #entryDialog{width:min(420px,calc(100vw - 32px));border:1px solid #dce6f5;border-radius:20px;padding:0;color:#142c52;box-shadow:0 24px 70px #103d9133}#entryDialog::backdrop{background:#09255288}.entry-form{padding:25px;display:grid;gap:17px}.dialog-heading{display:flex;justify-content:space-between;align-items:start}.dialog-heading small{color:#1975ff;font-weight:700}.dialog-heading h2{margin:5px 0 0;font-size:22px}.dialog-heading button{border:0;background:transparent;color:#647c9d;font-size:26px}.entry-form label{display:grid;gap:7px;font-size:14px;font-weight:700}.entry-form input,.entry-form select{font:inherit;width:100%;min-height:43px;border:1px solid #cbdcf2;border-radius:9px;padding:9px 11px;color:#142c52;background:#fff}.entry-form input:focus-visible,.entry-form select:focus-visible{outline:2px solid #1975ff}.dialog-actions{display:flex;gap:10px;margin-top:5px}.dialog-actions button{border:0;border-radius:10px;padding:12px 17px;font-weight:700}.save-entry{background:#1975ff;color:white;flex:1}.delete-entry{background:#f1f5fb;color:#385b88}
+    #entryDialog,#ruleDialog{width:min(420px,calc(100vw - 32px));border:1px solid #dce6f5;border-radius:20px;padding:0;color:#142c52;box-shadow:0 24px 70px #103d9133}#entryDialog::backdrop,#ruleDialog::backdrop{background:#09255288}.entry-form{padding:25px;display:grid;gap:17px}.dialog-heading{display:flex;justify-content:space-between;align-items:start}.dialog-heading small{color:#1975ff;font-weight:700}.dialog-heading h2{margin:5px 0 0;font-size:22px}.dialog-heading button{border:0;background:transparent;color:#647c9d;font-size:26px}.entry-form label{display:grid;gap:7px;font-size:14px;font-weight:700}.entry-form input,.entry-form select{font:inherit;width:100%;min-height:43px;border:1px solid #cbdcf2;border-radius:9px;padding:9px 11px;color:#142c52;background:#fff}.entry-form input:focus-visible,.entry-form select:focus-visible{outline:2px solid #1975ff}.dialog-actions{display:flex;gap:10px;margin-top:5px}.dialog-actions button{border:0;border-radius:10px;padding:12px 17px;font-weight:700}.save-entry{background:#1975ff;color:white;flex:1}.delete-entry{background:#f1f5fb;color:#385b88}
     @media(max-width:700px){.annual-row{grid-template-columns:44px 1fr 110px}.day{min-height:165px}}
     .gate{min-height:100vh;display:grid;place-items:center;padding:24px 16px}.gate[hidden],.shell[hidden]{display:none}
     #fbDialog{width:min(440px,calc(100vw - 32px));border:1px solid #dce6f5;border-radius:20px;padding:0;color:#142c52;box-shadow:0 24px 70px #103d9133}#fbDialog::backdrop{background:#09255288}
@@ -329,6 +329,7 @@
     .dash-tool:disabled{opacity:.55;cursor:default}.dash-tool:disabled:hover{background:rgba(255,255,255,.82)}
     @media(max-width:700px){.dash-tools.open .dash-hint{white-space:normal;text-align:right;font-size:10.5px;letter-spacing:0;padding:5px 10px}.dash-tools.open .dash-hint span{display:block}.dash-tools.open .dash-hint span+span::before{content:none}}
     .dash-tools{min-width:30px;min-height:30px}.dash-info{position:absolute;top:0;right:0}.dash-tools.open{padding-right:36px}
+    .rule-note{margin:-4px 0 0;font-size:12.5px;line-height:1.5;color:#7d93b2;word-break:keep-all}
 </style>
 </head>
 <body>
@@ -463,6 +464,17 @@
         <div class="dialog-actions"><button class="save-entry" type="submit" id="fbSubmit">보내기</button></div>
       </div>
       <div class="fb-done" id="fbDone" hidden><div class="fb-done-icon" aria-hidden="true">💌</div><h3>보내주셔서 감사합니다!</h3><p>더 좋은 서비스를 위해서 노력할게요.</p><div class="dialog-actions"><button type="button" class="save-entry" id="fbDoneClose">닫기</button></div></div>
+    </form>
+  </dialog>
+  <dialog id="ruleDialog" aria-labelledby="ruleTitle">
+    <form id="ruleForm" class="entry-form">
+      <div class="dialog-heading"><div><small id="ruleInfo"></small><h2 id="ruleTitle">고정 내역 수정</h2></div><button type="button" id="ruleClose" aria-label="닫기">×</button></div>
+      <label><span id="ruleCatLabel">분류</span><select id="ruleCategory"></select></label>
+      <label>금액 (원)<input id="ruleAmount" type="text" inputmode="numeric" autocomplete="off" required></label>
+      <label>반복 날짜<select id="ruleDay"></select></label>
+      <label>내역 · 메모<input id="ruleMemo" type="text" maxlength="80"></label>
+      <p class="rule-note">바꾼 내용은 이번 달부터 적용돼요. 지난 기록은 그대로 남아요.</p>
+      <div class="dialog-actions"><button id="ruleDelete" class="delete-entry" type="button">삭제</button><button class="save-entry" type="submit">저장</button></div>
     </form>
   </dialog>
   <dialog id="entryDialog" aria-labelledby="dialogTitle">
@@ -1132,15 +1144,63 @@
       const tot = kind => rules.filter(r => r.kind === kind && r.start <= ym).reduce((t, r) => t + Number(r.amount), 0), out = tot('expense'), inc = tot('income');
       $d('recTotal').innerHTML = rules.length ? `<span>매달 고정 지출 <b class="amt" tabindex="0" role="button">${escapeHtml(money(out))}</b></span><span>고정 수입 <b class="amt" tabindex="0" role="button">${escapeHtml(money(inc))}</b></span>` : '';
     }
+    // 고정 내역은 회차가 아니라 규칙 자체를 열어요. 바꾸거나 지우면 이번 달부터 적용되고, 지난 기록은 남겨요.
+    let ruleEditing = null;
     $d('recList').addEventListener('click', e => {
       const row = e.target.closest('[data-rec]'); if (!row || !data) return;
-      const rule = data.recurring.find(r => r.id === row.dataset.rec); if (!rule) return;
-      let ym = ymOf(todayKey()); if (rule.start > ym) ym = rule.start;
-      for (let i = 0; i < 24; i++, ym = addMonths(ym, 1)) {
-        const item = findItem(`rec-${rule.id}-${ym}`) || data.entries.find(x => x.rec === rule.id && x.recYm === ym);
-        if (item) { openEntry(item.date, item, { scope: 'all' }); return; }
-      }
+      const rule = data.recurring.find(r => r.id === row.dataset.rec); if (rule) openRule(rule);
     });
+    function openRule(rule) {
+      ruleEditing = rule;
+      const list = rule.kind === 'income' ? INCOME_CATS : categories, cats = rule.category && !list.includes(rule.category) ? [rule.category, ...list] : list;
+      $d('ruleCatLabel').textContent = rule.kind === 'income' ? '수입 분류' : '소비분류';
+      $d('ruleCategory').innerHTML = (rule.kind === 'income' ? '<option value="">분류 없음</option>' : '') + cats.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      $d('ruleCategory').value = rule.category || (rule.kind === 'income' ? '' : cats[0]);
+      $d('ruleDay').innerHTML = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">매달 ${i + 1}일</option>`).join('') + '<option value="31">매달 말일</option>';
+      $d('ruleDay').value = String(Math.min(31, Number(rule.day) || 1));
+      $d('ruleAmount').value = Number(rule.amount).toLocaleString('ko-KR');
+      $d('ruleMemo').value = rule.memo || '';
+      $d('ruleMemo').placeholder = rule.kind === 'income' ? '예: 월급' : '예: 월세';
+      $d('ruleInfo').textContent = `↻ ${rule.kind === 'income' ? '수입' : '지출'} · ${ymText(rule.start)}부터${rule.end ? ` ${ymText(rule.end)}까지` : ''}`;
+      $d('ruleDialog').showModal();
+    }
+    // 이번 달 회차가 이미 지났으면 실제 기록으로 굳혀서, 규칙을 바꾸거나 지워도 그대로 남게 해요.
+    function pinPassedThisMonth(rule) {
+      const ym = ymOf(todayKey()), t = todayKey();
+      const v = recurFor(ym).find(it => it.rec === rule.id);
+      if (v && v.date < t) { const { virtual, id, ...rest } = v; data.entries.push({ ...rest, id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`, at: Date.now() }); }
+    }
+    $d('ruleForm').addEventListener('submit', e => {
+      e.preventDefault(); const rule = ruleEditing; if (!rule || !data) return;
+      const amount = readMoney($d('ruleAmount'));
+      if (!amount || amount <= 0) { $d('ruleAmount').setCustomValidity('1원 이상의 금액을 입력해 주세요.'); $d('ruleAmount').reportValidity(); $d('ruleAmount').setCustomValidity(''); return; }
+      const next = { category: $d('ruleCategory').value || '', amount, day: Number($d('ruleDay').value) || 1, memo: $d('ruleMemo').value.trim() };
+      if (next.category === rule.category && next.amount === Number(rule.amount) && next.day === Number(rule.day) && next.memo === (rule.memo || '')) { $d('ruleDialog').close(); return; }
+      const ym = ymOf(todayKey());
+      pinPassedThisMonth(rule);
+      if (rule.start < ym) {
+        // 지난 달까지는 옛 규칙, 이번 달부터는 새 규칙이에요.
+        const nr = { ...rule, ...next, id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`, start: ym, skips: (rule.skips || []).filter(x => x >= ym) };
+        if (nr.category !== '대출이자') delete nr.loan;
+        rule.end = addMonths(ym, -1); rule.skips = (rule.skips || []).filter(x => x < ym);
+        data.entries.forEach(en => { if (en.rec === rule.id && en.recYm >= ym) en.rec = nr.id; });
+        data.recurring.push(nr);
+      } else { Object.assign(rule, next); if (rule.category !== '대출이자') delete rule.loan; }
+      save(); $d('ruleDialog').close(); render();
+    });
+    $d('ruleDelete').addEventListener('click', () => {
+      const rule = ruleEditing; if (!rule || !data) return;
+      if (!confirm(`‘${rule.memo || rule.category || '고정 내역'}’을 지울까요?\n이번 달부터 더 생기지 않아요. 지난 기록은 그대로 남아요.`)) return;
+      const ym = ymOf(todayKey()), t = todayKey();
+      pinPassedThisMonth(rule);
+      // 이번 달부터의 회차: 이미 지난 건 일반 기록으로 남기고, 앞으로의 것만 지워요.
+      data.entries = data.entries.filter(en => !(en.rec === rule.id && en.recYm >= ym && en.date >= t));
+      data.entries.forEach(en => { if (en.rec === rule.id && en.recYm >= ym) { delete en.rec; delete en.recYm; } });
+      if (rule.start >= ym) data.recurring = data.recurring.filter(r => r !== rule); else { rule.end = addMonths(ym, -1); rule.skips = (rule.skips || []).filter(x => x < ym); }
+      save(); $d('ruleDialog').close(); render();
+    });
+    $d('ruleClose').addEventListener('click', () => $d('ruleDialog').close());
+    bindMoneyInput($d('ruleAmount'), false);
     $d('recAdd').addEventListener('click', () => { if (data) openEntry(todayKey(), null, { repeat: true }); });
     // ── 잔액 부족 경고 ─────────────────────────
     const bufferOf = () => Math.max(0, Number(data.plan.buffer) || 0);
