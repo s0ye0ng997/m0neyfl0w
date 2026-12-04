@@ -343,6 +343,13 @@
     .title-edit{flex:none;display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:9px;background:#e8f1ff;color:#5b7fb0;font-size:16px;line-height:1;cursor:pointer;padding:0;letter-spacing:0}.title-edit:hover,.title-edit:focus-visible{background:#d6e6ff;color:#1975ff;outline:none}
     .title-form{display:flex;gap:7px;align-items:center;max-width:520px}.title-form input{flex:1;min-width:0;font:inherit;font-size:20px;font-weight:700;color:#142c52;border:1px solid #9cc2ff;border-radius:11px;padding:9px 12px;background:#fff}.title-form input:focus-visible{outline:2px solid #1975ff}
     .title-form button{flex:none;border:0;border-radius:10px;padding:11px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.tf-save{background:#1975ff;color:#fff}.tf-cancel{background:#eef3fb;color:#4c6489}
+    .dash-tools:not(.open)>:not(.dash-info){display:none!important}.dash-tools:not(.open)::before,.dash-tools:not(.open)::after{display:none}
+    .dash-info{flex:none;width:30px;height:30px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;font:italic 700 15px/1 Georgia,'Times New Roman',serif;color:#24528e;background:rgba(255,255,255,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(28,66,130,.12);cursor:pointer}
+    .dash-info:hover,.dash-tools.open .dash-info{background:#fff;color:#1975ff}.dash-info:focus-visible{outline:2px solid #1975ff;outline-offset:2px}
+    .dash-tools.open .dash-tool{align-self:center}
+    .dash-tool:disabled{opacity:.55;cursor:default}.dash-tool:disabled:hover{background:rgba(255,255,255,.82)}
+    @media(max-width:700px){.dash-tools.open .dash-hint{white-space:normal;text-align:right;font-size:10.5px;letter-spacing:0;padding:5px 10px}.dash-tools.open .dash-hint span{display:block}.dash-tools.open .dash-hint span+span::before{content:none}}
+    .dash-tools{min-width:30px;min-height:30px}.dash-info{position:absolute;top:0;right:0}.dash-tools.open{padding-right:36px}
 </style>
 </head>
 <body>
@@ -372,7 +379,7 @@
       <section class="intro"><div><div class="eyebrow">MONTHLY OVERVIEW</div><h1 class="intro-title"><span id="introTitle">적어야 산다💵✍️</span><button type="button" id="titleEdit" class="title-edit" aria-label="제목 수정" title="제목 수정"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button></h1><form id="titleForm" class="title-form" hidden><input id="titleInput" type="text" maxlength="30" autocomplete="off" aria-label="제목" placeholder="적어야 산다💵✍️"><button type="submit" class="tf-save">저장</button><button type="button" id="titleCancel" class="tf-cancel">취소</button></form><p>지난 소비부터 앞으로 나갈 돈까지, 내 돈의 흐름을 일정표로 관리해요.</p><p class="sync" id="syncStatus" role="status"></p></div><div class="month-control" aria-label="표시 월 선택"><button id="previous" type="button" aria-label="이전 달">‹</button><strong id="monthTitle" aria-live="polite"></strong><button id="next" type="button" aria-label="다음 달">›</button></div></section>
       <section class="dash" id="dash" aria-label="한눈에 보기">
         <div class="dash-hero" id="dashHero"><img class="dash-bg" id="dashBg" alt="" hidden><img class="dash-deco" src="welcome-party.webp" alt="" aria-hidden="true">
-          <div class="dash-tools"><button type="button" class="dash-tool" id="dashBgBtn">🖼️ 배경 바꾸기</button><button type="button" class="dash-tool" id="dashBgReset" hidden>기본으로</button><input type="file" id="dashBgInput" accept="image/*" hidden><p class="dash-hint"><span>권장 2000×1000px · JPG/PNG</span><span>휴대폰은 가운데 정사각형만 보여요</span></p></div>
+          <div class="dash-tools" id="dashTools"><button type="button" class="dash-tool" id="dashBgBtn">🖼️ 배경 바꾸기</button><button type="button" class="dash-tool" id="dashBgReset" disabled>기본으로</button><button type="button" class="dash-info" id="dashInfo" aria-expanded="false" aria-controls="dashTools" aria-label="배경 설정 보기" title="배경 설정">i</button><input type="file" id="dashBgInput" accept="image/*" hidden><p class="dash-hint"><span>권장 2000×1000px · JPG/PNG</span><span>휴대폰은 가운데 정사각형만 보여요</span></p></div>
           <div class="dash-hello" id="dashHello" tabindex="0" role="button" aria-pressed="false" title="눌러서 날짜 카드 숨기기"><small id="dashGreet"></small><b id="dashDate"></b><span class="dash-hello-mini" aria-hidden="true">📅</span></div>
           <button type="button" class="dash-alert" id="dashAlert" hidden></button>
           <div class="dash-stats"><div class="dash-stat"><small id="dashTodayLabel">오늘 지출</small><b><span class="amt" id="dashToday" tabindex="0" role="button" title="눌러서 금액 가리기/보이기"></span></b><span class="sub" id="dashTodaySub"></span></div><div class="dash-stat"><small>최근 7일 지출</small><b><span class="amt" id="dashWeek" tabindex="0" role="button" title="눌러서 금액 가리기/보이기"></span></b><span class="sub" id="dashWeekCmp"></span></div><div class="dash-stat"><small>다가오는 지출</small><b class="dash-next" id="dashNext" tabindex="0" role="button" aria-pressed="false" title="눌러서 항목 가리기"></b><span class="sub" id="dashNextSub"></span></div></div>
@@ -1359,9 +1366,13 @@
     function applyDashBg() {
       const src = data && data.dashBg, img = $d('dashBg');
       if (src) { img.src = src; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
-      $d('dashHero').classList.toggle('custom', !!src); $d('dashBgReset').hidden = !src;
+      $d('dashHero').classList.toggle('custom', !!src); $d('dashBgReset').disabled = !src;
     }
     $d('dashBgBtn').onclick = () => $d('dashBgInput').click();
+    // 배경 설정은 평소엔 i 버튼만 보이고, 누르면 펼쳐져요.
+    const setDashTools = open => { $d('dashTools').classList.toggle('open', open); $d('dashInfo').setAttribute('aria-expanded', String(open)); $d('dashInfo').setAttribute('aria-label', open ? '배경 설정 닫기' : '배경 설정 보기'); };
+    $d('dashInfo').onclick = () => setDashTools(!$d('dashTools').classList.contains('open'));
+    document.addEventListener('click', e => { if ($d('dashTools').classList.contains('open') && !e.target.closest('#dashTools')) setDashTools(false); });
     $d('dashBgReset').onclick = () => { if (!data) return; delete data.dashBg; save(); applyDashBg(); };
     $d('dashBgInput').onchange = async () => {
       const file = $d('dashBgInput').files[0]; $d('dashBgInput').value = ''; if (!file || !data) return;
