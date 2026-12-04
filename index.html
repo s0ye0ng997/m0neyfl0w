@@ -331,6 +331,32 @@
       const text = { ok: '카카오 계정으로 모든 기기에 동기화됨', saving: '저장 중…', local: '이 기기(브라우저)에만 저장됨 · 카카오로 로그인하면 동기화돼요', fail: '이 기기에만 저장됨 · 다른 기기와 동기화되지 않아요', big: '데이터가 너무 커서 동기화하지 못했어요 · 이 기기에는 저장됨' }[state];
       el.textContent = (text || '') + (state === 'fail' && lastSyncError ? ` (${lastSyncError})` : ''); el.dataset.state = state;
     }
+    // 저장·동기화 실패를 관리자 화면에서 볼 수 있게 서버에 기록합니다(오류 종류·메시지만 보내고 내역은 보내지 않음).
+    // 인터넷이 끊겨 보내지 못하면 이 기기에 모아뒀다가 다음에 연결될 때 보냅니다.
+    const reportKey = 'money-flow-sync-reports', reportedAt = {};
+    let sendingReports = false;
+    function reportSync(kind, message) {
+      if (!sb || !kakaoUser) return;
+      const t = Date.now(); if (reportedAt[kind] && t - reportedAt[kind] < 300000) return; reportedAt[kind] = t;
+      let q = []; try { q = JSON.parse(store.get(reportKey) || '[]'); } catch {}
+      q.push({ uid: kakaoUser.id, kind, message: String(message || '').slice(0, 300), at: new Date(t).toISOString() });
+      store.set(reportKey, JSON.stringify(q.slice(-20)));
+      sendReports();
+    }
+    async function sendReports() {
+      if (!sb || !kakaoUser || sendingReports) return; sendingReports = true;
+      try {
+        let q = []; try { q = JSON.parse(store.get(reportKey) || '[]'); } catch {}
+        q = q.filter(r => r && r.uid === kakaoUser.id);
+        while (q.length) {
+          const r = q[0];
+          const { error } = await withTimeout(sb.rpc('report_sync_error', { p_kind: r.kind, p_message: r.message, p_user_agent: navigator.userAgent.slice(0, 300), p_occurred_at: r.at }), 8000, { error: { message: 'timeout' } });
+          if (error && error.code !== 'PGRST202') break;
+          q.shift();
+        }
+        if (q.length) store.set(reportKey, JSON.stringify(q)); else store.del(reportKey);
+      } catch {} finally { sendingReports = false; }
+    }
     let pending = null, saveTimer = null;
     const save = () => {
       if (!key || !data) return;
@@ -347,12 +373,13 @@
         let state = 'local', synced = false;
         if (job.ref && job.ok) {
           try { lastRemoteCt = vault.ct; await job.ref.set(vault); synced = true; state = 'ok'; }
-          catch (error) { lastSyncError = (error && (error.message || error.code)) || 'error'; state = error && error.code === 'invalid_argument' && JSON.stringify(vault).length > 240000 ? 'big' : 'fail'; }
+          catch (error) { lastSyncError = (error && (error.message || error.code)) || 'error'; state = error && error.code === 'invalid_argument' && JSON.stringify(vault).length > 240000 ? 'big' : 'fail'; reportSync(state === 'big' ? 'too_big' : 'sync_fail', lastSyncError); }
         } else if (job.ref) state = 'fail';
-        if (job.lk) store.set(job.lk, JSON.stringify({ ...vault, synced }));
+        if (job.lk && !store.set(job.lk, JSON.stringify({ ...vault, synced }))) reportSync('local_fail', 'localStorage write failed');
         lastSyncState = state;
+        if (state === 'ok') sendReports();
         if (!pending) setSync(state);
-      }).catch(() => setSync('fail'));
+      }).catch(e => { setSync('fail'); reportSync('save_fail', (e && (e.message || e.name)) || 'error'); });
       return saveChain;
     }
     const mergeData = (base, extra) => {
@@ -1251,6 +1278,7 @@
         }
         store.del(lockoutKey);
         remoteRef = ref; remoteOk = !!ref && remote !== undefined; localKey = lk;
+        if (ref && remote === undefined) reportSync('load_fail', lastSyncError); else if (remoteOk) sendReports();
         key = opened.k; vaultSalt = opened.salt; data = opened.data;
         let needsSave = migrated || (remote === null && remoteOk);
         if (remote) lastRemoteCt = remote.ct;

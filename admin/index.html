@@ -75,6 +75,14 @@
     .vault{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border:1px solid #e6edf8;border-radius:11px;margin-bottom:6px;font-size:13px}
     .vault code{font-size:12px;color:#53698a}
     .dlg-actions{display:flex;flex-wrap:wrap;gap:8px;padding:16px 22px;border-top:1px solid #e1eaf7;background:#f8fbff;border-radius:0 0 20px 20px}
+    .metric.alert{border-color:#f2c9d1;background:#fff7f8}.metric.alert .value{color:#b81f3c}
+    .sec-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:30px 0 12px;flex-wrap:wrap}.sec-title h2{font-size:20px;letter-spacing:-.05em;margin:0}
+    .metrics.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+    table.compact{min-width:0}.msg{max-width:340px;overflow:hidden;text-overflow:ellipsis;color:#53698a}
+    .badge.ok{background:#e3f6ea;color:#17703c}.badge.warn{background:#fff1dc;color:#8a5200}
+    .err-item{padding:9px 12px;border:1px solid #f2dde2;background:#fffafb;border-radius:11px;margin-bottom:6px;font-size:13px}.err-item .muted{font-size:12px}
+    @media (max-width:1100px){.metrics.four{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}}
     .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#142c52;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:40}
     @media (max-width:1100px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media (max-width:760px){.shell{padding:0 16px 48px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}.search{min-width:0;flex:1}.topbar{height:auto;padding:14px 0}.who{display:none}}
@@ -139,6 +147,32 @@
         </section>
       </div>
 
+      <div class="sec-title">
+        <h2>오류·동기화 현황</h2>
+        <select class="seg" id="syncDays" aria-label="오류 집계 기간"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="30">최근 30일</option></select>
+      </div>
+      <div class="metrics four" id="syncMetrics"></div>
+      <div class="split">
+        <section class="card">
+          <div class="card-heading"><h2>일별 오류</h2><small>카카오 로그인 사용자 기준</small></div>
+          <div class="chart" id="chartErrors"></div>
+        </section>
+        <section class="card">
+          <div class="card-heading"><h2>오류 종류별</h2></div>
+          <div class="table-wrap"><table class="compact"><thead><tr><th>종류</th><th>건수</th><th>사용자</th><th>마지막 발생</th></tr></thead><tbody id="kinds"></tbody></table></div>
+        </section>
+      </div>
+      <section class="card" style="margin-bottom:30px">
+        <div class="card-heading">
+          <h2>최근 오류 <small id="errCount"></small></h2>
+          <select class="seg" id="errKind" aria-label="오류 종류"><option value="">모든 종류</option></select>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>발생 시각</th><th>사용자</th><th>종류</th><th>메시지</th><th>기기</th><th>이후 상태</th></tr></thead><tbody id="errors"></tbody></table>
+        </div>
+        <div class="pager"><span id="errPageInfo"></span><div class="tools"><button class="btn" id="errPrev">이전</button><button class="btn" id="errNext">다음</button></div></div>
+      </section>
+
       <section class="card">
         <div class="card-heading">
           <h2>사용자 <small id="userCount"></small></h2>
@@ -149,6 +183,7 @@
               <option value="last_sign_in">최근 로그인순</option>
               <option value="last_saved">최근 저장순</option>
               <option value="size">저장 용량순</option>
+              <option value="errors">최근 오류순</option>
             </select>
           </div>
         </div>
@@ -169,6 +204,8 @@
       <dl class="kv" id="dlgInfo"></dl>
       <h3>저장 공간 (이름별)</h3>
       <div id="dlgVaults"></div>
+      <h3>최근 동기화 오류</h3>
+      <div id="dlgErrors"></div>
     </div>
     <div class="dlg-actions">
       <button class="btn" id="actBan"></button>
@@ -248,7 +285,7 @@
     $('copySql').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('grantSql').textContent); toast('복사했어요'); } catch { toast('직접 선택해서 복사하세요'); } });
 
     // ---------- 대시보드 ----------
-    async function loadAll() { await Promise.allSettled([loadOverview(), loadDaily(), loadUsers()]); $('updatedAt').textContent = '마지막 갱신 ' + fmtDate(new Date().toISOString()); }
+    async function loadAll() { await Promise.allSettled([loadOverview(), loadDaily(), loadSync(), loadErrors(), loadUsers()]); $('updatedAt').textContent = '마지막 갱신 ' + fmtDate(new Date().toISOString()); }
     $('refresh').addEventListener('click', loadAll);
 
     async function loadOverview() {
@@ -266,8 +303,8 @@
 
     async function loadDaily() {
       const rows = await rpc('admin_daily', { p_days: Number($('days').value) });
-      drawBars($('chartSignups'), rows.map(r => ({ day: r.day, v: Number(r.signups) })), '명 가입');
-      drawBars($('chartSaved'), rows.map(r => ({ day: r.day, v: Number(r.saved) })), '명 저장');
+      drawBars($('chartSignups'), rows.map(r => ({ day: r.day, v: Number(r.signups) })), '명');
+      drawBars($('chartSaved'), rows.map(r => ({ day: r.day, v: Number(r.saved) })), '명');
     }
     $('days').addEventListener('change', loadDaily);
 
@@ -293,9 +330,59 @@
         if (d.v > 0) svg.append(svgEl('path', { class: 'bar', d: `M${x},${H - B}V${top + r}Q${x},${top} ${x + r},${top}H${x + bw - r}Q${x + bw},${top} ${x + bw},${top + r}V${H - B}Z` }));
         if (i % every === 0 || i === data.length - 1) { const t = svgEl('text', { class: 'axis', x: x + bw / 2, y: H - 6, 'text-anchor': 'middle' }); t.textContent = d.day.slice(5).replace('-', '/'); svg.append(t); }
       });
-      const head = el('div', { class: 'total' }, '기간 합계 ', el('strong', { text: num(total) + '명' }));
+      const head = el('div', { class: 'total' }, '기간 합계 ', el('strong', { text: num(total) + unit }));
       host.replaceChildren(head, svg);
     }
+
+    // ---------- 오류·동기화 현황 ----------
+    const KINDS = { sync_fail: '서버 동기화 실패', load_fail: '불러오기 실패', too_big: '용량 초과', local_fail: '기기 저장 실패', save_fail: '저장 처리 오류' };
+    const kindName = k => KINDS[k] || k;
+    for (const [k, v] of Object.entries(KINDS)) $('errKind').append(el('option', { value: k, text: v }));
+    function device(ua) {
+      if (!ua) return '—';
+      const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '기타';
+      const br = /KAKAOTALK/i.test(ua) ? '카카오톡' : /NAVER/.test(ua) ? '네이버앱' : /SamsungBrowser/.test(ua) ? '삼성 인터넷' : /Edg\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : '';
+      return br ? `${os} · ${br}` : os;
+    }
+    async function loadSync() {
+      let o;
+      try { o = await rpc('admin_sync_overview', { p_days: Number($('syncDays').value) }); }
+      catch (e) { $('syncMetrics').replaceChildren(el('div', { class: 'error', style: 'grid-column:1/-1', text: isMissingFn(e) ? '오류 기록 기능이 아직 설치되지 않았어요. Supabase SQL Editor에서 supabase/admin.sql 을 다시 실행해 주세요.' : '불러오지 못했어요: ' + e.message })); throw e; }
+      const period = { 1: '오늘', 7: '최근 7일', 30: '최근 30일' }[o.days] || `최근 ${o.days}일`;
+      const tiles = [
+        ['지금 동기화 실패 중', num(o.users_failing) + '명', '마지막 오류 이후 아직 정상 저장이 없는 사용자', o.users_failing > 0],
+        [`오류 건수 (${period})`, num(o.errors) + '건', o.last_error_at ? `마지막 오류 ${ago(o.last_error_at)}` : '기록된 오류 없음'],
+        [`오류 발생 사용자 (${period})`, num(o.users_affected) + '명', `같은 기간 정상 저장 ${num(o.synced_users)}명`],
+        ['마지막 정상 저장', o.last_ok_at ? ago(o.last_ok_at) : '—', o.last_ok_at ? fmtDate(o.last_ok_at) : '저장 기록 없음'],
+      ];
+      $('syncMetrics').replaceChildren(...tiles.map(([l, v, n, alert]) => el('div', { class: 'metric' + (alert ? ' alert' : '') }, el('div', { class: 'label', text: l }), el('div', { class: 'value', text: v }), el('div', { class: 'note', text: n }))));
+      drawBars($('chartErrors'), (o.daily || []).map(d => ({ day: d.day, v: Number(d.errors) })), '건');
+      const kinds = o.by_kind || [];
+      $('kinds').replaceChildren(...(kinds.length ? kinds.map(k => el('tr', {}, el('td', { text: kindName(k.kind) }), el('td', { text: num(k.errors) + '건' }), el('td', { text: num(k.users) + '명' }), el('td', { text: ago(k.last_at), title: fmtDate(k.last_at) })))
+        : [el('tr', {}, el('td', { colspan: 4, class: 'empty', text: '이 기간에 기록된 오류가 없어요 👍' }))]));
+    }
+    $('syncDays').addEventListener('change', loadSync);
+
+    let errPage = 0;
+    const errRow = e => el('tr', {},
+      el('td', { text: fmtDate(e.occurred_at) }),
+      el('td', {}, el('div', { class: 'user' }, el('div', {}, el('b', { text: e.nickname || (e.email ? e.email.split('@')[0] : '이름 없음') }), el('span', { text: e.email || e.user_id.slice(0, 8) + '…' })))),
+      el('td', {}, el('span', { class: 'badge warn', text: kindName(e.kind) })),
+      el('td', {}, el('div', { class: 'msg', text: e.message || '—', title: e.message || '' })),
+      el('td', { text: device(e.user_agent), title: e.user_agent || '' }),
+      el('td', {}, el('span', { class: 'badge ' + (e.resolved ? 'ok' : 'banned'), text: e.resolved ? '이후 정상 저장됨' : '아직 미해결' })));
+    async function loadErrors() {
+      const rows = await rpc('admin_sync_errors', { p_kind: $('errKind').value || null, p_limit: PAGE, p_offset: errPage * PAGE });
+      const total = rows.length ? Number(rows[0].total_count) : 0;
+      $('errCount').textContent = `${num(total)}건`;
+      $('errors').replaceChildren(...(rows.length ? rows.map(errRow) : [el('tr', {}, el('td', { colspan: 6, class: 'empty', text: '기록된 오류가 없어요' }))]));
+      const from = total ? errPage * PAGE + 1 : 0, to = Math.min((errPage + 1) * PAGE, total);
+      $('errPageInfo').textContent = `${num(from)}–${num(to)} / ${num(total)}`;
+      $('errPrev').disabled = errPage === 0; $('errNext').disabled = to >= total;
+    }
+    $('errKind').addEventListener('change', () => { errPage = 0; loadErrors(); });
+    $('errPrev').addEventListener('click', () => { if (errPage > 0) { errPage--; loadErrors(); } });
+    $('errNext').addEventListener('click', () => { errPage++; loadErrors(); });
 
     // ---------- 사용자 목록 ----------
     async function loadUsers() {
@@ -308,7 +395,9 @@
         const status = el('td', {});
         if (u.is_admin) status.append(el('span', { class: 'badge admin', text: '관리자' }));
         if (isBanned(u)) status.append(el('span', { class: 'badge banned', text: '정지' }));
-        if (!u.is_admin && !isBanned(u)) status.append(el('span', { class: 'muted', text: '정상' }));
+        const failing = u.last_error_at && (!u.last_saved_at || new Date(u.last_error_at) > new Date(u.last_saved_at));
+        if (failing) status.append(el('span', { class: 'badge warn', text: '동기화 오류', title: `마지막 오류 ${fmtDate(u.last_error_at)}` }));
+        if (!u.is_admin && !isBanned(u) && !failing) status.append(el('span', { class: 'muted', text: '정상' }));
         return el('tr', {},
           el('td', {}, userCell(u)),
           el('td', {}, el('span', { class: 'badge ' + (u.provider === 'kakao' ? 'kakao' : 'plain'), text: u.provider === 'kakao' ? '카카오' : u.provider })),
@@ -332,14 +421,21 @@
     async function openUser(u) {
       current = u;
       $('dlgUser').replaceChildren(...userCell(u).childNodes);
-      const info = [['사용자 ID', u.id], ['이메일', u.email || '—'], ['로그인 방식', u.provider], ['가입', fmtDate(u.created_at)], ['최근 로그인', fmtDate(u.last_sign_in_at)], ['마지막 저장', fmtDate(u.last_saved_at)], ['상태', isBanned(u) ? '정지됨' : '정상']];
+      const info = [['사용자 ID', u.id], ['이메일', u.email || '—'], ['로그인 방식', u.provider], ['가입', fmtDate(u.created_at)], ['최근 로그인', fmtDate(u.last_sign_in_at)], ['마지막 저장', fmtDate(u.last_saved_at)], ['마지막 오류', fmtDate(u.last_error_at)], ['상태', isBanned(u) ? '정지됨' : '정상']];
       $('dlgInfo').replaceChildren(...info.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]));
       const self = me && u.id === me.id;
       $('actBan').textContent = isBanned(u) ? '정지 해제' : '이용 정지'; $('actBan').className = 'btn' + (isBanned(u) ? '' : ' danger'); $('actBan').disabled = self;
       $('actAdmin').textContent = u.is_admin ? '관리자 해제' : '관리자로 지정'; $('actAdmin').disabled = self;
       $('actDelete').disabled = self;
       $('dlgVaults').replaceChildren(el('p', { class: 'muted', text: '불러오는 중…' }));
+      $('dlgErrors').replaceChildren(el('p', { class: 'muted', text: '불러오는 중…' }));
       if (!$('dlg').open) $('dlg').showModal();
+      rpc('admin_sync_errors', { p_user: u.id, p_limit: 10 }).then(errs => {
+        $('dlgErrors').replaceChildren(...(errs.length ? errs.map(e => el('div', { class: 'err-item' },
+          el('b', { text: kindName(e.kind) }), ' ', el('span', { class: 'badge ' + (e.resolved ? 'ok' : 'banned'), text: e.resolved ? '해결됨' : '미해결' }),
+          el('div', { class: 'muted', text: `${fmtDate(e.occurred_at)} · ${device(e.user_agent)}${e.message ? ' · ' + e.message : ''}` })))
+          : [el('p', { class: 'muted', text: '기록된 오류가 없어요.' })]));
+      }).catch(e => $('dlgErrors').replaceChildren(el('div', { class: 'error', text: e.message })));
       try {
         const vaults = await rpc('admin_user_vaults', { p_user: u.id });
         $('dlgVaults').replaceChildren(...(vaults.length ? vaults.map(v => el('div', { class: 'vault' },
@@ -352,7 +448,7 @@
     }
     $('dlgClose').addEventListener('click', () => $('dlg').close());
     $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
-    async function act(fn, args, msg) { try { await rpc(fn, args); toast(msg); $('dlg').close(); loadOverview(); loadUsers(); } catch (e) { toast('실패: ' + e.message); } }
+    async function act(fn, args, msg) { try { await rpc(fn, args); toast(msg); $('dlg').close(); loadOverview(); loadSync(); loadErrors(); loadUsers(); } catch (e) { toast('실패: ' + e.message); } }
     $('actBan').addEventListener('click', () => { const ban = !isBanned(current); if (ban && !confirm(`'${nameOf(current)}' 님을 이용 정지할까요? 로그인과 동기화가 막힙니다.`)) return; act('admin_set_banned', { p_user: current.id, p_banned: ban }, ban ? '정지했어요' : '정지를 해제했어요'); });
     $('actAdmin').addEventListener('click', () => { const on = !current.is_admin; if (!confirm(on ? `'${nameOf(current)}' 님에게 관리자 권한을 줄까요?` : `'${nameOf(current)}' 님의 관리자 권한을 해제할까요?`)) return; act('admin_set_admin', { p_user: current.id, p_on: on }, on ? '관리자로 지정했어요' : '관리자 권한을 해제했어요'); });
     $('actDelete').addEventListener('click', () => { const typed = prompt(`계정과 서버에 저장된 모든 내역을 영구 삭제합니다.\n확인하려면 '삭제'라고 입력하세요.`); if (typed !== '삭제') return; act('admin_delete_user', { p_user: current.id }, '계정을 삭제했어요'); });

@@ -85,13 +85,99 @@ begin
   from days order by days.d;
 end $$;
 
+-- ───────── 오류·동기화 현황 ─────────
+-- 앱(카카오 로그인 사용자)이 저장·동기화에 실패하면 report_sync_error 로 기록합니다.
+-- 정상 저장 시각은 vaults.updated_at 을 그대로 씁니다.
+create table if not exists public.sync_errors (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  kind        text not null,
+  message     text,
+  user_agent  text,
+  occurred_at timestamptz not null default now(),
+  created_at  timestamptz not null default now()
+);
+create index if not exists sync_errors_occurred_idx on public.sync_errors (occurred_at desc);
+create index if not exists sync_errors_user_idx on public.sync_errors (user_id, occurred_at desc);
+alter table public.sync_errors enable row level security;
+revoke all on public.sync_errors from anon, authenticated;
+
+create or replace function public.report_sync_error(p_kind text, p_message text default null, p_user_agent text default null, p_occurred_at timestamptz default null)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); t timestamptz := least(coalesce(p_occurred_at, now()), now());
+begin
+  if uid is null then return; end if;
+  if p_kind not in ('sync_fail', 'load_fail', 'too_big', 'local_fail', 'save_fail') then return; end if;
+  if t < now() - interval '7 days' then t := now(); end if;
+  -- 같은 사용자·같은 종류는 1분에 한 번만, 하루 최대 200건
+  if exists (select 1 from public.sync_errors where user_id = uid and kind = p_kind and occurred_at > t - interval '1 minute' and occurred_at < t + interval '1 minute') then return; end if;
+  if (select count(*) from public.sync_errors where user_id = uid and created_at > now() - interval '1 day') >= 200 then return; end if;
+  insert into public.sync_errors(user_id, kind, message, user_agent, occurred_at)
+  values (uid, p_kind, left(p_message, 300), left(p_user_agent, 300), t);
+  delete from public.sync_errors where user_id = uid and occurred_at < now() - interval '180 days';
+end $$;
+
+-- 요약: 기간 내 오류 건수·사용자 수, 지금도 실패 중인 사용자(마지막 오류가 마지막 정상 저장보다 나중), 종류별·일별 집계
+create or replace function public.admin_sync_overview(p_days int default 7)
+returns json language plpgsql stable security definer set search_path = '' as $$
+declare r json; since timestamptz;
+begin
+  perform public._require_admin();
+  p_days := least(greatest(coalesce(p_days, 7), 1), 90);
+  since := ((now() at time zone 'Asia/Seoul')::date - (p_days - 1))::timestamp at time zone 'Asia/Seoul';
+  with last_err as (
+    select user_id, max(occurred_at) as at from public.sync_errors where occurred_at >= since group by user_id
+  ), last_ok as (
+    select user_id, max(updated_at::timestamptz) as at from public.vaults group by user_id
+  )
+  select json_build_object(
+    'days',            p_days,
+    'errors',          (select count(*) from public.sync_errors where occurred_at >= since),
+    'users_affected',  (select count(*) from last_err),
+    'users_failing',   (select count(*) from last_err e left join last_ok o using (user_id) where o.at is null or e.at > o.at),
+    'last_ok_at',      (select max(at) from last_ok),
+    'last_error_at',   (select max(occurred_at) from public.sync_errors),
+    'synced_users',    (select count(*) from last_ok where at >= since),
+    'by_kind', coalesce((select json_agg(k order by k.errors desc) from (
+        select kind, count(*) as errors, count(distinct user_id) as users, max(occurred_at) as last_at
+        from public.sync_errors where occurred_at >= since group by kind) k), '[]'::json),
+    'daily', (select json_agg(d order by d.day) from (
+        select g.day::date as day,
+               (select count(*) from public.sync_errors s where (s.occurred_at at time zone 'Asia/Seoul')::date = g.day::date) as errors,
+               (select count(distinct s.user_id) from public.sync_errors s where (s.occurred_at at time zone 'Asia/Seoul')::date = g.day::date) as users
+        from generate_series(since at time zone 'Asia/Seoul', now() at time zone 'Asia/Seoul', interval '1 day') g(day)) d)
+  ) into r;
+  return r;
+end $$;
+
+-- 최근 오류 목록 (p_user 를 주면 그 사용자만)
+create or replace function public.admin_sync_errors(p_kind text default null, p_user uuid default null, p_limit int default 50, p_offset int default 0)
+returns table(id bigint, user_id uuid, nickname text, email text, kind text, message text, user_agent text,
+              occurred_at timestamptz, resolved boolean, total_count bigint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public._require_admin();
+  return query
+  select s.id, s.user_id,
+         coalesce(u.raw_user_meta_data->>'nickname', u.raw_user_meta_data->>'name', u.raw_user_meta_data->>'full_name')::text,
+         coalesce(u.email, u.raw_user_meta_data->>'email')::text,
+         s.kind, s.message, s.user_agent, s.occurred_at,
+         exists (select 1 from public.vaults v where v.user_id = s.user_id and v.updated_at::timestamptz > s.occurred_at),
+         count(*) over ()
+  from public.sync_errors s left join auth.users u on u.id = s.user_id
+  where (nullif(p_kind, '') is null or s.kind = p_kind) and (p_user is null or s.user_id = p_user)
+  order by s.occurred_at desc
+  limit least(greatest(coalesce(p_limit, 50), 1), 200) offset greatest(coalesce(p_offset, 0), 0);
+end $$;
+
 -- 사용자 목록 (검색: 닉네임·이메일·ID)
+drop function if exists public.admin_users(text,int,int,text);
 create or replace function public.admin_users(p_search text default '', p_limit int default 50, p_offset int default 0, p_sort text default 'created')
 returns table(
   id uuid, nickname text, email text, avatar_url text, provider text,
   created_at timestamptz, last_sign_in_at timestamptz, banned_until timestamptz,
   vault_count bigint, vault_bytes bigint, last_saved_at timestamptz,
-  is_admin boolean, total_count bigint
+  is_admin boolean, last_error_at timestamptz, errors_7d bigint, total_count bigint
 )
 language plpgsql stable security definer set search_path = '' as $$
 declare q text := nullif(trim(coalesce(p_search, '')), '');
@@ -101,6 +187,9 @@ begin
   with v as (
     select user_id, count(*) as cnt, sum(pg_column_size(vault))::bigint as bytes, max(updated_at::timestamptz) as last_at
     from public.vaults group by user_id
+  ), e as (
+    select user_id, max(occurred_at) as last_at, count(*) filter (where occurred_at >= now() - interval '7 days') as cnt7
+    from public.sync_errors group by user_id
   ), base as (
     select u.id,
            coalesce(u.raw_user_meta_data->>'nickname', u.raw_user_meta_data->>'name', u.raw_user_meta_data->>'full_name',
@@ -110,8 +199,9 @@ begin
            coalesce(u.raw_app_meta_data->>'provider', 'email')::text as provider,
            u.created_at, u.last_sign_in_at, u.banned_until,
            coalesce(v.cnt, 0)::bigint as vault_count, coalesce(v.bytes, 0)::bigint as vault_bytes, v.last_at as last_saved_at,
-           exists (select 1 from public.admins a where a.user_id = u.id) as is_admin
-    from auth.users u left join v on v.user_id = u.id
+           exists (select 1 from public.admins a where a.user_id = u.id) as is_admin,
+           e.last_at as last_error_at, coalesce(e.cnt7, 0)::bigint as errors_7d
+    from auth.users u left join v on v.user_id = u.id left join e on e.user_id = u.id
   ), filtered as (
     select * from base b
     where q is null or b.nickname ilike '%' || q || '%' or b.email ilike '%' || q || '%' or b.id::text ilike q || '%'
@@ -121,6 +211,7 @@ begin
     case when p_sort = 'last_sign_in' then f.last_sign_in_at end desc nulls last,
     case when p_sort = 'last_saved'   then f.last_saved_at   end desc nulls last,
     case when p_sort = 'size'         then f.vault_bytes     end desc nulls last,
+    case when p_sort = 'errors'       then f.last_error_at   end desc nulls last,
     f.created_at desc
   limit least(greatest(coalesce(p_limit, 50), 1), 200) offset greatest(coalesce(p_offset, 0), 0);
 end $$;
@@ -176,7 +267,8 @@ do $$
 declare f text;
 begin
   foreach f in array array[
-    'is_admin()', 'claim_first_admin()', '_require_admin()', 'admin_overview()', 'admin_daily(int)',
+    'is_admin()', 'claim_first_admin()', '_require_admin()',
+    'report_sync_error(text,text,text,timestamptz)', 'admin_sync_overview(int)', 'admin_sync_errors(text,uuid,int,int)', 'admin_overview()', 'admin_daily(int)',
     'admin_users(text,int,int,text)', 'admin_user_vaults(uuid)', 'admin_delete_vault(text)',
     'admin_set_banned(uuid,boolean)', 'admin_set_admin(uuid,boolean)', 'admin_delete_user(uuid)'
   ] loop
