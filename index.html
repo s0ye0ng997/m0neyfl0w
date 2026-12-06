@@ -107,7 +107,7 @@
     .gate-help{text-align:center;font-size:12px;color:#879dba;margin:-4px 0 0}.gate-help button{border:0;background:none;padding:0;font:inherit;color:#5f7ea8;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
     .gate-legal{text-align:center;font-size:11.5px;color:#93a6c2;margin:-6px 0 0;line-height:1.6}.gate-legal a{color:#5f7ea8;text-underline-offset:3px}
     .gate-card{width:min(400px,100%);background:#fff;border:1px solid #dce6f5;border-radius:22px;padding:30px 26px;display:grid;gap:16px;box-shadow:0 24px 70px #103d911a}
-    .gate-card h1{margin:8px 0 0;font-size:26px;letter-spacing:-.04em}.gate-card p{margin:0;color:#627c9f;font-size:14px;line-height:1.6}
+    .gate-card h1{margin:8px 0 0;font-size:26px;letter-spacing:-.04em}.gate-card p{margin:0;color:#627c9f;font-size:14px;line-height:1.6;white-space:pre-line}.gate-card{word-break:keep-all;overflow-wrap:anywhere}.gate-card>.brand{justify-content:center}#gateTitle,#gateHint,.gate-card .kakao-note,.reset-box p,.gate-reset{text-align:center}.gate-card p,.gate-card label{text-wrap:pretty}
     .gate-card label{display:grid;gap:7px;font-size:14px;font-weight:700;color:#314d73}.gate-card label[hidden]{display:none}
     .gate-card input{font:inherit;font-size:16px;min-height:46px;border:1px solid #cbdcf2;border-radius:10px;padding:10px 12px;color:#142c52;width:100%}
     #gatePin,#gatePin2{letter-spacing:.4em}.gate-card input:focus-visible{outline:2px solid #1975ff;outline-offset:1px}
@@ -422,7 +422,9 @@
       <div><h1 id="gateTitle">로그인</h1><p id="gateHint">이름과 비밀번호를 입력하세요.</p></div>
       <div class="kakao-step">
         <button type="button" id="kakaoLogin" class="kakao-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3.5C6.75 3.5 2.5 6.84 2.5 10.96c0 2.66 1.77 5 4.44 6.32l-.9 3.3c-.08.3.26.54.52.37l3.94-2.6c.48.06.98.1 1.5.1 5.25 0 9.5-3.34 9.5-7.49S17.25 3.5 12 3.5z"/></svg>카카오로 로그인</button>
-        <p class="kakao-note">카카오로 로그인하면 PC와 휴대폰에서 같은 내역을 볼 수 있어요. 로그인은 이 기기에 기억돼요.</p>
+        <p class="kakao-note">카카오로 로그인하면 PC와 휴대폰에서
+같은 내역을 볼 수 있어요.
+로그인은 이 기기에 기억돼요.</p>
         <button type="button" id="localOnly" class="link">로그인 없이 이 기기에서만 쓰기</button>
       </div>
       <div class="kakao-account pin-step" id="kakaoAccount" hidden><span id="kakaoAccountText"></span><button type="button" id="kakaoSwitch" class="link"></button></div>
@@ -431,7 +433,10 @@
       <label id="gateConfirmField" class="pin-step" hidden>비밀번호 확인<input id="gatePin2" type="password" inputmode="numeric" maxlength="64" autocomplete="new-password"></label>
       <p id="gateError" class="gate-error" role="alert" hidden></p>
       <button id="gateSubmit" class="gate-submit pin-step" type="submit">로그인</button>
-      <div class="gate-reset pin-step" id="gateReset"><button type="button" id="resetStart" class="link">비밀번호를 잊으셨나요?</button><div id="resetBox" class="reset-box" hidden><p>비밀번호는 복구할 수 없어요. 초기화하면 위에 입력한 이름의 내역이 휴대폰·컴퓨터 등 모든 기기에서 삭제되고 새로 시작합니다. 다른 이름의 내역은 그대로예요.</p><button type="button" id="resetConfirm" class="danger">모든 데이터 삭제 후 새로 시작</button><button type="button" id="resetCancel" class="ghost">취소</button></div></div>
+      <div class="gate-reset pin-step" id="gateReset"><button type="button" id="resetStart" class="link">비밀번호를 잊으셨나요?</button><div id="resetBox" class="reset-box" hidden><p>비밀번호는 복구할 수 없어요.
+초기화하면 위에 입력한 이름의 내역이
+휴대폰·컴퓨터 등 모든 기기에서 삭제되고 새로 시작해요.
+다른 이름의 내역은 그대로예요.</p><button type="button" id="resetConfirm" class="danger">모든 데이터 삭제 후 새로 시작</button><button type="button" id="resetCancel" class="ghost">취소</button></div></div>
       <p class="gate-legal">이용하면 <a href="/terms.html" target="_blank" rel="noopener">이용약관</a>·<a href="/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의하게 돼요.</p>
       <p class="gate-help">로그인이 안 되거나 문제가 있나요? <button type="button" class="fb-open">의견·버그 보내기</button></p>
     </form>
@@ -624,6 +629,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=0a353cdab0"></script>
+  <script src="app.js?v=48e1dcc220"></script>
 </body>
 </html>

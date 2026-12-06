@@ -1774,7 +1774,7 @@
     mode = next;
     const setup = mode === 'setup', loading = mode === 'loading';
     $('gateTitle').textContent = loading ? '불러오는 중…' : setup ? '새로 시작하기' : '로그인';
-    $('gateHint').textContent = loading ? '저장된 내역을 확인하고 있어요.' : setup ? '이 이름으로 저장된 내역이 없어요. 처음 쓰는 이름이면 비밀번호를 한 번 더 입력해 새로 시작하세요. 이미 쓰던 이름이라면 이름과 비밀번호를 다시 확인해 주세요. 비밀번호는 복구할 수 없어요.' : '이름과 비밀번호를 입력하세요. 이름마다 내역이 따로 저장돼요.';
+    $('gateHint').textContent = loading ? '저장된 내역을 확인하고 있어요.' : setup ? '이 이름으로 저장된 내역이 없어요.\n처음 쓰는 이름이면 비밀번호를 한 번 더 입력해\n새로 시작하세요.\n이미 쓰던 이름이라면 이름과 비밀번호를\n다시 확인해 주세요. 비밀번호는 복구할 수 없어요.' : '이름과 비밀번호를 입력하세요.\n이름마다 내역이 따로 저장돼요.';
     $('gateConfirmField').hidden = !setup;
     $('gatePin').autocomplete = setup ? 'new-password' : 'current-password';
     $('gateSubmit').textContent = loading ? '잠시만요…' : setup ? '시작하기' : '로그인';
@@ -1791,7 +1791,7 @@
     gateForm.dataset.step = step;
     if (step === 'kakao') {
       $('gateTitle').textContent = '로그인';
-      $('gateHint').textContent = oauthError ? '' : '카카오 계정으로 로그인한 다음, 이름과 비밀번호로 내역을 열어요.';
+      $('gateHint').textContent = oauthError ? '' : '카카오 계정으로 로그인한 다음,\n이름과 비밀번호로 내역을 열어요.';
       if (oauthError) showError(`카카오 로그인에 실패했어요. (${oauthError.slice(0, 120)})`);
     } else if (step === 'loading') {
       $('gateTitle').textContent = '불러오는 중…'; $('gateHint').textContent = '로그인 상태를 확인하고 있어요.';
@@ -1811,13 +1811,13 @@
       if (key) return;
       setMode('login');
       setStep(kakaoUser || store.get(modeKey) === 'local' || !sb ? 'pin' : 'kakao');
-      if (reason === 'idle') $('gateHint').textContent = '한동안 사용하지 않아 자동으로 잠겼습니다. 비밀번호를 다시 입력하세요.';
-      if (reason === 'changed') $('gateHint').textContent = '다른 기기에서 비밀번호나 데이터가 바뀌어 잠겼습니다. 다시 로그인하세요.';
+      if (reason === 'idle') $('gateHint').textContent = '한동안 사용하지 않아 자동으로 잠겼어요.\n비밀번호를 다시 입력하세요.';
+      if (reason === 'changed') $('gateHint').textContent = '다른 기기에서 비밀번호나 데이터가 바뀌어 잠겼어요.\n다시 로그인하세요.';
       if (lockoutLeft()) showLockout();
       (gateForm.dataset.step === 'pin' ? ($('gateName').value ? $('gatePin') : $('gateName')) : $('kakaoLogin')).focus();
     });
-    if (reason === 'idle') $('gateHint').textContent = '한동안 사용하지 않아 자동으로 잠겼습니다. 다시 로그인하세요.';
-    if (reason === 'changed') $('gateHint').textContent = '다른 기기에서 비밀번호나 데이터가 바뀌어 잠겼습니다. 다시 로그인하세요.';
+    if (reason === 'idle') $('gateHint').textContent = '한동안 사용하지 않아 자동으로 잠겼어요.\n다시 로그인하세요.';
+    if (reason === 'changed') $('gateHint').textContent = '다른 기기에서 비밀번호나 데이터가 바뀌어 잠겼어요.\n다시 로그인하세요.';
     if (lockoutLeft()) showLockout();
   }
   function lockoutLeft() {
@@ -2113,7 +2113,7 @@
     [vaultKey + '-' + id, vaultKey + '-' + id + '-backup', lockoutKey].forEach(store.del);
     $('resetConfirm').disabled = false;
     clearInterval(lockTimer); setMode('login'); $('gatePin').value = '';
-    $('gateHint').textContent = `'${name}' 이름의 내역을 지웠어요. 같은 이름으로 로그인하면 새 비밀번호로 다시 시작할 수 있어요.`;
+    $('gateHint').textContent = `'${name}' 이름의 내역을 지웠어요.\n같은 이름으로 로그인하면\n새 비밀번호로 다시 시작할 수 있어요.`;
     $('gatePin').focus();
   });
   $('gateName').addEventListener('input', () => { if (mode === 'setup') setMode('login'); });
