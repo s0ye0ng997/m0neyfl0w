@@ -1,4 +1,5 @@
--- M0NEY FL0W 서버 잠금키 (Supabase SQL Editor에서 한 번 실행하세요. 여러 번 실행해도 안전합니다.)
+-- M0NEY FL0W 서버 잠금키 + 카카오 계정으로 비밀번호 다시 정하기
+-- (Supabase SQL Editor에서 한 번 실행하세요. 여러 번 실행해도 안전합니다.)
 -- 카카오로 로그인한 본인에게만, 시도 횟수를 제한하며 ‘서버 비밀 값으로 만든 HMAC’을 돌려줘요.
 -- 브라우저는 (이름+비밀번호로 만든 값) + (이 HMAC)을 합쳐 암호화 키를 만들어요.
 -- 그래서 암호화된 데이터(vaults)가 새어 나가도, 서버 비밀 값 없이는 비밀번호를 대입해 풀 수 없고,
@@ -46,8 +47,49 @@ end $$;
 revoke all on function public.unlock_key(text) from public, anon;
 grant execute on function public.unlock_key(text) to authenticated;
 
+-- 4) 비밀번호 복구용 서버 비밀 값(32바이트) — 잠금키와 따로 보관
+do $$
+begin
+  if not exists (select 1 from vault.secrets where name = 'm0neyfl0w_recovery_key') then
+    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'm0neyfl0w_recovery_key', 'M0NEY FL0W 비밀번호 복구 열쇠 (지우거나 바꾸면 기존 내역의 카카오 복구가 안 됩니다)');
+  end if;
+end $$;
+
+create table if not exists public.recovery_attempts (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  at      timestamptz not null default now()
+);
+create index if not exists recovery_attempts_user_at on public.recovery_attempts (user_id, at desc);
+alter table public.recovery_attempts enable row level security;
+revoke all on public.recovery_attempts from anon, authenticated;
+
+-- 5) 복구 열쇠 함수: 카카오로 로그인한 본인에게만, (본인 계정 + 저장소 이름)에 묶인 값을 돌려줘요.
+--    다른 계정의 저장소 이름을 넣어도 그 계정의 열쇠는 나오지 않아요. 1시간 30회·하루 100회까지.
+create or replace function public.recovery_key(p_name_id text)
+returns text language plpgsql volatile security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  secret text;
+begin
+  if uid is null then raise exception 'login_required'; end if;
+  if p_name_id is null or p_name_id !~ '^(v-[0-9a-f]{32}|vault)$' then raise exception 'bad_name'; end if;
+  if (select count(*) from public.recovery_attempts where user_id = uid and at > now() - interval '1 hour') >= 30
+     or (select count(*) from public.recovery_attempts where user_id = uid and at > now() - interval '1 day') >= 100 then
+    raise exception 'too_many';
+  end if;
+  insert into public.recovery_attempts(user_id) values (uid);
+  delete from public.recovery_attempts where user_id = uid and at < now() - interval '2 days';
+  select decrypted_secret into secret from vault.decrypted_secrets where name = 'm0neyfl0w_recovery_key';
+  if secret is null then raise exception 'not_ready'; end if;
+  return encode(extensions.hmac(convert_to('m0neyfl0w-recovery:' || uid::text || ':' || p_name_id, 'utf8'), decode(secret, 'hex'), 'sha256'), 'hex');
+end $$;
+revoke all on function public.recovery_key(text) from public, anon;
+grant execute on function public.recovery_key(text) to authenticated;
+
 commit;
 
--- 확인용: true 가 나오면 준비 끝 (서버 비밀 값 자체는 보이지 않아요)
+-- 확인용: 네 칸 모두 true 가 나오면 준비 끝 (서버 비밀 값 자체는 보이지 않아요)
 select exists (select 1 from vault.secrets where name = 'm0neyfl0w_unlock_pepper') as pepper_ready,
-       has_function_privilege('authenticated', 'public.unlock_key(text)', 'execute') as can_call;
+       has_function_privilege('authenticated', 'public.unlock_key(text)', 'execute') as can_call,
+       exists (select 1 from vault.secrets where name = 'm0neyfl0w_recovery_key') as recovery_ready,
+       has_function_privilege('authenticated', 'public.recovery_key(text)', 'execute') as can_recover;

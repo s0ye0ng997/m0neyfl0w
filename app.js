@@ -53,11 +53,11 @@
   // 카카오 로그인 사용자는 ‘서버 잠금키’를 더해요: 서버가 로그인한 본인에게만, 시도 횟수를 제한하며 비밀 값(HMAC)을 돌려줘요.
   // 그래서 암호화된 데이터가 새어 나가도 서버 비밀 값 없이는 비밀번호를 대입해 풀 수 없어요.
   const KDF_OLD = 310000, KDF_NEW = 600000;
-  let keyMeta = { it: KDF_OLD, sk: 0 }, pinStrong = false;
+  let keyMeta = { it: KDF_OLD, sk: 0 }, pinStrong = false, currentNameKey = null;
   const toHex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
   const fromHex = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
   const joinBytes = (a, b) => { const out = new Uint8Array(a.length + b.length); out.set(a); out.set(b, a.length); return out; };
-  const metaOf = vault => ({ it: Number(vault && vault.it) || KDF_OLD, sk: vault && vault.sk ? 1 : 0 });
+  const metaOf = vault => ({ it: Number(vault && vault.it) || KDF_OLD, sk: vault && vault.sk ? 1 : 0, ...(vault && vault.sk && vault.rw && vault.rw.ct ? { rw: vault.rw } : {}) });
   // 숫자 6자리, 또는 영문과 숫자를 섞은 8자 이상
   const pinOk = p => /^\d{6}$/.test(p) || (p.length >= 8 && p.length <= 64 && /[A-Za-z]/.test(p) && /\d/.test(p));
   let fetchServerMac = async proofHex => {
@@ -71,11 +71,45 @@
     const base = await crypto.subtle.importKey('raw', te.encode(`${name}\n${pin}`), 'PBKDF2', false, ['deriveBits', 'deriveKey']);
     const pb = { name: 'PBKDF2', salt, iterations: meta.it || KDF_OLD, hash: 'SHA-256' };
     if (!meta.sk) return crypto.subtle.deriveKey(pb, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    const bits = new Uint8Array(await crypto.subtle.deriveBits(pb, base, 256));
+    return keyFromBits(new Uint8Array(await crypto.subtle.deriveBits(pb, base, 256)), salt);
+  }
+  // 서버 잠금키 방식: (이름+비밀번호로 만든 값) + 서버 HMAC → 암호화 키. 카카오 복구용으로 그 값을 키 옆에 기억해 둬요(메모리에만).
+  const keyBits = new WeakMap();
+  async function keyFromBits(bits, salt) {
     const proof = toHex(await crypto.subtle.digest('SHA-256', joinBytes(te.encode('m0neyfl0w-proof:'), bits)));
     const mac = fromHex(await fetchServerMac(proof));
     const ikm = await crypto.subtle.importKey('raw', joinBytes(bits, mac), 'HKDF', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt, info: te.encode('m0neyfl0w-vault-v3') }, ikm, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    const k = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt, info: te.encode('m0neyfl0w-vault-v3') }, ikm, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    keyBits.set(k, bits); return k;
+  }
+  // 카카오 계정으로 비밀번호 다시 정하기: 위의 값을 ‘복구 열쇠’로 잠가(rw) 금고에 함께 저장해요.
+  // 복구 열쇠는 서버 비밀 값 + 카카오 계정 + 이름으로만 만들어져서, 같은 카카오 계정으로 로그인한 본인만 받을 수 있어요.
+  let fetchRecoveryMac = async nameKey => {
+    if (!sb || !kakaoUser) throw Object.assign(new Error('offline'), { server: true });
+    const { data, error } = await withTimeout(sb.rpc('recovery_key', { p_name_id: nameKey }), 12000, { error: { message: 'timeout' } });
+    if (error) throw Object.assign(new Error(error.message || 'server'), { server: true, busy: /too_many/.test(error.message || '') });
+    if (!/^[0-9a-f]{64}$/.test(data || '')) throw Object.assign(new Error('bad'), { server: true });
+    return data;
+  };
+  async function recoveryKey(nameKey) {
+    const ikm = await crypto.subtle.importKey('raw', fromHex(await fetchRecoveryMac(nameKey)), 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: te.encode(nameKey), info: te.encode('m0neyfl0w-recovery-v1') }, ikm, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function makeRw(k, nameKey) {
+    const bits = keyBits.get(k); if (!bits) return null;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(nameKey) }, await recoveryKey(nameKey), bits);
+    return { iv: toB64(iv), ct: toB64(ct) };
+  }
+  async function openRw(vault, nameKey) {
+    const bits = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(vault.rw.iv), additionalData: te.encode(nameKey) }, await recoveryKey(nameKey), fromB64(vault.rw.ct)));
+    return keyFromBits(bits, fromB64(vault.salt));
+  }
+  // 새 키를 만들 때 복구 열쇠(rw)도 함께 만들어 붙여요. 서버에 닿지 않으면 붙이지 않고, 다음 로그인 때 다시 시도해요.
+  async function withRw(k, meta) {
+    if (!meta.sk || !kakaoUser || !currentNameKey) return meta;
+    try { const rw = await makeRw(k, currentNameKey); if (rw) return { ...meta, rw }; } catch {}
+    return { ...meta };
   }
   // 내역은 압축 → 암호화한 뒤, Claude 저장소(모든 기기 공용)와 이 기기에 함께 저장합니다.
   const streamBytes = (bytes, transform) => new Response(new Blob([bytes]).stream().pipeThrough(transform)).arrayBuffer().then(b => new Uint8Array(b));
@@ -84,7 +118,7 @@
     if (window.CompressionStream) { bytes = await streamBytes(bytes, new CompressionStream('deflate-raw')); z = 1; }
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, bytes);
-    return { v: 2, z, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct), at: Date.now(), ...(meta.it !== KDF_OLD ? { it: meta.it } : {}), ...(meta.sk ? { sk: 1 } : {}) };
+    return { v: 2, z, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct), at: Date.now(), ...(meta.it !== KDF_OLD ? { it: meta.it } : {}), ...(meta.sk ? { sk: 1 } : {}), ...(meta.sk && meta.rw ? { rw: meta.rw } : {}) };
   }
   async function unseal(k, vault) {
     let bytes = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(vault.iv) }, k, fromB64(vault.ct)));
@@ -94,7 +128,7 @@
   const readLocal = k => { try { const v = JSON.parse(store.get(k) || 'null'); return v && v.ct ? v : null; } catch { return null; } };
   const withTimeout = (promise, ms, fallback) => Promise.race([promise, new Promise(resolve => setTimeout(() => resolve(fallback), ms))]);
   // 이름마다 따로 저장합니다. 저장 위치 이름은 이름을 해시한 값이라 이름 자체는 저장되지 않습니다.
-  let lastSyncError = '', remoteCol = null, remoteRef = null, localKey = null, remoteOk = false, lastRemoteCt = null, unsubscribe = null, lastSyncState = '';
+  let adoptedCount = 0, lastSyncError = '', remoteCol = null, remoteRef = null, localKey = null, remoteOk = false, lastRemoteCt = null, unsubscribe = null, lastSyncState = '';
   // 카카오 로그인(Supabase)으로 기기 간 동기화. 내역은 비밀번호로 암호화한 상태로만 서버에 저장됩니다.
   const SUPABASE_URL = 'https://xinlvvuohkhszokaolvc.supabase.co', SUPABASE_KEY = 'sb_publishable_VjRfgnb-pUjfFYjBLfsc0w_28rvF1Ke';
   const modeKey = 'money-flow-login-mode', lastNameKey = 'money-flow-last-name';
@@ -208,8 +242,24 @@
       kakaoUser = session.user;
       const uid = session.user.id;
       remoteCol = { doc: nameKey => supabaseDoc(uid, nameKey) };
+      adoptedCount = await withTimeout(adoptLocalVaults(), 10000, 0);
     } catch {}
   })();
+  // 로그인 없이 쓰다가 카카오로 연결하면: 이 기기에만 있던 내역(이름별)을 암호화된 그대로 카카오 계정에 올려요.
+  // 서버에 같은 이름의 내역이 이미 있으면 올리지 않고, 그 이름으로 로그인할 때 합쳐요(비밀번호가 같을 때).
+  async function adoptLocalVaults() {
+    let n = 0; const ids = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const m = /^money-flow-vault-v1-([0-9a-f]{32})$/.exec(localStorage.key(i) || ''); if (m) ids.push(m[1]); } } catch {}
+    for (const id of ids) {
+      const lk = vaultKey + '-' + id, v = readLocal(lk);
+      if (!v || v.synced === true) continue;
+      const ref = remoteCol.doc('v-' + id), remote = await fetchDoc(ref);
+      if (remote !== null) continue;
+      const { synced, ...vault } = v;
+      try { await ref.set(vault); store.set(lk, JSON.stringify({ ...vault, synced: true })); n++; } catch {}
+    }
+    return n;
+  }
   // 결과: 저장된 금고 객체, null(없음), undefined(연결 불가)
   async function fetchDoc(ref) {
     if (!ref) return undefined;
@@ -232,8 +282,10 @@
   }
   function setSync(state) {
     const el = document.getElementById('syncStatus'); if (!el) return;
-    const text = { ok: '카카오 계정으로 모든 기기에 동기화됨', saving: '저장 중…', local: '이 기기(브라우저)에만 저장됨 · 카카오로 로그인하면 동기화돼요', fail: '이 기기에만 저장됨 · 다른 기기와 동기화되지 않아요', big: '데이터가 너무 커서 동기화하지 못했어요 · 이 기기에는 저장됨' }[state];
+    const text = { ok: '카카오 계정으로 모든 기기에 동기화됨', saving: '저장 중…', local: '이 기기(브라우저)에만 저장됨 · 설정에서 카카오를 연결하면 모든 기기에 저장돼요', fail: '이 기기에만 저장됨 · 다른 기기와 동기화되지 않아요', big: '데이터가 너무 커서 동기화하지 못했어요 · 이 기기에는 저장됨' }[state];
     el.textContent = (text || '') + (state === 'fail' && lastSyncError ? ` (${lastSyncError})` : ''); el.dataset.state = state;
+    // 저장이 끝나면 설정 탭의 보안 상태(서버 잠금키·카카오 복구)도 새로 고쳐요.
+    if (state !== 'saving') { try { renderSettings(); } catch {} }
   }
   // 저장·동기화 실패를 관리자 화면에서 볼 수 있게 서버에 기록합니다(오류 종류·메시지만 보내고 내역은 보내지 않음).
   // 인터넷이 끊겨 보내지 못하면 이 기기에 모아뒀다가 다음에 연결될 때 보냅니다.
@@ -1027,7 +1079,9 @@
   function renderSettings() {
     if (!data) return;
     $d('pwStatus').innerHTML = (pinStrong ? '<span class="good">영문+숫자 비밀번호</span>' : '<span class="warn">숫자 6자리</span> · 영문+숫자 8자 이상으로 바꾸면 더 안전해요')
-      + ' · 서버 잠금키 ' + (keyMeta.sk ? '<span class="good">켜짐</span>' : remoteRef ? '켜는 중' : '없음(이 기기에서만 쓰기)');
+      + ' · 서버 잠금키 ' + (keyMeta.sk ? '<span class="good">켜짐</span>' : remoteRef ? '켜는 중' : '없음(이 기기에서만 쓰기)')
+      + ' · 카카오로 복구 ' + (keyMeta.rw ? '<span class="good">가능</span>' : remoteRef ? '준비 중' : '불가(카카오 연결 필요)');
+    $d('setKakaoRow').hidden = !!kakaoUser;
     const box = $d('setRanges'), opts = $d('setRangeOpts').innerHTML;
     if (!box.children.length) box.innerHTML = RANGE_ITEMS.map(([k, name, where]) => `<label class="set-range" data-k="${k}"><span><b>${name}</b><small>${where}</small></span><select aria-label="${name} 기간 기준">${opts}</select><span class="set-now"></span></label>`).join('');
     box.querySelectorAll('.set-range').forEach(row => {
@@ -1061,6 +1115,12 @@
   });
   $d('setTitleReset').addEventListener('click', () => { if (!data) return; delete data.title; $d('setTitle').value = ''; save(); render(); flashSaved('setTitleSaved'); });
   $d('setGuide').addEventListener('click', () => $d('guideOpen').click());
+  // 로그인 없이 쓰던 중 카카오 연결: 지금 내역을 저장해 두고 카카오 로그인으로 넘어가요. 돌아오면 이 기기의 내역이 카카오 계정에 올라가요.
+  $d('setKakao').addEventListener('click', async () => {
+    $d('setKakao').disabled = true;
+    try { await flush(); } catch {}
+    store.del(modeKey); startKakaoLogin().finally(() => { $d('setKakao').disabled = false; });
+  });
   // 비밀번호 바꾸기: 지금 비밀번호를 확인한 뒤, 새 비밀번호로 만든 새 키(60만 번 + 서버 잠금키)로 다시 암호화해 저장해요.
   const pwReset = () => { ['pwOld', 'pwNew', 'pwNew2'].forEach(id => { $d(id).value = ''; }); $d('pwError').hidden = true; $d('pwMeter').textContent = ''; };
   $d('pwChangeBtn').addEventListener('click', () => { pwReset(); $d('pwSaved').hidden = true; $d('pwForm').hidden = false; $d('pwOld').focus(); });
@@ -1085,7 +1145,7 @@
       if (!check) { err('지금 비밀번호가 맞지 않아요.'); $d('pwOld').value = ''; $d('pwOld').focus(); return; }
       const want = { it: KDF_NEW, sk: remoteRef && remoteOk ? 1 : 0 }, salt = crypto.getRandomValues(new Uint8Array(16));
       let k; try { k = await deriveKey(name, nw, salt, want); } catch { want.sk = 0; k = await deriveKey(name, nw, salt, want); }
-      key = k; vaultSalt = salt; keyMeta = want; pinStrong = !/^\d{6}$/.test(nw);
+      key = k; vaultSalt = salt; keyMeta = await withRw(k, want); pinStrong = !/^\d{6}$/.test(nw);
       save(); await flush(); pwReset(); $d('pwForm').hidden = true; $d('pwSaved').hidden = false; renderSettings();
     } catch { err('비밀번호를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'); }
     finally { $d('pwSave').disabled = false; $d('pwSave').textContent = '바꾸기'; }
@@ -1768,19 +1828,22 @@
 
   const gate = document.getElementById('gate'), shell = document.querySelector('.shell'), gateForm = document.getElementById('gateForm');
   const $ = id => document.getElementById(id);
-  let mode = 'login', lockTimer = null, setupName = null;
+  let mode = 'login', lockTimer = null, setupName = null, recovering = null;
   function showError(message) { $('gateError').textContent = message; $('gateError').hidden = !message; }
   function setMode(next) {
     mode = next;
-    const setup = mode === 'setup', loading = mode === 'loading';
-    $('gateTitle').textContent = loading ? '불러오는 중…' : setup ? '새로 시작하기' : '로그인';
+    const recover = mode === 'recover', setup = mode === 'setup' || recover, loading = mode === 'loading';
+    $('gateTitle').textContent = loading ? '불러오는 중…' : recover ? '새 비밀번호 정하기' : setup ? '새로 시작하기' : '로그인';
     $('gateHint').textContent = loading ? '저장된 내역을 확인하고 있어요.' : setup ? '이 이름으로 저장된 내역이 없어요.\n처음 쓰는 이름이면 비밀번호를 한 번 더 입력해\n새로 시작하세요.\n이미 쓰던 이름이라면 이름과 비밀번호를\n다시 확인해 주세요. 비밀번호는 복구할 수 없어요.' : '이름과 비밀번호를 입력하세요.\n이름마다 내역이 따로 저장돼요.';
     $('gateConfirmField').hidden = !setup;
     $('gatePin').autocomplete = setup ? 'new-password' : 'current-password';
-    $('gateSubmit').textContent = loading ? '잠시만요…' : setup ? '시작하기' : '로그인';
+    if (recover) $('gateHint').textContent = '카카오 계정으로 본인 확인이 됐어요.\n새 비밀번호를 두 번 입력해 주세요.\n내역은 그대로 남아요.';
+    $('gateSubmit').textContent = loading ? '잠시만요…' : recover ? '바꾸고 시작하기' : setup ? '시작하기' : '로그인';
     $('gateSubmit').disabled = loading;
+    if (recover) clearInterval(lockTimer);
+    if (!recover) recovering = null;
     $('gateReset').hidden = setup || loading;
-    $('resetBox').hidden = true;
+    $('resetBox').hidden = true; $('recoverBox').hidden = true;
     showError('');
   }
   function kakaoName() {
@@ -1811,6 +1874,7 @@
       if (key) return;
       setMode('login');
       setStep(kakaoUser || store.get(modeKey) === 'local' || !sb ? 'pin' : 'kakao');
+      if (adoptedCount && kakaoUser) $('gateHint').textContent = `이 기기에만 있던 내역 ${adoptedCount}개를\n카카오 계정에 저장했어요.\n같은 이름·비밀번호로 로그인하세요.`;
       if (reason === 'idle') $('gateHint').textContent = '한동안 사용하지 않아 자동으로 잠겼어요.\n비밀번호를 다시 입력하세요.';
       if (reason === 'changed') $('gateHint').textContent = '다른 기기에서 비밀번호나 데이터가 바뀌어 잠겼어요.\n다시 로그인하세요.';
       if (lockoutLeft()) showLockout();
@@ -1937,7 +2001,7 @@
     }
   }
   function lock(reason) {
-    keyMeta = { it: KDF_OLD, sk: 0 }; pinStrong = false; $d('pwForm').hidden = true; ['pwOld', 'pwNew', 'pwNew2'].forEach(id => { $d(id).value = ''; });
+    keyMeta = { it: KDF_OLD, sk: 0 }; pinStrong = false; currentNameKey = null; $d('pwForm').hidden = true; ['pwOld', 'pwNew', 'pwNew2'].forEach(id => { $d(id).value = ''; });
     document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; $d('setTitle').value = '';
     closeGuide();
     if (dialog.open) dialog.close();
@@ -1960,15 +2024,27 @@
     event.preventDefault();
     if (!window.crypto || !crypto.subtle) { showError('이 브라우저에서는 암호화 기능을 쓸 수 없습니다.'); return; }
     if (mode === 'login' && lockoutLeft()) { showLockout(); return; }
+    if (mode === 'recover' && (!recovering || recovering.name !== $('gateName').value.trim())) { setMode('login'); return; }
     const name = $('gateName').value.trim(), pin = $('gatePin').value;
     if (!name) { showError('이름을 입력해 주세요.'); $('gateName').focus(); return; }
-    if (!pinOk(pin)) { showError(mode === 'setup' ? '비밀번호는 숫자 6자리, 또는 영문+숫자 8자 이상으로 정해 주세요.' : '비밀번호는 숫자 6자리, 또는 영문+숫자 8자 이상이에요.'); $('gatePin').focus(); return; }
-    if (mode === 'setup' && pin !== $('gatePin2').value) { showError('비밀번호 확인이 일치하지 않습니다.'); $('gatePin2').focus(); return; }
+    if (!pinOk(pin)) { showError(mode !== 'login' ? '비밀번호는 숫자 6자리, 또는 영문+숫자 8자 이상으로 정해 주세요.' : '비밀번호는 숫자 6자리, 또는 영문+숫자 8자 이상이에요.'); $('gatePin').focus(); return; }
+    if ((mode === 'setup' || mode === 'recover') && pin !== $('gatePin2').value) { showError('비밀번호 확인이 일치하지 않습니다.'); $('gatePin2').focus(); return; }
     showError(''); $('gateSubmit').disabled = true; $('gateSubmit').textContent = '확인 중…';
     try {
       await withTimeout(remoteReady, 10000);
       const id = await nameId(name);
       const ref = remoteCol ? remoteCol.doc('v-' + id) : null, lk = vaultKey + '-' + id;
+      if (mode === 'recover') {
+        // 카카오로 확인한 내역을 새 비밀번호로 다시 잠가 저장해요. 다른 기기는 새 비밀번호로 다시 로그인하게 돼요.
+        const r = recovering, salt = crypto.getRandomValues(new Uint8Array(16)), want = { it: KDF_NEW, sk: 1 };
+        let k; try { k = await deriveKey(name, pin, salt, want); } catch (e) { showError(e && e.busy ? '시도가 너무 많아요. 15분쯤 뒤에 다시 시도해 주세요.' : '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'); return; }
+        currentNameKey = r.nk; remoteRef = r.ref; remoteOk = true; localKey = r.lk; lastRemoteCt = r.ct;
+        key = k; vaultSalt = salt; keyMeta = await withRw(k, want); data = r.data; pinStrong = !/^\d{6}$/.test(pin);
+        store.del(lockoutKey); store.del(lk + '-backup'); recovering = null;
+        save(); await flush();
+        unlock(name);
+        return;
+      }
       if (mode === 'setup') {
         if (name !== setupName) { setMode('login'); return; }
         const remote = await fetchDoc(ref);
@@ -1978,7 +2054,9 @@
         vaultSalt = crypto.getRandomValues(new Uint8Array(16));
         // 새 금고: 60만 번 + (카카오 로그인이면) 서버 잠금키. 서버에 닿지 않으면 서버 잠금키 없이 만들고, 다음 로그인 때 다시 올려요.
         keyMeta = { it: KDF_NEW, sk: ref ? 1 : 0 };
+        currentNameKey = 'v-' + id;
         try { key = await deriveKey(name, pin, vaultSalt, keyMeta); } catch { keyMeta = { it: KDF_NEW, sk: 0 }; key = await deriveKey(name, pin, vaultSalt, keyMeta); }
+        keyMeta = await withRw(key, keyMeta);
         pinStrong = !/^\d{6}$/.test(pin);
         // 새로 만드는 이름은 늘 빈 상태(내역·카드값·적금·대출 0)로 시작해요. 이 기기에 남은 다른 기록은 가져오지 않아요.
         data = normalize(null);
@@ -2013,7 +2091,9 @@
       store.del(lockoutKey);
       remoteRef = ref; remoteOk = !!ref && remote !== undefined; localKey = lk;
       if (ref && remote === undefined) reportSync('load_fail', lastSyncError); else if (remoteOk) sendReports();
-      key = opened.k; vaultSalt = opened.salt; data = opened.data; keyMeta = opened.meta || { it: KDF_OLD, sk: 0 }; pinStrong = !/^\d{6}$/.test(pin);
+      key = opened.k; vaultSalt = opened.salt; data = opened.data; keyMeta = opened.meta || { it: KDF_OLD, sk: 0 }; pinStrong = !/^\d{6}$/.test(pin); currentNameKey = 'v-' + id;
+      // 예전 내역(옛 이름 저장소에서 옮긴 것)은 새 저장소 이름에 맞는 복구 열쇠를 다시 만들어요.
+      if (migrated && keyMeta.rw) { const { rw, ...rest } = keyMeta; keyMeta = rest; }
       let needsSave = migrated || (remote === null && remoteOk);
       if (remote) lastRemoteCt = remote.ct;
       if (remote && local && local.synced !== true && local.ct !== remote.ct) {
@@ -2037,7 +2117,7 @@
     } finally {
       if (mode !== 'loading') {
         if (!lockoutLeft()) $('gateSubmit').disabled = false;
-        $('gateSubmit').textContent = mode === 'setup' ? '시작하기' : '로그인';
+        $('gateSubmit').textContent = mode === 'recover' ? '바꾸고 시작하기' : mode === 'setup' ? '시작하기' : '로그인';
       }
     }
   });
@@ -2050,13 +2130,20 @@
   // 로그인한 뒤 뒤에서 조용히: 예전 방식(31만 번·서버 잠금키 없음) 금고를 새 방식으로 바꿔 다시 저장해요.
   async function upgradeKey(name, pin, canServer) {
     const want = { it: KDF_NEW, sk: canServer ? 1 : keyMeta.sk };
-    if (!key || (keyMeta.it >= want.it && keyMeta.sk >= want.sk)) return;
+    if (!key || (keyMeta.it >= want.it && keyMeta.sk >= want.sk)) return ensureRecovery();
     const k0 = key;
     try {
       const salt = crypto.getRandomValues(new Uint8Array(16)), k = await deriveKey(name, pin, salt, want);
+      const meta = await withRw(k, want);
       if (key !== k0) return;
-      key = k; vaultSalt = salt; keyMeta = want; save();
+      key = k; vaultSalt = salt; keyMeta = meta; save();
     } catch {}
+  }
+  // 복구 열쇠가 아직 없는 금고(이 기능 전에 만든 것)는 로그인할 때 조용히 만들어 붙여요.
+  async function ensureRecovery() {
+    if (!kakaoUser || !key || !keyMeta.sk || keyMeta.rw || !currentNameKey || !keyBits.has(key)) return;
+    const k0 = key, meta = await withRw(key, keyMeta);
+    if (key === k0 && meta.rw && !keyMeta.rw) { keyMeta = meta; save(); }
   }
   $('lockBtn').addEventListener('click', () => lock());
 
@@ -2101,8 +2188,34 @@
   document.getElementById('dashHello').addEventListener('click', toggleHello);
   document.getElementById('dashHello').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleHello(); } });
   applyHello(store.get(helloKey) === '1');
-  $('resetStart').addEventListener('click', () => { $('resetBox').hidden = false; $('resetCancel').focus(); });
+  // 비밀번호를 잊었을 때: 카카오 로그인 중이면 ‘새 비밀번호 정하기’, 아니면 초기화만 할 수 있어요.
+  const resetText = () => { $('resetText').textContent = kakaoUser ? '새 비밀번호로도 열 수 없을 때만 쓰세요.\n초기화하면 위에 입력한 이름의 내역이\n휴대폰·컴퓨터 등 모든 기기에서\n삭제되고 새로 시작해요.\n다른 이름의 내역은 그대로예요.' : '로그인 없이 쓰는 내역은 비밀번호를 복구할 수 없어요.\n초기화하면 위에 입력한 이름의 내역이\n이 기기에서 삭제되고 새로 시작해요.\n다른 이름의 내역은 그대로예요.'; $('resetTip').hidden = !!kakaoUser; };
+  $('resetStart').addEventListener('click', () => {
+    resetText(); showError('');
+    if (kakaoUser) { $('recoverBox').hidden = false; $('resetBox').hidden = true; $('recoverStart').focus(); }
+    else { $('resetBox').hidden = false; $('resetCancel').focus(); }
+  });
+  $('resetMore').addEventListener('click', () => { $('recoverBox').hidden = true; $('resetBox').hidden = false; $('resetCancel').focus(); });
   $('resetCancel').addEventListener('click', () => { $('resetBox').hidden = true; $('resetStart').focus(); });
+  $('recoverStart').addEventListener('click', async () => {
+    const name = $('gateName').value.trim(), btn = $('recoverStart');
+    if (!name) { showError('복구할 이름을 먼저 입력해 주세요.'); $('gateName').focus(); return; }
+    if (!kakaoUser || !remoteCol) { showError('카카오로 로그인해야 비밀번호를 다시 정할 수 있어요.'); return; }
+    btn.disabled = true; btn.textContent = '확인 중…'; showError('');
+    try {
+      const id = await nameId(name), nk = 'v-' + id, ref = remoteCol.doc(nk), vault = await fetchDoc(ref);
+      if (vault === undefined) { showError('저장소에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.'); return; }
+      if (!vault) { showError(`'${name}' 이름으로 저장된 내역이 없어요. 이름을 확인해 주세요.`); $('gateName').focus(); return; }
+      if (!vault.sk || !vault.rw) { showError('이 내역은 아직 복구 준비가 안 됐어요.\n복구 기능이 생기기 전에 만든 내역은\n기존 비밀번호로 한 번 로그인하면 준비돼요.'); return; }
+      let k;
+      try { k = await openRw(vault, nk); }
+      catch (e) { showError(e && e.busy ? '시도가 너무 많아요. 15분쯤 뒤에 다시 시도해 주세요.' : e && e.server ? '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' : '이 카카오 계정으로는 복구할 수 없는 내역이에요.'); return; }
+      let d; try { d = normalize(JSON.parse(await unseal(k, vault))); } catch { showError('이 카카오 계정으로는 복구할 수 없는 내역이에요.'); return; }
+      recovering = { name, nk, ref, lk: vaultKey + '-' + id, ct: vault.ct, data: d };
+      setMode('recover');
+      $('gatePin').value = ''; $('gatePin2').value = ''; $('gatePin').focus();
+    } finally { btn.disabled = false; btn.textContent = '새 비밀번호 정하기'; }
+  });
   $('resetConfirm').addEventListener('click', async () => {
     const name = $('gateName').value.trim();
     if (!name) { showError('초기화할 이름을 먼저 입력해 주세요.'); $('gateName').focus(); return; }
@@ -2116,7 +2229,7 @@
     $('gateHint').textContent = `'${name}' 이름의 내역을 지웠어요.\n같은 이름으로 로그인하면\n새 비밀번호로 다시 시작할 수 있어요.`;
     $('gatePin').focus();
   });
-  $('gateName').addEventListener('input', () => { if (mode === 'setup') setMode('login'); });
+  $('gateName').addEventListener('input', () => { if (mode === 'setup' || mode === 'recover') setMode('login'); });
   async function startKakaoLogin() {
     if (!sb) { showError('로그인 기능을 불러오지 못했어요. 새로고침 후 다시 시도하세요.'); return; }
     $('kakaoLogin').disabled = true; showError('');
