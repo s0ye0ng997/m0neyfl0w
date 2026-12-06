@@ -23,9 +23,15 @@ declare
   d date := (now() at time zone 'Asia/Seoul')::date;
   clean jsonb := '{}'::jsonb;
   r record;
+  hits int;
 begin
   if p_name is null or p_name not in ('visit', 'gate', 'kakao_click', 'local_click', 'login', 'signup') then return; end if;
   if (select count(*) from public.analytics_events where day = d and name = p_name) >= 50000 then return; end if;
+  -- 같은 접속지에서 하루 200건까지만 받아요(기기 하나는 하루 최대 6건). 접속지는 알아볼 수 없는 값으로만 세고, 이틀 뒤 지워요 (supabase/client-guard.sql)
+  insert into public.analytics_limits as l (day, client_hash, n) values (d, public._client_hash(), 1)
+  on conflict (day, client_hash) do update set n = l.n + 1
+  returning n into hits;
+  if hits > 200 then return; end if;
   if p_props is not null and jsonb_typeof(p_props) = 'object' then
     for r in select key, value from jsonb_each_text(p_props) loop
       if r.key in ('new', 'src', 'device', 'os', 'pwa', 'mode') and r.value ~ '^[a-z0-9_]{1,20}$' then
@@ -34,7 +40,7 @@ begin
     end loop;
   end if;
   insert into public.analytics_events (day, name, props) values (d, p_name, clean);
-  if random() < 0.01 then delete from public.analytics_events where day < d - 400; end if;
+  if random() < 0.01 then delete from public.analytics_events where day < d - 400; delete from public.analytics_limits where day < d - 1; end if;
 end $$;
 revoke all on function public.track_event(text, jsonb) from public;
 grant execute on function public.track_event(text, jsonb) to anon, authenticated;

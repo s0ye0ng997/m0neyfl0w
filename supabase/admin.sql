@@ -229,8 +229,7 @@ create or replace function public.submit_feedback(p_kind text, p_message text, p
 returns bigint language plpgsql volatile security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
-  ip text := split_part(coalesce(current_setting('request.headers', true)::json->>'x-forwarded-for', ''), ',', 1);
-  h text := md5('m0neyfl0w-feedback:' || coalesce(ip, ''));
+  h text := public._client_hash();  -- 접속지를 알아볼 수 없게 바꾼 값(서버 비밀 값 + 날짜별로 바뀜, supabase/client-guard.sql)
   msg text := trim(coalesce(p_message, ''));
   new_id bigint;
 begin
