@@ -396,6 +396,7 @@
     .bpop-nav{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
     .sg-bar i{background:repeating-linear-gradient(135deg,#f8e27a 0 6px,#fcefb0 6px 12px)}.sg-bar i.sg-plan{background:#fff7d1}.sg-bar.done i{background:#FAE100}.bpop.sgdone .bpop-bar i{background:#FAE100}.bpop.sgdone .bpop-icon{background:#fff9cc}.bpop.sgdone .bpop-pct{background:#fff6b8;color:#8a6d00}.sg-bar.done i.sg-plan{display:none}
     .bg-note .done{color:#8a6d00;font-weight:700}.sg-foot{margin:12px 0 0;font-size:12px;line-height:1.6;color:#8aa0bf;word-break:keep-all}
+    .cat-card .category-list{border-top:1px solid #e5edf9}.cat-card .category,.cat-card .category-head{grid-template-columns:minmax(0,1fr) 24px!important}.cat-card .category{cursor:default}.cat-card .category:hover .name{color:inherit}
     @media(max-width:380px){.bg-nums b{font-size:20px}.bg-goal b{font-size:14px}}
   </style>
 </head>
@@ -440,7 +441,7 @@
       <section id="view-calendar" class="panel" role="tabpanel" aria-labelledby="tab-calendar">
         <div class="metrics"><div class="metric"><div class="metric-label" id="expenseLabel">월 누적 사용액</div><div class="metric-value amt" tabindex="0" role="button" id="totalExpense">—</div><div class="metric-note" id="expenseNote">이달의 전체 지출</div></div><div class="metric"><div class="metric-label">적금 총액</div><div class="metric-value amt" tabindex="0" role="button" id="savingSum">—</div><div class="metric-note">지금까지 쌓인 적금</div></div><div class="metric"><div class="metric-label" id="incomeLabel">월 누적 수입</div><div class="metric-value amt" tabindex="0" role="button" id="totalIncome">—</div><div class="metric-note" id="incomeNote">이달의 수입</div></div><div class="metric"><div class="metric-label" id="netLabel">월 잔액</div><div class="metric-value amt" tabindex="0" role="button" id="monthNet">—</div><div class="metric-note" id="netNote">수입 − 지출 (자동 계산)</div></div></div>
         <section class="card donut-card" aria-labelledby="donutHeading"><div class="card-heading"><h2 id="donutHeading">소비분류별 지출</h2><small>큰 순서 · 상위 5개 + 그 외</small></div><div class="dn-body"><div class="dn-wrap" id="donutWrap"><svg id="donutSvg" viewBox="0 0 220 220" aria-hidden="true"></svg><div class="dn-center"><span id="donutCenterLabel">총지출</span><b class="amt" tabindex="0" role="button" id="donutTotal">—</b></div><div class="dn-tip" id="donutTip" role="status" hidden></div></div><div class="dn-list" id="donutLegend"></div></div></section>
-        <div class="workspace"><section class="card calendar-card"><div class="card-heading"><h2 id="calendarHeading">월간 지출 일정</h2><small class="legend"><i class="lg spend" aria-hidden="true"></i>지출 많은 날<i class="lg earn" aria-hidden="true"></i>수입 많은 날<button type="button" class="bal-toggle" id="balToggle" aria-pressed="true" hidden>예상 잔액</button></small></div><div class="calendar-scroll"><div class="calendar-inner"><div class="weekdays"><div class="weekday"><span class="wd-long">일요일</span><span class="wd-short">일</span></div><div class="weekday"><span class="wd-long">월요일</span><span class="wd-short">월</span></div><div class="weekday"><span class="wd-long">화요일</span><span class="wd-short">화</span></div><div class="weekday"><span class="wd-long">수요일</span><span class="wd-short">수</span></div><div class="weekday"><span class="wd-long">목요일</span><span class="wd-short">목</span></div><div class="weekday"><span class="wd-long">금요일</span><span class="wd-short">금</span></div><div class="weekday"><span class="wd-long">토요일</span><span class="wd-short">토</span></div></div><div id="weeks"></div></div></div></section><aside class="side"><section class="card"><div class="card-heading"><h2>소비분류</h2><small>누적 지출</small></div><div class="category-head"><span>분류</span><span>지출액</span><span>비율</span><span></span></div><div class="category-list" id="categories"></div><form id="categoryForm" class="category-form"><label for="newCategory">새 지출 항목</label><div><input id="newCategory" type="text" maxlength="20" required placeholder="예: 병원비" autocomplete="off"><button type="submit">항목 추가</button></div><p id="categoryError" role="alert" hidden></p></form></section><div class="note-card"><b>월간 관리 메모</b><p>날짜를 눌러 지출·수입 내역을 입력하세요. 입력값은 현재 브라우저에 자동 저장됩니다.</p></div></aside></div>
+        <div class="workspace"><section class="card calendar-card"><div class="card-heading"><h2 id="calendarHeading">월간 지출 일정</h2><small class="legend"><i class="lg spend" aria-hidden="true"></i>지출 많은 날<i class="lg earn" aria-hidden="true"></i>수입 많은 날<button type="button" class="bal-toggle" id="balToggle" aria-pressed="true" hidden>예상 잔액</button></small></div><div class="calendar-scroll"><div class="calendar-inner"><div class="weekdays"><div class="weekday"><span class="wd-long">일요일</span><span class="wd-short">일</span></div><div class="weekday"><span class="wd-long">월요일</span><span class="wd-short">월</span></div><div class="weekday"><span class="wd-long">화요일</span><span class="wd-short">화</span></div><div class="weekday"><span class="wd-long">수요일</span><span class="wd-short">수</span></div><div class="weekday"><span class="wd-long">목요일</span><span class="wd-short">목</span></div><div class="weekday"><span class="wd-long">금요일</span><span class="wd-short">금</span></div><div class="weekday"><span class="wd-long">토요일</span><span class="wd-short">토</span></div></div><div id="weeks"></div></div></div></section><aside class="side"><section class="card cat-card"><div class="card-heading"><h2>항목 분류</h2></div><div class="category-list" id="categories"></div><form id="categoryForm" class="category-form"><label for="newCategory">새 지출 항목</label><div><input id="newCategory" type="text" maxlength="20" required placeholder="예: 병원비" autocomplete="off"><button type="submit">항목 추가</button></div><p id="categoryError" role="alert" hidden></p></form></section><div class="note-card"><b>월간 관리 메모</b><p>날짜를 눌러 지출·수입 내역을 입력하세요. 입력값은 현재 브라우저에 자동 저장됩니다.</p></div></aside></div>
       </section>
 <section id="view-plan" class="panel" role="tabpanel" aria-labelledby="tab-plan" hidden><div class="plan">
         <div class="plan-main">
@@ -506,7 +507,7 @@
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">📈</div><h2>앞으로의 잔액까지</h2><p><b>자금 계획</b> 탭에서 <b>지금 잔액</b>을 맞추면 달력에 날짜별 <b>예상 잔액</b>이 보이고, 잔액이 부족해지는 날을 미리 알려 드려요. <b>이거 사도 될까?</b>로 큰 지출도 미리 따져 보세요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🎯</div><h2>월 목표 사용금액</h2><p><b>자금 계획</b> 탭에서 한 달 목표 금액을 정해 두면 <b>30% · 50% · 60% · 80%</b>를 넘을 때마다 알림창으로 알려 드려요. 막대 색으로 얼마나 썼는지 보고, 남은 금액과 <b>하루에 쓸 수 있는 돈</b>도 확인하세요. <b>🐷 월 목표 저축 금액</b>을 정하면 이번 달에 모은 돈을 보여 주고, 목표를 채우면 축하해 드려요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">📷</div><h2>영수증으로 자동 입력</h2><p>입력 창의 <b>영수증으로 자동 입력</b>을 누르고 영수증을 찍으면 금액·날짜·상호가 채워지고 소비분류도 추천돼요. 틀린 곳은 직접 고치면 돼요.</p></section>
-    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🏷️</div><h2>기간·분류별로 보기</h2><p><b>‹ ›</b>로 달을 옮기고 <b>1개월·3개월·6개월·1년·직접입력</b>으로 기간을 골라요. 달력 위 도넛에서 어디에 많이 썼는지 보고, <b>소비분류</b> 카드에서 항목을 추가·삭제하거나 <b>☰</b>을 끌어 순서를 바꿔요.</p></section>
+    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🏷️</div><h2>기간·분류별로 보기</h2><p><b>‹ ›</b>로 달을 옮기고 <b>1개월·3개월·6개월·1년·직접입력</b>으로 기간을 골라요. 달력 위 도넛에서 어디에 많이 썼는지 보고, <b>항목 분류</b> 카드에서 항목을 추가·삭제하거나 <b>☰</b>을 끌어 순서를 바꿔요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🗂️</div><h2>총 사용금액·적금·대출</h2><p><b>월별 총 사용금액</b>, <b>내 적금 총액</b>, <b>내 대출 잔액</b> 탭에서 따로 관리해요. 대출은 <b>만기 임박순·잔액순</b>으로 정렬할 수 있어요. 맨 위 제목은 <b>✏️</b>로 내 마음대로 바꿔요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🔒</div><h2>안전하게 잠가 두기</h2><p>기록은 비밀번호로 암호화해 저장돼요. <b>카카오로 로그인</b>하면 다른 기기와 동기화돼요. 오른쪽 위 <b>자동 잠금</b> 시간을 정하거나 <b>잠금</b>을 눌러 바로 잠글 수 있어요.</p></section>
   </div></div><div class="guide-dots" id="guideDots"></div><div class="guide-nav"><button type="button" class="guide-btn ghost" id="guidePrev">이전</button><button type="button" class="guide-btn solid" id="guideNext">다음</button></div></div></div>
@@ -958,6 +959,13 @@
       for (let i = 0; i < 600 && cur < ym; i++) { if (c.carry.has(cur)) carry = c.carry.get(cur); else c.carry.set(cur, carry); carry = Math.max(0, monthNetOf(cur) + carry); cur = addMonths(cur, 1); }
       c.carry.set(ym, carry); return carry;
     }
+    // 대시보드 ‘월 잔액’용 이월: 달력 한 달(1일~말일) 단위로 남은 돈만 다음 달로 넘겨요.
+    function calCarryInto(ym) {
+      const c = ix(); if (!c.calCarry) c.calCarry = new Map(); if (c.calCarry.has(ym)) return c.calCarry.get(ym);
+      let cur = c.first && c.first < ym ? c.first : ym, carry = 0;
+      for (let i = 0; i < 600 && cur < ym; i++) { if (c.calCarry.has(cur)) carry = c.calCarry.get(cur); else c.calCarry.set(cur, carry); carry = Math.max(0, netSum(itemsBetween(`${cur}-01`, `${cur}-${pad(lastDayOf(cur))}`)) + carry); cur = addMonths(cur, 1); }
+      c.calCarry.set(ym, carry); return carry;
+    }
     // 실제 잔액 맞추기: 사용자가 적은 ‘그날까지 반영된 실제 잔액’이 있으면 그 뒤로는 거기서부터 더하고 빼요.
     const anchorOf = () => { const a = data && data.plan && data.plan.anchor; return a && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && Number.isFinite(a.amount) ? a : null; };
     // 잔액을 맞춘 날의 내역은 이미 반영된 것으로 보되, 맞춘 뒤에 적은 내역(작성 시각 at)과 가상 지출은 더해요.
@@ -1034,24 +1042,23 @@
       document.getElementById('monthTitle').textContent = `${year}년 ${month + 1}월`;
       document.getElementById('calendarHeading').textContent = `${month + 1}월 지출 일정`;
       document.getElementById('annualHeading').textContent = `${periodText(periodMonths())} 총 사용금액`;
-      const pm = periodMonths(), multi = pm.length > 1, pRange = { from: cycleRange(pm[0]).from, to: cycleRange(pm[pm.length - 1]).to }, byPay = payday() > 1;
-      const ranged = itemsBetween(pRange.from, pRange.to), expenses = ranged.filter(item => item.kind === 'expense' && !item.noSum), rangeTxt = `${shortDate(pRange.from)}~${shortDate(pRange.to)}`;
-      document.getElementById('periodLabel').textContent = periodText(pm) + (byPay ? ` · 월급일 기준 ${rangeTxt}` : '');
+      // 사용액·수입·잔액은 월급일과 상관없이 달력 기준(1일~말일)으로 셉니다.
+      const pm = periodMonths(), multi = pm.length > 1, pRange = { from: `${pm[0]}-01`, to: `${pm[pm.length - 1]}-${pad(lastDayOf(pm[pm.length - 1]))}` };
+      const ranged = itemsBetween(pRange.from, pRange.to), expenses = ranged.filter(item => item.kind === 'expense' && !item.noSum);
+      document.getElementById('periodLabel').textContent = periodText(pm);
       document.getElementById('expenseLabel').textContent = multi ? '기간 누적 사용액' : '월 누적 사용액';
       document.getElementById('incomeLabel').textContent = multi ? '기간 누적 수입' : '월 누적 수입';
       document.getElementById('netLabel').textContent = multi ? '기간 잔액' : '월 잔액';
       const sum = items => items.reduce((total, item) => total + Number(item.amount), 0);
       const interestThisMonth = sum(expenses.filter(item => item.category === '대출이자')), counted = data.loan.exclude ? expenses.filter(item => item.category !== '대출이자') : expenses;
       document.getElementById('totalExpense').textContent = money(sum(counted));
-      document.getElementById('expenseNote').textContent = (byPay ? rangeTxt + ' ' : '') + (data.loan.exclude && interestThisMonth ? (multi ? '기간 지출' : '전체 지출') + ' · 대출이자 제외' : multi ? `${periodShort(pm)} 전체 지출` : byPay ? '지출' : '이달의 전체 지출');
+      document.getElementById('expenseNote').textContent = (data.loan.exclude && interestThisMonth ? (multi ? '기간 지출' : '전체 지출') + ' · 대출이자 제외' : multi ? `${periodShort(pm)} 전체 지출` : '이달의 전체 지출');
       document.getElementById('savingSum').textContent = money(savedSoFar());
       const savingThisMonth = sum(ranged.filter(item => item.kind === 'saving')), incomeTotal = sum(ranged.filter(item => item.kind === 'income')), savingOut = data.savings.exclude ? savingThisMonth : 0;
-      // 월 누적 수입은 월급일과 상관없이 달력 기준(1일~말일)으로 보여 줘요. (월 잔액 계산은 그대로 월급일 주기)
-      const calFrom = `${pm[0]}-01`, calTo = `${pm[pm.length - 1]}-${pad(lastDayOf(pm[pm.length - 1]))}`, incomeCal = sum(itemsBetween(calFrom, calTo).filter(item => item.kind === 'income'));
-      document.getElementById('totalIncome').textContent = money(incomeCal);
-      document.getElementById('incomeNote').textContent = byPay ? `${shortDate(calFrom)}~${shortDate(calTo)} 수입` : multi ? `${periodShort(pm)} 수입` : '이달의 수입';
-      const carry = carryInto(pm[0]), net = incomeTotal - savingOut - sum(counted) + carry;
-      document.getElementById('netNote').textContent = (savingOut ? '수입 − 지출 − 적금' : '수입 − 지출') + (carry ? (multi ? ' + 이전 달 이월' : byPay ? ' + 지난 주기 이월' : ' + 지난달 이월') : '');
+      document.getElementById('totalIncome').textContent = money(incomeTotal);
+      document.getElementById('incomeNote').textContent = multi ? `${periodShort(pm)} 수입` : '이달의 수입';
+      const carry = calCarryInto(pm[0]), net = incomeTotal - savingOut - sum(counted) + carry;
+      document.getElementById('netNote').textContent = (savingOut ? '수입 − 지출 − 적금' : '수입 − 지출') + (carry ? (multi ? ' + 이전 달 이월' : ' + 지난달 이월') : '');
       document.getElementById('monthNet').textContent = (net > 0 ? '+' : net < 0 ? '−' : '') + money(Math.abs(net));
       const start = new Date(year, month, 1).getDay(), days = new Date(year, month + 1, 0).getDate(), count = Math.ceil((start + days) / 7);
       let html = '';
@@ -1080,8 +1087,7 @@
       }
       weeksEl.innerHTML = html;
       document.getElementById('categories').innerHTML = categories.map(name => {
-        const value = sum(expenses.filter(item => item.category === name)), total = sum(expenses);
-        return `<div class="category" data-cat="${escapeHtml(name)}"><span class="name"><button type="button" class="cat-handle" aria-label="${escapeHtml(name)} 순서 바꾸기 (위·아래 화살표)" title="끌어서 순서 바꾸기"><i></i><i></i><i></i></button><i class="swatch" aria-hidden="true"></i><span class="cat-nm">${escapeHtml(name)}</span></span><span class="amt" tabindex="0" role="button">${value ? escapeHtml(money(value)) : '—'}</span><span>${total ? Math.round(value / total * 100) + '%' : '—'}</span>${name === '대출이자' ? '<span></span>' : `<button type="button" class="cat-del" data-cat="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 분류 삭제" title="분류 삭제">×</button>`}</div>`;
+        return `<div class="category" data-cat="${escapeHtml(name)}"><span class="name"><button type="button" class="cat-handle" aria-label="${escapeHtml(name)} 순서 바꾸기 (위·아래 화살표)" title="끌어서 순서 바꾸기"><i></i><i></i><i></i></button><i class="swatch" aria-hidden="true"></i><span class="cat-nm">${escapeHtml(name)}</span></span>${name === '대출이자' ? '<span></span>' : `<button type="button" class="cat-del" data-cat="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 분류 삭제" title="분류 삭제">×</button>`}</div>`;
       }).join('');
       renderDonut(expenses, pm);
       renderDash(); applyDashBg();
@@ -1414,7 +1420,7 @@
     function renderPayday() {
       const sel = $d('paydaySel'), p = payday(), cur = cycleOf(todayKey());
       if (document.activeElement !== sel) sel.value = String(p);
-      $d('paydayNote').textContent = p > 1 ? `한 달을 ‘${p}일 ~ 다음 달 ${p - 1 || ''}${p - 1 ? '일' : ''}’로 묶어 봐요. 지금은 ${cycleText(cur)}이에요.` : '달력의 1일~말일을 한 달로 봐요. 월급날을 고르면 월급날부터 다음 월급 전날까지를 한 달로 묶어요.';
+      $d('paydayNote').textContent = p > 1 ? `한 달을 ‘${p}일 ~ 다음 달 ${p - 1 || ''}${p - 1 ? '일' : ''}’로 묶어 봐요. 지금은 ${cycleText(cur)}이에요. 월 누적 사용액·수입·잔액은 늘 1일~말일 기준이에요.` : '달력의 1일~말일을 한 달로 봐요. 월급날을 고르면 잔액 부족 알림을 월급날부터 다음 월급 전날까지로 묶어 계산해요.';
       const top = data.recurring.filter(r => r.kind === 'income' && (!r.end || r.end >= ymOf(todayKey()))).sort((a, b) => b.amount - a.amount)[0];
       const sug = $d('paydaySuggest'); sug.hidden = !top || Number(top.day) === p || Number(top.day) === 1;
       if (top) { sug.dataset.day = top.day; sug.textContent = `💡 ‘${top.memo || '수입'}’이 매달 ${recDayText(top.day)}이에요. 월급일로 맞출까요?`; }
@@ -1869,10 +1875,6 @@
       const row = event.target.closest('.dn-row'); if (!row || event.target.closest('.amt')) return;
       const part = donutParts[Number(row.dataset.i)]; if (!part) return;
       openCategory(part.note ? `그 외 (${part.note})` : part.name, part.note ? part.note.split('·') : [part.name]);
-    });
-    document.getElementById('categories').addEventListener('click', event => {
-      const row = event.target.closest('.category'); if (!row || event.target.closest('.amt') || event.target.closest('.cat-handle')) return;
-      const name = row.querySelector('.name').textContent.trim(); openCategory(name, [name]);
     });
     document.getElementById('catList').addEventListener('click', event => {
       const row = event.target.closest('[data-id]'); if (!row) return;
