@@ -147,7 +147,7 @@
     .donut-card{margin-bottom:24px}.dn-body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;align-items:center;padding:24px 30px 26px}
     .dn-wrap{position:relative;width:220px;height:220px}.dn-wrap svg{width:100%;height:100%;display:block;overflow:visible;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.dn-wrap svg [data-i]{outline:none}
     .dn-wrap svg [data-i]{cursor:pointer;transition:opacity .15s}.dn-wrap svg .dim{opacity:.35}
-    .dn-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}.dn-center span{font-size:12px;color:#647c9d}.dn-center b{font-size:22px;letter-spacing:-.03em;margin-top:3px;pointer-events:auto;white-space:nowrap}
+    .dn-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}.dn-center span{font-size:12px;color:#647c9d}.dn-center b{font-size:22px;letter-spacing:-.03em;margin-top:3px;pointer-events:auto;white-space:nowrap}.dn-short{display:none}
     .dn-tip{position:absolute;z-index:5;pointer-events:none;background:#142c52;color:#fff;font-size:13px;border-radius:10px;padding:8px 11px;white-space:nowrap;box-shadow:0 8px 20px #103d9133}.dn-tip[hidden]{display:none}
     .dn-list{display:grid;gap:2px;min-width:0}.dn-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto 46px;gap:10px;align-items:center;min-height:38px;border-bottom:1px solid #edf3fc;font-size:14px;border-radius:6px;transition:background .15s}.dn-row:last-child{border-bottom:0}.dn-row.on{background:#f4f8ff}
     .dn-sw{width:12px;height:12px;border-radius:3px}.dn-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dn-name small{color:#8399b8;font-size:12px}.dn-amt{text-align:right;font-weight:700;white-space:nowrap}.dn-pct{text-align:right;color:#647c9d}
@@ -380,7 +380,7 @@
       .dn-body{grid-template-columns:120px minmax(0,1fr)!important;justify-items:stretch!important;gap:14px!important;padding:16px 16px 14px!important}.dn-wrap{width:120px;height:120px}.dn-center span{font-size:10px}.dn-center b{font-size:13px}.dn-row{grid-template-columns:9px minmax(0,1fr) auto 30px;gap:6px;min-height:27px;font-size:12px}.dn-sw{width:9px;height:9px}.dn-name small{display:none}.dn-amt{font-weight:600}
       .metrics{gap:8px}
     }
-    @media(max-width:380px){.dn-body{grid-template-columns:96px minmax(0,1fr)!important;gap:10px!important;padding:14px 12px!important}.dn-wrap{width:96px;height:96px}.dn-center span{display:none}.dn-center b{font-size:10px;letter-spacing:-.04em}.dn-row{grid-template-columns:9px minmax(0,1fr) auto!important}.dn-pct{display:none}
+    @media(max-width:380px){.dn-body{grid-template-columns:96px minmax(0,1fr)!important;gap:10px!important;padding:14px 12px!important}.dn-wrap{width:96px;height:96px}.dn-center span{display:none}.dn-center b{font-size:11px;letter-spacing:-.03em}.dn-center .dn-full{display:none}.dn-center .dn-short{display:inline}.dn-row{grid-template-columns:9px minmax(0,1fr) auto!important}.dn-pct{display:none}
     }
     @media(max-width:700px){.metric{min-height:0;padding:13px 14px}.metric-label{font-size:11.5px}.metric-value{font-size:20px;margin:9px 0 3px}.metric-note{font-size:10.5px}
     }
@@ -636,6 +636,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=514dfa9e9d"></script>
+  <script src="app.js?v=851e1b6081"></script>
 </body>
 </html>

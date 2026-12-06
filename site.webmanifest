@@ -10,8 +10,65 @@
   "background_color": "#f4f8ff",
   "theme_color": "#1975ff",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "finance",
+    "productivity",
+    "lifestyle"
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/home.webp",
+      "sizes": "1080x2340",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "월급날까지 D-day와 다가오는 지출을 한눈에"
+    },
+    {
+      "src": "/screenshots/calendar.webp",
+      "sizes": "1080x2340",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "날짜별 지출과 예상 잔액이 보이는 달력"
+    },
+    {
+      "src": "/screenshots/buy-check.webp",
+      "sizes": "1080x2340",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "이거 사도 될까? 할부까지 따져 바로 계산"
+    },
+    {
+      "src": "/screenshots/categories.webp",
+      "sizes": "1080x2340",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "소비 분류별 지출을 도넛 그래프로"
+    },
+    {
+      "src": "/screenshots/desktop.webp",
+      "sizes": "1920x1200",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "PC에서도 같은 내역을 큰 화면으로"
+    }
   ]
 }

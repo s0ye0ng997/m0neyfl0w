@@ -1328,7 +1328,8 @@
     expenses.forEach(item => { const name = item.category || '기타'; byCat.set(name, (byCat.get(name) || 0) + Number(item.amount)); });
     const sorted = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
     donutSum = sorted.reduce((t, [, v]) => t + v, 0);
-    document.getElementById('donutTotal').textContent = money(donutSum);
+    // 좁은 화면(380px 이하)에서는 도넛 가운데에 짧은 금액(예: 180만원)을 보여 줘요.
+    document.getElementById('donutTotal').innerHTML = `<span class="dn-full">${money(donutSum)}</span><span class="dn-short">${donutSum >= 10000 ? shortMoney(donutSum) + '원' : money(donutSum)}</span>`;
     donutParts = sorted.slice(0, 5).map(([name, value], i) => ({ name, value, color: DONUT_COLORS[i] }));
     if (sorted.length > 5) donutParts.push({ name: '그 외', value: sorted.slice(5).reduce((t, [, v]) => t + v, 0), color: DONUT_OTHER, note: sorted.slice(5).map(([n]) => n).join('·') });
     hideDonutTip();
