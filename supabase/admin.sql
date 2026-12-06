@@ -614,7 +614,7 @@ do $$
 declare f text;
 begin
   foreach f in array array[
-    'is_admin()', 'claim_first_admin()', '_require_admin()',
+    'is_admin()', 'claim_first_admin()',
     'report_sync_error(text,text,text,timestamptz)', 'admin_feedback_counts()',
     'admin_feedback_list(text,text,int,int)', 'admin_audit_list(text,uuid,int,int)', 'admin_feedback_update(bigint,text,text)', 'admin_sync_overview(int)', 'admin_sync_errors(text,uuid,int,int)', 'admin_overview()', 'admin_daily(int)',
     'admin_users(text,int,int,text)', 'admin_user_vaults(uuid)', 'admin_delete_vault(uuid,text)',
@@ -625,6 +625,8 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+-- 관리자 내부 확인 함수는 다른 관리자 함수 안에서만 쓰여요: 이 파일을 다시 실행해도 클라이언트가 직접 부를 수 없게 유지
+revoke all on function public._require_admin() from public, anon, authenticated;
 
 -- 의견 보내기는 로그인하지 않은 사용자도 쓸 수 있습니다
 revoke all on function public.submit_feedback(text,text,text,jsonb) from public;

@@ -112,7 +112,7 @@
     .gate-card input{font:inherit;font-size:16px;min-height:46px;border:1px solid #cbdcf2;border-radius:10px;padding:10px 12px;color:#142c52;width:100%}
     #gatePin,#gatePin2{letter-spacing:.4em}.gate-card input:focus-visible{outline:2px solid #1975ff;outline-offset:1px}
     .gate-submit{min-height:48px;border:0;border-radius:11px;background:#1975ff;color:#fff;font-weight:700;font-size:15px}.gate-submit:disabled{opacity:.6;cursor:wait}
-    .gate-card .gate-error{color:#b3263a;font-weight:600}.gate-reset{display:grid;gap:8px}
+    .gate-card .gate-error{color:#b3263a;font-weight:600}.gate-reset{display:grid;gap:8px}.gate-reset[hidden]{display:none!important}
     .link{border:0;background:none;color:#46648c;font-size:13px;text-decoration:underline;padding:4px 0;justify-self:start}
     .reset-box{display:grid;gap:8px;background:#fff4f5;border:1px solid #f3d2d7;border-radius:12px;padding:14px}.reset-box[hidden]{display:none}.recover-box{display:grid;gap:10px;background:#f1f6ff;border:1px solid #d6e4fb;border-radius:12px;padding:14px}.recover-box[hidden]{display:none}.gate-card .recover-box p{color:#34557f;font-size:13px;text-align:center}.recover-btn{border:0;border-radius:10px;padding:12px;background:#1975ff;color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.recover-btn:disabled{opacity:.6}#resetMore{justify-self:center;font-size:12.5px;color:#7d93b2}.gate-card .reset-box .reset-tip{color:#46648c;background:#fff;border-radius:9px;padding:8px}.gate-card .reset-box p{color:#8a2f3c;font-size:13px}
     .reset-box button{border:0;border-radius:9px;padding:10px;font-weight:700;font-size:13px}.danger{background:#c3364a;color:#fff}.ghost{background:#f1f5fb;color:#385b88}
@@ -439,7 +439,7 @@
       <label id="gateConfirmField" class="pin-step" hidden>비밀번호 확인<input id="gatePin2" type="password" inputmode="numeric" maxlength="64" autocomplete="new-password"></label>
       <p id="gateError" class="gate-error" role="alert" hidden></p>
       <button id="gateSubmit" class="gate-submit pin-step" type="submit">로그인</button>
-      <div class="gate-reset pin-step" id="gateReset"><button type="button" id="resetStart" class="link">비밀번호를 잊으셨나요?</button><div id="recoverBox" class="recover-box" hidden><p>카카오 계정으로 본인 확인을 하고
+      <div class="gate-reset pin-step" id="gateReset"><button type="button" id="resetStart" class="link">비밀번호를 잊으셨나요?</button><div id="recoverBox" class="recover-box" hidden><p>카카오로 한 번 더 로그인해 본인 확인을 하고
 새 비밀번호를 정할 수 있어요.
 내역은 그대로 남아요.</p><button type="button" id="recoverStart" class="recover-btn">새 비밀번호 정하기</button><button type="button" id="resetMore" class="link">내역을 지우고 새로 시작하기</button></div><div id="resetBox" class="reset-box" hidden><p id="resetText"></p><p id="resetTip" class="reset-tip">카카오로 로그인해 쓰면
 비밀번호를 잊어도 다시 정할 수 있어요.</p><button type="button" id="resetConfirm" class="danger">모든 데이터 삭제 후 새로 시작</button><button type="button" id="resetCancel" class="ghost">취소</button></div></div>
@@ -636,6 +636,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=062154816a"></script>
+  <script src="app.js?v=189d87ade2"></script>
 </body>
 </html>

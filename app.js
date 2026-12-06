@@ -1916,6 +1916,7 @@
       if (reason === 'changed') $('gateHint').textContent = '다른 기기에서 비밀번호나 데이터가 바뀌어 잠겼어요.\n다시 로그인하세요.';
       if (lockoutLeft()) showLockout();
       (gateForm.dataset.step === 'pin' ? ($('gateName').value ? $('gatePin') : $('gateName')) : $('kakaoLogin')).focus();
+      resumeReauth();
     });
     if (reason === 'idle') $('gateHint').textContent = '한동안 사용하지 않아 자동으로 잠겼어요.\n다시 로그인하세요.';
     if (reason === 'changed') $('gateHint').textContent = '다른 기기에서 비밀번호나 데이터가 바뀌어 잠겼어요.\n다시 로그인하세요.';
@@ -2228,7 +2229,7 @@
   document.getElementById('dashHello').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleHello(); } });
   applyHello(store.get(helloKey) === '1');
   // 비밀번호를 잊었을 때: 카카오 로그인 중이면 ‘새 비밀번호 정하기’, 아니면 초기화만 할 수 있어요.
-  const resetText = () => { $('resetText').textContent = kakaoUser ? '새 비밀번호로도 열 수 없을 때만 쓰세요.\n초기화하면 위에 입력한 이름의 내역이\n휴대폰·컴퓨터 등 모든 기기에서\n삭제되고 새로 시작해요.\n다른 이름의 내역은 그대로예요.' : '로그인 없이 쓰는 내역은 비밀번호를 복구할 수 없어요.\n초기화하면 위에 입력한 이름의 내역이\n이 기기에서 삭제되고 새로 시작해요.\n다른 이름의 내역은 그대로예요.'; $('resetTip').hidden = !!kakaoUser; };
+  const resetText = () => { $('resetText').textContent = kakaoUser ? '새 비밀번호로도 열 수 없을 때만 쓰세요.\n지우기 전에 카카오로 한 번 더 로그인해요.\n초기화하면 위에 입력한 이름의 내역이\n휴대폰·컴퓨터 등 모든 기기에서\n삭제되고 새로 시작해요.\n다른 이름의 내역은 그대로예요.' : '로그인 없이 쓰는 내역은 비밀번호를 복구할 수 없어요.\n초기화하면 위에 입력한 이름의 내역이\n이 기기에서 삭제되고 새로 시작해요.\n다른 이름의 내역은 그대로예요.'; $('resetTip').hidden = !!kakaoUser; };
   $('resetStart').addEventListener('click', () => {
     resetText(); showError('');
     if (kakaoUser) { $('recoverBox').hidden = false; $('resetBox').hidden = true; $('recoverStart').focus(); }
@@ -2236,32 +2237,65 @@
   });
   $('resetMore').addEventListener('click', () => { $('recoverBox').hidden = true; $('resetBox').hidden = false; $('resetCancel').focus(); });
   $('resetCancel').addEventListener('click', () => { $('resetBox').hidden = true; $('resetStart').focus(); });
-  $('recoverStart').addEventListener('click', async () => {
+  // 잠긴 화면 보호: 비밀번호 복구·내역 초기화는 10분 안에 카카오로 다시 로그인한 경우에만 해요(서버도 같은 기준으로 확인).
+  // 오래 유지된 로그인이면 카카오 로그인 화면(다시 로그인 강제)으로 보내고, 돌아오면 하던 일을 이어서 해요.
+  const reauthKey = 'money-flow-reauth';
+  let authTime = async () => {
+    try {
+      const { data } = await sb.auth.getSession(), t = data && data.session && data.session.access_token; if (!t) return 0;
+      const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return Math.max(0, ...(Array.isArray(p.amr) ? p.amr : []).map(a => Number(a && a.timestamp) || 0)) * 1000;
+    } catch { return 0; }
+  };
+  const authFresh = async () => Date.now() - await authTime() < 9 * 60000;
+  async function reauth(action, name) {
+    try { sessionStorage.setItem(reauthKey, JSON.stringify({ action, name, at: Date.now() })); } catch {}
+    showError(''); $('gateHint').textContent = '본인 확인을 위해\n카카오 로그인 화면으로 이동해요.';
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'login' } } });
+    if (error) showError('카카오 로그인을 시작하지 못했어요. 잠시 후 다시 시도하세요.');
+  }
+  async function resumeReauth() {
+    let r = null; try { r = JSON.parse(sessionStorage.getItem(reauthKey) || 'null'); sessionStorage.removeItem(reauthKey); } catch {}
+    if (!r || !kakaoUser || Date.now() - r.at > 15 * 60000 || gateForm.dataset.step !== 'pin') return;
+    if (!(await authFresh())) { showError('카카오 본인 확인이 끝나지 않았어요. 다시 시도해 주세요.'); return; }
+    $('gateName').value = r.name || ''; resetText();
+    if (r.action === 'recover') { $('recoverBox').hidden = false; doRecover(); }
+    else if (r.action === 'reset') { $('resetBox').hidden = false; $('gateHint').textContent = '카카오로 본인 확인이 됐어요.\n아래 버튼을 누르면 내역이 지워져요.'; $('resetConfirm').focus(); }
+  }
+  $('recoverStart').addEventListener('click', () => doRecover());
+  async function doRecover() {
     const name = $('gateName').value.trim(), btn = $('recoverStart');
     if (!name) { showError('복구할 이름을 먼저 입력해 주세요.'); $('gateName').focus(); return; }
     if (!kakaoUser || !remoteCol) { showError('카카오로 로그인해야 비밀번호를 다시 정할 수 있어요.'); return; }
     btn.disabled = true; btn.textContent = '확인 중…'; showError('');
     try {
+      if (!(await authFresh())) { await reauth('recover', name); return; }
       const id = await nameId(name), nk = 'v-' + id, ref = remoteCol.doc(nk), vault = await fetchDoc(ref);
       if (vault === undefined) { showError('저장소에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.'); return; }
       if (!vault) { showError(`'${name}' 이름으로 저장된 내역이 없어요. 이름을 확인해 주세요.`); $('gateName').focus(); return; }
       if (!vault.sk || !vault.rw) { showError('이 내역은 아직 복구 준비가 안 됐어요.\n복구 기능이 생기기 전에 만든 내역은\n기존 비밀번호로 한 번 로그인하면 준비돼요.'); return; }
       let k;
       try { k = await openRw(vault, nk); }
-      catch (e) { showError(e && e.busy ? '시도가 너무 많아요. 15분쯤 뒤에 다시 시도해 주세요.' : e && e.server ? '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' : '이 카카오 계정으로는 복구할 수 없는 내역이에요.'); return; }
+      catch (e) { if (e && /reauth_required/.test(e.message || '')) { await reauth('recover', name); return; } showError(e && e.busy ? '시도가 너무 많아요. 15분쯤 뒤에 다시 시도해 주세요.' : e && e.server ? '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' : '이 카카오 계정으로는 복구할 수 없는 내역이에요.'); return; }
       let d; try { d = normalize(JSON.parse(await unseal(k, vault))); } catch { showError('이 카카오 계정으로는 복구할 수 없는 내역이에요.'); return; }
       recovering = { name, nk, ref, lk: vaultKey + '-' + id, ct: vault.ct, data: d };
       setMode('recover');
       $('gatePin').value = ''; $('gatePin2').value = ''; $('gatePin').focus();
     } finally { btn.disabled = false; btn.textContent = '새 비밀번호 정하기'; }
-  });
+  }
   $('resetConfirm').addEventListener('click', async () => {
     const name = $('gateName').value.trim();
     if (!name) { showError('초기화할 이름을 먼저 입력해 주세요.'); $('gateName').focus(); return; }
     $('resetConfirm').disabled = true;
     await withTimeout(remoteReady, 10000);
     const id = await nameId(name);
-    if (remoteCol) { try { await remoteCol.doc('v-' + id).delete(); } catch { $('resetConfirm').disabled = false; showError('저장소의 데이터를 지우지 못했어요. 잠시 후 다시 시도하세요.'); return; } }
+    if (remoteCol && kakaoUser && !(await authFresh())) { $('resetConfirm').disabled = false; await reauth('reset', name); return; }
+    if (remoteCol) {
+      const ref = remoteCol.doc('v-' + id);
+      try { await ref.delete(); } catch { $('resetConfirm').disabled = false; showError('저장소의 데이터를 지우지 못했어요. 잠시 후 다시 시도하세요.'); return; }
+      // 서버가 본인 확인 부족으로 지우지 않았으면(행이 그대로 남음) 다시 본인 확인을 받아요.
+      if (await fetchDoc(ref)) { $('resetConfirm').disabled = false; await reauth('reset', name); return; }
+    }
     [vaultKey + '-' + id, vaultKey + '-' + id + '-backup', lockoutKey].forEach(store.del);
     $('resetConfirm').disabled = false;
     clearInterval(lockTimer); setMode('login'); $('gatePin').value = '';

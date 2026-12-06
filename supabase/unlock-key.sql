@@ -73,6 +73,8 @@ declare
 begin
   if uid is null then raise exception 'login_required'; end if;
   if p_name_id is null or p_name_id !~ '^(v-[0-9a-f]{32}|vault)$' then raise exception 'bad_name'; end if;
+  -- 잠긴 화면을 다른 사람이 쓰는 걸 막으려고, 10분 안에 카카오로 다시 로그인한 경우에만 복구 열쇠를 줘요 (supabase/reauth.sql 필요)
+  if not public._recent_auth(600) then raise exception 'reauth_required'; end if;
   if (select count(*) from public.recovery_attempts where user_id = uid and at > now() - interval '1 hour') >= 30
      or (select count(*) from public.recovery_attempts where user_id = uid and at > now() - interval '1 day') >= 100 then
     raise exception 'too_many';
