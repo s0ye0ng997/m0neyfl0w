@@ -380,6 +380,21 @@
     }
     @media(max-width:700px){.metric{min-height:0;padding:13px 14px}.metric-label{font-size:11.5px}.metric-value{font-size:20px;margin:9px 0 3px}.metric-note{font-size:10.5px}
     }
+    .bg-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.bg-head h2{margin:0 0 8px}.bg-head .loan-btn{background:#eef3fb;color:#385b88;padding:7px 13px}
+    .bg-nums{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:4px 0 12px}.bg-nums small{display:block;font-size:12.5px;font-weight:600;color:#657fa1}.bg-nums b{display:block;margin-top:4px;font-size:24px;font-weight:700;letter-spacing:-.03em;color:#142c52;white-space:nowrap}.bg-goal{text-align:right}.bg-goal b{font-size:16px;color:#4c6489}
+    .bg-bar{position:relative;height:14px;border-radius:99px;background:#edf3fc;overflow:hidden}.bg-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#1975ff;transition:width .5s ease,background .3s}.bg-bar span{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.9)}
+    .bg-bar.l60 i{background:#f0a531}.bg-bar.l80 i{background:#f07c31}.bg-bar.l100 i{background:#e5484d}
+    .bg-ticks{position:relative;height:18px;margin-top:4px;font-size:11px;font-weight:600;color:#9aaec8}.bg-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}.bg-ticks span.on{color:#385b88}
+    .bg-note{margin:8px 0 0;font-size:13.5px;line-height:1.65;color:#4c6489}.bg-note b{color:#142c52}.bg-note .over{color:#d1344b}
+    .bg-form[hidden],.bg-view[hidden]{display:none}.bg-form .loan-actions{margin-top:12px}.bg-form .loan-btn{background:#eef3fb;color:#385b88}.bg-form .loan-btn.solid{background:#1975ff;color:#fff}
+    .bpop{position:fixed;inset:0;z-index:72;display:grid;place-items:center;padding:20px;background:rgba(20,44,82,.32);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:wFade .25s ease both}.bpop[hidden]{display:none}
+    .bpop-card{width:100%;max-width:360px;border-radius:24px;background:#fff;border:1px solid #dde7f6;box-shadow:0 24px 60px rgba(28,66,130,.25);padding:26px 22px 20px;text-align:center;animation:gPop .35s cubic-bezier(.2,1.2,.4,1) both}
+    .bpop-icon{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;font-size:40px;line-height:1;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;background:#eef5ff}.bpop.l60 .bpop-icon{background:#fff4e0}.bpop.l80 .bpop-icon{background:#ffeadf}.bpop.l100 .bpop-icon{background:#ffe5e7}
+    .bpop-pct{display:inline-block;padding:4px 10px;border-radius:99px;background:#eef5ff;color:#1975ff;font-size:12.5px;font-weight:800}.bpop.l60 .bpop-pct{background:#fff4e0;color:#b06d00}.bpop.l80 .bpop-pct{background:#ffeadf;color:#c0521a}.bpop.l100 .bpop-pct{background:#ffe5e7;color:#c62a3a}
+    .bpop h2{margin:10px 0 8px;font-size:20px;letter-spacing:-.04em;color:#142c52}.bpop p{margin:0;font-size:14px;line-height:1.7;color:#4c6489;word-break:keep-all}.bpop p b{color:#142c52}
+    .bpop-bar{height:10px;border-radius:99px;background:#edf3fc;margin:16px 0 18px;overflow:hidden}.bpop-bar i{display:block;height:100%;border-radius:99px;background:#1975ff}.bpop.l60 .bpop-bar i{background:#f0a531}.bpop.l80 .bpop-bar i{background:#f07c31}.bpop.l100 .bpop-bar i{background:#e5484d}
+    .bpop-nav{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+    @media(max-width:380px){.bg-nums b{font-size:20px}.bg-goal b{font-size:14px}}
   </style>
 </head>
 <body>
@@ -428,6 +443,16 @@
 <section id="view-plan" class="panel" role="tabpanel" aria-labelledby="tab-plan" hidden><div class="plan">
         <div class="plan-main">
           <div class="plan-alert" id="planAlert"></div>
+          <section class="card plan-box budget" id="budgetBox"><div class="bg-head"><h2>🎯 월 목표 사용금액</h2><button type="button" class="loan-btn" id="budgetEdit" hidden>수정</button></div>
+            <p class="plan-help" id="budgetHelp">한 달에 쓸 금액을 정해 두면 <b>30% · 50% · 60% · 80%</b>를 넘을 때마다 알림창으로 알려 드려요.</p>
+            <div class="bg-view" id="budgetView" hidden>
+              <div class="bg-nums"><div><small id="budgetSpentLabel">이번 달 사용</small><b class="amt" tabindex="0" role="button" id="budgetSpent"></b></div><div class="bg-goal"><small>목표</small><b class="amt" tabindex="0" role="button" id="budgetGoal"></b></div></div>
+              <div class="bg-bar" id="budgetBar" role="img"><i id="budgetFill"></i><span style="left:30%"></span><span style="left:50%"></span><span style="left:60%"></span><span style="left:80%"></span></div>
+              <div class="bg-ticks" aria-hidden="true"><span style="left:30%">30%</span><span style="left:50%">50%</span><span style="left:60%">60%</span><span style="left:80%">80%</span></div>
+              <p class="bg-note" id="budgetNote"></p>
+            </div>
+            <form class="bg-form" id="budgetForm"><label class="loan-input"><span>한 달 목표 금액</span><input id="budgetInput" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 1,500,000" aria-label="한 달 목표 사용금액"></label><div class="loan-actions"><button type="button" class="loan-btn" id="budgetClear" hidden>목표 지우기</button><button type="button" class="loan-btn" id="budgetCancel" hidden>취소</button><button type="submit" class="loan-btn solid">저장</button></div></form>
+          </section>
           <section class="card plan-box sim"><h2>🛒 이거 사도 될까?</h2><p class="plan-help">사고 싶은 것의 금액을 넣어 보세요. 예정된 지출·고정지출까지 따져서 생활비가 충분한지 알려 드려요. 실제 내역에는 저장되지 않아요.</p>
             <div class="sim-form">
               <label class="loan-input"><span>금액</span><input id="simAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 350,000" aria-label="살 물건 금액"></label>
@@ -464,6 +489,7 @@
       </div></section>
       <section id="view-annual" class="panel" role="tabpanel" aria-labelledby="tab-annual" hidden><div class="annual"><section class="card"><div class="card-heading"><h2 id="annualHeading">월별 카드 사용금액</h2><small>단위 원</small></div><div id="annualList" class="annual-list"></div></section><div class="card annual-note"><h2>카드 사용 현황</h2><p>월간 일정표에 기록한 지출을 달마다 자동으로 더해요. ‘대출이자’는 카드 사용이 아니라서 빠져요.</p><div class="year-total"><span>기간 합계</span><b class="amt" tabindex="0" role="button" id="yearTotal">—</b></div></div></div></section><section id="view-saving" class="panel" role="tabpanel" aria-labelledby="tab-saving" hidden><div class="annual loan"><section class="card"><div class="card-heading"><h2 id="savingHeading">월별 적금</h2><small>단위 원</small></div><div id="savingList" class="annual-list"></div></section><div class="card annual-note loan-summary"><h2>내 적금</h2><div class="acct-list" id="savingAccts"></div><button type="button" class="acct-add" id="savingAdd">+ 적금 추가</button><label class="saving-check"><input type="checkbox" id="savingExclude"><span>적금 금액을 ‘월 잔액’에서 빼기</span></label><div class="year-total"><span>지금까지 쌓인 적금</span><b class="amt" tabindex="0" role="button" id="savingTotal">—</b></div><p class="loan-help">적금마다 자동이체 금액과 월간 일정표에서 ‘적금’으로 기록한 금액을 더해요. 이체일이 지난 금액만 쌓여요. 적금이 여러 개면 내역 입력 창에서 어느 적금인지 골라요.</p></div></div></section><section id="view-loan" class="panel" role="tabpanel" aria-labelledby="tab-loan" hidden><div class="annual loan"><section class="card"><div class="card-heading"><h2 id="loanHeading">월별 대출이자</h2><small>단위 원</small></div><div id="loanList" class="annual-list"></div></section><div class="card annual-note loan-summary"><div class="acct-head"><h2>내 대출</h2><select id="loanSort" class="acct-sort" aria-label="대출 정렬" hidden><option value="">등록순</option><option value="dday">만기 임박순</option><option value="low">잔액 적은 순</option><option value="high">잔액 많은 순</option></select></div><div class="acct-list" id="loanAccts"></div><button type="button" class="acct-add" id="loanAdd">+ 대출 추가</button><div class="loan-line"><span>대출이자 합계</span><b class="amt" tabindex="0" role="button" id="loanPaid">—</b></div><label class="saving-check"><input type="checkbox" id="loanExclude"><span>대출이자 금액을 ‘월 누적 사용액’에서 제외하기</span></label><div class="year-total"><span>대출 잔액 총계</span><b class="amt" tabindex="0" role="button" id="loanBalance">—</b></div><p class="loan-help">지출에서 분류를 ‘대출이자’로 기록하면 그 금액이 대출금에서 자동으로 빠져요. 대출이 여러 개면 내역 입력 창에서 어느 대출인지 골라요.</p></div></div></section>
     </main><footer><button type="button" class="guide-link" id="guideOpen">사용설명서 보기</button><button type="button" class="guide-link fb-open">의견·버그 보내기</button>M0NEY FL0W</footer>
+  <div class="bpop" id="budgetPop" hidden role="alertdialog" aria-modal="true" aria-labelledby="bpopTitle" aria-describedby="bpopBody"><div class="bpop-card"><div class="bpop-icon" id="bpopIcon" aria-hidden="true"></div><small class="bpop-pct" id="bpopPct"></small><h2 id="bpopTitle"></h2><p id="bpopBody"></p><div class="bpop-bar"><i id="bpopFill"></i></div><div class="bpop-nav"><button type="button" class="guide-btn ghost" id="bpopPlan">자금 계획 보기</button><button type="button" class="guide-btn solid" id="bpopOk">확인</button></div></div></div>
   <div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-label="사용설명서"><div class="guide-card"><div class="guide-top"><span class="guide-count" id="guideCount" aria-live="polite"></span><button type="button" class="guide-skip" id="guideSkip">건너뛰기</button></div><div class="guide-view" id="guideView"><div class="guide-track" id="guideTrack">
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">👋</div><h2 id="guideHello">반가워요!</h2><p>M0NEY FL0W는 이미 쓴 돈뿐 아니라 앞으로 나갈 돈까지 일정표로 관리하는 가계부예요. 카드를 옆으로 넘기며 사용법을 살펴보세요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">✍️</div><h2>내역 추가하기</h2><p>달력 날짜 칸의 <b>+ 내역 추가</b>를 눌러 <b>지출·수입·적금</b>을 골라 적어요. 수입은 <b>급여·상여금·부수입</b>처럼 따로 분류돼요. 회사 경비처럼 내 소비가 아닌 돈은 <b>지출 합계에서 제외</b>를 켜 두세요.</p></section>
@@ -1055,7 +1081,7 @@
       document.getElementById('annualList').innerHTML = cardByMonth.map((v, i) => `<div class="annual-row loan-row"><b>${rowLabel(pm, i)}</b><div class="bar" aria-hidden="true"><i style="width:${v ? Math.max(4, v / cardTop * 100) : 0}%"></i></div><span class="value amt${v ? '' : ' zero'}" tabindex="0" role="button">${v ? escapeHtml(money(v)) : '—'}</span></div>`).join('')
         + `<div class="annual-row loan-row"><b>합계</b><div></div><span class="value amt" tabindex="0" role="button">${escapeHtml(money(cardYear))}</span></div>`;
       document.getElementById('yearTotal').textContent = money(cardYear);
-      renderLoan(); renderSaving(); renderPlan();
+      renderLoan(); renderSaving(); renderPlan(); checkBudget();
       if (dayDialog.open) renderDay();
     }
     // 내 대출 잔액: 대출금 − 지금까지 ‘대출이자’로 기록한 지출 합계
@@ -1437,11 +1463,89 @@
       if (top) { sug.dataset.day = top.day; sug.textContent = `💡 ‘${top.memo || '수입'}’이 매달 ${recDayText(top.day)}이에요. 월급일로 맞출까요?`; }
     }
     $d('paydaySuggest').addEventListener('click', () => { $d('paydaySel').value = $d('paydaySuggest').dataset.day; $d('planSetSave').click(); });
+    // ───── 월 목표 사용금액 ─────
+    // data.budget = { amount, seen: { 'YYYY-MM': 마지막으로 알린 단계 } }. 월급일을 정했으면 월급일 기준 한 달로 셉니다.
+    // 사용금액 = 오늘까지의 지출(합계 제외 내역 빼고, '대출이자 빼기'를 켰으면 대출이자도 빼고) — '월 누적 사용액'과 같은 기준.
+    const BUDGET_STEPS = [30, 50, 60, 80, 100];
+    const BUDGET_MSG = {
+      30: ['🙂', '목표의 30%를 썼어요', '좋은 출발이에요. 지금 속도를 기억해 두세요.'],
+      50: ['😮', '벌써 절반을 썼어요', '남은 기간 동안 쓸 수 있는 금액을 한 번 확인해 보세요.'],
+      60: ['🤔', '목표의 60%를 넘었어요', '이제부터는 조금씩 아껴 써 볼까요?'],
+      80: ['😰', '목표의 80%를 넘었어요', '얼마 남지 않았어요. 꼭 필요한 지출만 해 보세요.'],
+      100: ['🚨', '이번 달 목표를 넘었어요', '다음 달 목표를 다시 정해 보거나 남은 기간 지출을 줄여 보세요.'],
+    };
+    function budgetNow() {
+      const b = data && data.budget, goal = b && Number(b.amount) > 0 ? Number(b.amount) : 0; if (!goal) return null;
+      const t = todayKey(), cyc = cycleOf(t), r = cycleRange(cyc);
+      const spent = expensesBetween(r.from, t).reduce((s, it) => s + Number(it.amount), 0), pct = spent / goal * 100;
+      const level = BUDGET_STEPS.filter(x => pct >= x).pop() || 0;
+      const daysLeft = Math.round((new Date(r.to + 'T00:00') - new Date(t + 'T00:00')) / 864e5) + 1;
+      return { goal, spent, pct, level, cyc, r, daysLeft, left: goal - spent };
+    }
+    const budgetMonthTxt = n => payday() > 1 ? `이번 달(${shortDate(n.r.from)}~${shortDate(n.r.to)})` : `${Number(n.cyc.slice(5))}월`;
+    function markBudgetSeen(n) { // 지금 단계까지는 이미 알린 것으로 (목표를 새로 정할 때)
+      const b = data.budget; b.seen = { ...(b.seen || {}), [n.cyc]: n.level };
+      const keys = Object.keys(b.seen).sort(); while (keys.length > 3) delete b.seen[keys.shift()];
+    }
+    let budgetEditing = false;
+    function renderBudget() {
+      const n = budgetNow(), editing = budgetEditing || !n;
+      $d('budgetView').hidden = !n || budgetEditing; $d('budgetForm').hidden = !editing; $d('budgetEdit').hidden = !n || budgetEditing;
+      $d('budgetCancel').hidden = !n; $d('budgetClear').hidden = !n;
+      $d('budgetHelp').hidden = !!n && !budgetEditing;
+      if (editing && document.activeElement !== $d('budgetInput')) $d('budgetInput').value = n ? n.goal.toLocaleString('ko-KR') : '';
+      if (!n) return;
+      $d('budgetSpentLabel').textContent = `${budgetMonthTxt(n)} 사용 · ${Math.floor(n.pct)}%`;
+      $d('budgetSpent').textContent = money(n.spent); $d('budgetGoal').textContent = money(n.goal);
+      const bar = $d('budgetBar'); bar.className = 'bg-bar' + (n.level >= 100 ? ' l100' : n.level >= 80 ? ' l80' : n.level >= 60 ? ' l60' : '');
+      bar.setAttribute('aria-label', `목표의 ${Math.floor(n.pct)}% 사용`);
+      $d('budgetFill').style.width = Math.min(100, n.pct) + '%';
+      document.querySelectorAll('#budgetBox .bg-ticks span').forEach(sp => sp.classList.toggle('on', n.pct >= parseFloat(sp.style.left)));
+      $d('budgetNote').innerHTML = n.left >= 0
+        ? `남은 금액 <b class="amt" tabindex="0" role="button">${escapeHtml(money(n.left))}</b> · 남은 ${n.daysLeft}일` + (n.daysLeft > 0 ? ` · 하루 <b class="amt" tabindex="0" role="button">${escapeHtml(money(Math.floor(n.left / n.daysLeft / 100) * 100))}</b>까지 쓸 수 있어요` : '')
+        : `<span class="over">목표보다 <b class="amt over" tabindex="0" role="button">${escapeHtml(money(-n.left))}</b> 더 썼어요</span> · 남은 ${n.daysLeft}일`;
+    }
+    bindMoneyInput($d('budgetInput'), false);
+    $d('budgetEdit').onclick = () => { budgetEditing = true; renderBudget(); $d('budgetInput').focus(); $d('budgetInput').select(); };
+    $d('budgetCancel').onclick = () => { budgetEditing = false; renderBudget(); };
+    $d('budgetClear').onclick = () => { if (!data || !confirm('월 목표 사용금액을 지울까요? 알림도 더 이상 뜨지 않아요.')) return; delete data.budget; budgetEditing = false; save(); renderBudget(); };
+    $d('budgetForm').addEventListener('submit', e => {
+      e.preventDefault(); if (!data) return;
+      const v = Number(($d('budgetInput').value || '').replace(/\D/g, ''));
+      if (!v) { $d('budgetInput').focus(); return; }
+      data.budget = { ...(data.budget || {}), amount: v }; markBudgetSeen(budgetNow());
+      budgetEditing = false; save(); renderBudget();
+    });
+    // 알림창: 새로 넘은 단계가 있으면 한 번만(가장 높은 단계) 띄우고, 다른 기기에서도 다시 뜨지 않게 기록해 둬요.
+    let budgetTimer = null;
+    function checkBudget(tries = 0) {
+      clearTimeout(budgetTimer);
+      const n = budgetNow(); if (!n) return;
+      const seen = (data.budget.seen || {})[n.cyc] || 0;
+      if (n.level <= seen) { if (n.level < seen) { markBudgetSeen(n); save(); } return; } // 내역을 지워 단계가 내려가면 다시 알릴 수 있게
+      const busy = shell.hidden || !$d('guide').hidden || !$d('welcome').hidden || !$d('budgetPop').hidden || document.querySelector('dialog[open]');
+      if (busy) { if (tries < 240) budgetTimer = setTimeout(() => checkBudget(tries + 1), 500); return; }
+      markBudgetSeen(n); save(); showBudgetPop(n);
+    }
+    function showBudgetPop(n) {
+      const [icon, title, tip] = BUDGET_MSG[n.level], pop = $d('budgetPop');
+      pop.className = 'bpop' + (n.level >= 100 ? ' l100' : n.level >= 80 ? ' l80' : n.level >= 60 ? ' l60' : '');
+      $d('bpopIcon').textContent = icon; $d('bpopTitle').textContent = title; $d('bpopPct').textContent = `목표의 ${Math.floor(n.pct)}% 사용`;
+      $d('bpopBody').innerHTML = `${escapeHtml(budgetMonthTxt(n))} 목표 <b>${escapeHtml(money(n.goal))}</b> 중 <b>${escapeHtml(money(n.spent))}</b>을 썼어요. `
+        + (n.left >= 0 ? `남은 ${n.daysLeft}일 동안 <b>${escapeHtml(money(n.left))}</b> 남았어요. ` : `목표보다 <b>${escapeHtml(money(-n.left))}</b> 더 썼어요. `) + escapeHtml(tip);
+      $d('bpopFill').style.width = Math.min(100, n.pct) + '%';
+      pop.hidden = false; $d('bpopOk').focus();
+    }
+    const closeBudgetPop = () => { $d('budgetPop').hidden = true; };
+    $d('bpopOk').onclick = closeBudgetPop;
+    $d('bpopPlan').onclick = () => { closeBudgetPop(); const t = document.getElementById('tab-plan'); t.click(); setTimeout(() => $d('budgetBox').scrollIntoView({ behavior: 'smooth', block: 'center' }), 350); };
+    $d('budgetPop').addEventListener('click', e => { if (e.target === $d('budgetPop')) closeBudgetPop(); });
+    $d('budgetPop').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeBudgetPop(); } });
     function renderPlan() {
       if (!data) return;
       renderPayday();
       renderSim();
-      renderAnchor(); renderFlow(); renderRecList(); renderPlanToday();
+      renderAnchor(); renderFlow(); renderRecList(); renderPlanToday(); renderBudget();
       if (document.activeElement !== $d('bufferAmount')) $d('bufferAmount').value = bufferOf() ? bufferOf().toLocaleString('ko-KR') : '';
     }
     // 소비분류 도넛: 이번 달 지출을 큰 순서로 5개 + 그 외로 묶어 보여 줍니다.
@@ -2288,6 +2392,7 @@
       }
     }
     function lock(reason) {
+      document.getElementById('budgetPop').hidden = true; budgetEditing = false;
       closeGuide();
       if (dialog.open) dialog.close();
       if (dayDialog.open) dayDialog.close();
