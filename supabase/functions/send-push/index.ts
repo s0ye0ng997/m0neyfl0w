@@ -4,7 +4,8 @@
 // - 문구에는 금액·분류를 넣지 않아요. 서버는 내역을 모르고, 잠금 화면에 보여도 안전하게요.
 //
 // 배포: verify_jwt 끄기(pg_cron은 로그인 토큰 없이 부름)
-//   supabase functions deploy send-push --no-verify-jwt
+//   Supabase에는 이름 ‘quick-function’으로 배포돼 있어요(push.sql의 호출 주소와 같아야 해요)
+//   supabase functions deploy quick-function --no-verify-jwt
 // 비밀 값(Edge Function Secrets): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';

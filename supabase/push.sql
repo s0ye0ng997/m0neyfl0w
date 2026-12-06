@@ -8,7 +8,7 @@
 -- - 알림 문구에는 금액·분류가 들어가지 않아요(잠금 화면에 보여도 안전하게).
 -- - 알림을 모두 끄면 서버 기록을 바로 지우고, 180일 동안 앱을 열지 않은 기기는 자동으로 지워요.
 --
--- 함께 필요한 것: supabase/functions/send-push (알림을 실제로 보내는 Edge Function)
+-- 함께 필요한 것: supabase/functions/send-push 코드 (Supabase에는 이름 ‘quick-function’으로 배포돼 있어요)
 
 begin;
 
@@ -182,7 +182,7 @@ begin
 end $$;
 select cron.schedule('m0neyfl0w-push', '*/5 * * * *', $job$
   select net.http_post(
-    url := 'https://xinlvvuohkhszokaolvc.supabase.co/functions/v1/send-push',
+    url := 'https://xinlvvuohkhszokaolvc.supabase.co/functions/v1/quick-function',
     headers := jsonb_build_object('Content-Type', 'application/json',
       'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'm0neyfl0w_push_cron')),
     body := '{}'::jsonb,
