@@ -1046,8 +1046,10 @@
       document.getElementById('expenseNote').textContent = (byPay ? rangeTxt + ' ' : '') + (data.loan.exclude && interestThisMonth ? (multi ? '기간 지출' : '전체 지출') + ' · 대출이자 제외' : multi ? `${periodShort(pm)} 전체 지출` : byPay ? '지출' : '이달의 전체 지출');
       document.getElementById('savingSum').textContent = money(savedSoFar());
       const savingThisMonth = sum(ranged.filter(item => item.kind === 'saving')), incomeTotal = sum(ranged.filter(item => item.kind === 'income')), savingOut = data.savings.exclude ? savingThisMonth : 0;
-      document.getElementById('totalIncome').textContent = money(incomeTotal);
-      document.getElementById('incomeNote').textContent = byPay ? `${rangeTxt} 수입` : multi ? `${periodShort(pm)} 수입` : '이달의 수입';
+      // 월 누적 수입은 월급일과 상관없이 달력 기준(1일~말일)으로 보여 줘요. (월 잔액 계산은 그대로 월급일 주기)
+      const calFrom = `${pm[0]}-01`, calTo = `${pm[pm.length - 1]}-${pad(lastDayOf(pm[pm.length - 1]))}`, incomeCal = sum(itemsBetween(calFrom, calTo).filter(item => item.kind === 'income'));
+      document.getElementById('totalIncome').textContent = money(incomeCal);
+      document.getElementById('incomeNote').textContent = byPay ? `${shortDate(calFrom)}~${shortDate(calTo)} 수입` : multi ? `${periodShort(pm)} 수입` : '이달의 수입';
       const carry = carryInto(pm[0]), net = incomeTotal - savingOut - sum(counted) + carry;
       document.getElementById('netNote').textContent = (savingOut ? '수입 − 지출 − 적금' : '수입 − 지출') + (carry ? (multi ? ' + 이전 달 이월' : byPay ? ' + 지난 주기 이월' : ' + 지난달 이월') : '');
       document.getElementById('monthNet').textContent = (net > 0 ? '+' : net < 0 ? '−' : '') + money(Math.abs(net));
