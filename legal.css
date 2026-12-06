@@ -22,6 +22,7 @@ th{background:#f4f8ff;color:#142c52;font-weight:600;white-space:nowrap}
 .toc{margin:12px 0 0;padding:14px 16px 14px 34px;border-radius:14px;border:1px solid #e5edf9;font-size:13.5px}
 .toc a{color:#385b88}
 a{color:#1975ff}
+.fold{margin-top:30px}.fold summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}.fold summary::-webkit-details-marker{display:none}.fold summary h2{margin:0}.fold summary::after{content:"";width:8px;height:8px;border:solid #7d93b2;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 2px 0 auto}.fold[open] summary::after{transform:rotate(-135deg);margin-top:4px}.fold-hint{font-size:12.5px;color:#7d93b2}.fold[open] .fold-hint{display:none}.fold>p{margin-top:10px}.fold-target{scroll-margin-top:70px}
 .foot{margin-top:22px;text-align:center;font-size:12.5px;color:#8aa0bf}
 .foot a{color:#5f7ea8;margin:0 6px}
 @media(max-width:600px){.wrap{padding:18px 14px 48px}.doc{padding:22px 18px 26px;border-radius:16px}h1{font-size:22px}th{white-space:normal}}
