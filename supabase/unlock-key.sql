@@ -1,4 +1,4 @@
--- M0NEY FL0W 서버 잠금키 + 카카오 계정으로 비밀번호 다시 정하기
+-- M0NEY FL0W 서버 잠금키 + 카카오 계정으로 비밀번호 다시 정하기 + 관리자가 링크 미리보기 이미지 바꾸기
 -- (Supabase SQL Editor에서 한 번 실행하세요. 여러 번 실행해도 안전합니다.)
 -- 카카오로 로그인한 본인에게만, 시도 횟수를 제한하며 ‘서버 비밀 값으로 만든 HMAC’을 돌려줘요.
 -- 브라우저는 (이름+비밀번호로 만든 값) + (이 HMAC)을 합쳐 암호화 키를 만들어요.
@@ -86,10 +86,16 @@ end $$;
 revoke all on function public.recovery_key(text) from public, anon;
 grant execute on function public.recovery_key(text) to authenticated;
 
+-- 6) 관리자 페이지에서 링크 미리보기 이미지(site/og/og-image.jpg)를 같은 주소에 덮어쓸 수 있게
+--    (덮어쓰기에는 읽기 권한도 필요해요. 공개 저장소라 이미지는 원래 누구나 볼 수 있고, 이 권한은 관리자 목록 조회용이에요.)
+drop policy if exists "site admin select" on storage.objects;
+create policy "site admin select" on storage.objects for select to authenticated using (bucket_id = 'site' and public.is_admin());
+
 commit;
 
--- 확인용: 네 칸 모두 true 가 나오면 준비 끝 (서버 비밀 값 자체는 보이지 않아요)
+-- 확인용: 다섯 칸 모두 true 가 나오면 준비 끝 (서버 비밀 값 자체는 보이지 않아요)
 select exists (select 1 from vault.secrets where name = 'm0neyfl0w_unlock_pepper') as pepper_ready,
        has_function_privilege('authenticated', 'public.unlock_key(text)', 'execute') as can_call,
        exists (select 1 from vault.secrets where name = 'm0neyfl0w_recovery_key') as recovery_ready,
-       has_function_privilege('authenticated', 'public.recovery_key(text)', 'execute') as can_recover;
+       has_function_privilege('authenticated', 'public.recovery_key(text)', 'execute') as can_recover,
+       exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'site admin select') as og_ready;

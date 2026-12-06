@@ -104,6 +104,12 @@
     .bn-device.tablet .bn-dev-top{height:auto;flex-wrap:wrap;padding-top:14px}.bn-device.tablet .bn-dev-logo,.bn-device.tablet .bn-dev-right{min-height:48px;display:flex;align-items:center}.bn-device.tablet .bn-dev-right{margin-left:auto}.bn-device.tablet .bn-dev-tabs{order:3;flex-basis:100%;justify-content:flex-start}.bn-device.tablet .bn-dev-tabs i{padding:13px 14px}.bn-device.tablet .bn-dev-dash{grid-template-columns:1fr}
     .bn-device.mobile{padding:0 16px 24px}.bn-device.mobile .bn-dev-top{padding-top:10px}.bn-device.mobile .bn-dev-logo{font-size:17px;min-height:44px}.bn-device.mobile .bn-dev-right{min-height:44px}.bn-device.mobile .bn-dev-right i{width:64px;height:30px}.bn-device.mobile .bn-dev-right i.blue{width:46px}.bn-device.mobile .bn-dev-tabs i{padding:12px 11px;font-size:13px}.bn-device.mobile .bn-dev-banner{margin-top:16px}.bn-device.mobile .bn-dev-intro{padding:22px 0 20px}.bn-device.mobile .bn-dev-intro b{font-size:29px}.bn-device.mobile .bn-dev-intro p{font-size:13px}
     .bn-actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 30px}.bn-actions-r{display:flex;gap:8px}
+    .og-card{padding:18px 20px 16px;margin-bottom:30px}.og-grid{display:grid;grid-template-columns:minmax(0,440px) minmax(0,340px);justify-content:start;gap:24px}.og-label{font-size:13px;font-weight:700;color:#24528e;margin-bottom:8px}
+    .og-frame{aspect-ratio:2/1;border-radius:12px;overflow:hidden;background:#eef3fb;border:1px solid var(--line)}.og-frame img{width:100%;height:100%;object-fit:cover;display:block}
+    .og-kakao{max-width:340px;border-radius:14px;overflow:hidden;background:#fff;border:1px solid #e3e8ef;box-shadow:0 4px 14px #0000000d}.og-kakao .og-frame{border:0;border-radius:0}
+    .og-k-text{display:grid;gap:3px;padding:10px 12px 12px}.og-k-text b{font-size:13.5px;color:#191919}.og-k-text small{font-size:12px;color:#777;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.og-k-text span{font-size:11px;color:#aaa}
+    .og-meta{margin-top:12px;font-size:13px;color:#53698a;min-height:1em}.og-actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}.og-help{font-size:12.5px;line-height:1.6;margin:12px 0 0}
+    @media(max-width:700px){.og-grid{grid-template-columns:1fr}.og-card{padding:16px}}
     @media(max-width:800px){.bn-slots{grid-template-columns:1fr}.bn-stage{padding:10px}}
     .seg-group{display:flex;gap:4px;background:#eef3fb;border-radius:11px;padding:3px}.seg-group button{border:0;background:none;border-radius:8px;padding:6px 11px;font-size:13px;font-weight:700;color:#5b7398}.seg-group button[aria-pressed=true]{background:#fff;color:var(--blue);box-shadow:0 1px 4px #1147a81a}
     .fb-list{display:grid;gap:10px;padding:14px 18px 18px}
@@ -326,6 +332,18 @@
         </div></div>
       </section>
       <div class="bn-actions"><button class="btn danger" id="bnReset">기본 배너로 되돌리기</button><span class="bn-actions-r"><button class="btn" id="bnRevert" disabled>변경 취소</button><button class="btn primary" id="bnSave" disabled>저장하고 적용</button></span></div>
+      <div class="sec-title"><h2>링크 미리보기 이미지</h2><small class="muted" id="ogStatus"></small></div>
+      <div class="notice">🔗 카카오톡·문자·인스타·페이스북 등에 m0neyfl0w.com 링크를 보낼 때 함께 뜨는 이미지예요. <b>권장 1200×600px (2:1)</b> · JPG/PNG/WebP. 비율이 다르면 가운데를 기준으로 2:1로 잘라요.</div>
+      <section class="card og-card">
+        <div class="og-grid">
+          <div class="og-col"><div class="og-label">지금 쓰는 이미지</div><div class="og-frame"><img id="ogCur" alt="지금 링크 미리보기 이미지"></div></div>
+          <div class="og-col"><div class="og-label">카카오톡에서는 이렇게 보여요 <span class="muted" id="ogPrevTag"></span></div>
+            <div class="og-kakao"><div class="og-frame"><img id="ogPrev" alt="새 링크 미리보기 이미지"></div><div class="og-k-text"><b>M0NEY FL0W · 월급날까지 남는 돈이 보이는 가계부</b><small>월급날까지 남는 돈 예측, ‘이거 사도 될까?’ 바로 계산, 할부·적금·대출 관리까지. 기기에서 암호화하는 무료 가계부</small><span>www.m0neyfl0w.com</span></div></div></div>
+        </div>
+        <div class="og-meta" id="ogMeta"></div>
+        <div class="og-actions"><button class="btn" id="ogPick">사진 고르기</button><input type="file" id="ogFile" accept="image/jpeg,image/png,image/webp" hidden><span class="bn-actions-r"><button class="btn" id="ogRevert" disabled>변경 취소</button><button class="btn primary" id="ogSave" disabled>저장하고 적용</button></span></div>
+        <p class="og-help muted">카카오톡은 한 번 보여 준 링크의 미리보기를 한동안 기억해요. 바꾼 이미지를 바로 보려면 <a href="https://developers.kakao.com/tool/debugger/sharing" target="_blank" rel="noopener noreferrer">카카오 공유 디버거</a>에 <b>https://www.m0neyfl0w.com/</b> 을 넣고 ‘캐시 초기화’를 눌러 주세요.</p>
+      </section>
       </div>
 
       <div class="view" data-view="audit" hidden>
@@ -373,6 +391,6 @@
   <div class="toast" id="toast" hidden></div>
 
   <script src="../supabase-2.118.0.js"></script>
-  <script src="admin.js?v=6a8c3e1d26"></script>
+  <script src="admin.js?v=0c7ff5da42"></script>
 </body>
 </html>

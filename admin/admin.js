@@ -352,7 +352,56 @@
     try { await rpc('admin_set_banner', { p_banner: null }); bnApplySaved(null); toast('기본 배너로 되돌렸어요'); }
     catch (e) { toast('되돌리지 못했어요: ' + (e.message || e)); }
   };
-  window.onBannerView = () => { if (!bnLoaded) loadBanner(); requestAnimationFrame(bnFit); };
+  window.onBannerView = () => { if (!bnLoaded) loadBanner(); if (!ogLoaded) loadOg(); requestAnimationFrame(bnFit); };
+  // ---------- 링크 미리보기 이미지(og:image) ----------
+  // 사이트의 og:image 는 공개 저장소(site)의 고정 주소 og/og-image.jpg 를 가리켜요. 같은 주소에 덮어써서 바꿔요.
+  // 사진은 브라우저에서 1200×600(2:1) JPG 로 맞춰요(가운데 기준으로 잘라요). 아직 올린 적 없으면 사이트 기본 이미지(/og-image.jpg)를 보여 줘요.
+  const OG_PATH = 'og/og-image.jpg', OG_W = 1200, OG_H = 600;
+  let ogLoaded = false, ogBlob = null, ogCurSrc = '';
+  const ogPublic = () => sb.storage.from('site').getPublicUrl(OG_PATH).data.publicUrl;
+  function ogSetPreview(src, tag) { $('ogPrev').src = src; $('ogPrevTag').textContent = tag || ''; }
+  function loadOg() {
+    ogLoaded = true;
+    const base = ogPublic(), u = /^https?:/.test(base) ? base + '?t=' + Date.now() : base, probe = new Image();
+    probe.onload = () => { ogCurSrc = u; $('ogCur').src = u; if (!ogBlob) ogSetPreview(u); $('ogStatus').textContent = '지금: 관리자 페이지에서 올린 이미지'; };
+    probe.onerror = () => { ogCurSrc = '../og-image.jpg'; $('ogCur').src = ogCurSrc; if (!ogBlob) ogSetPreview(ogCurSrc); $('ogStatus').textContent = '지금: 기본 이미지'; };
+    probe.src = u;
+  }
+  const ogCrop = im => new Promise((ok, no) => {
+    const iw = im.naturalWidth, ih = im.naturalHeight, t = OG_W / OG_H;
+    let sw = iw, sh = ih, sx = 0, sy = 0;
+    if (iw / ih > t) { sw = Math.round(ih * t); sx = Math.round((iw - sw) / 2); } else { sh = Math.round(iw / t); sy = Math.round((ih - sh) / 2); }
+    const cv = document.createElement('canvas'); cv.width = OG_W; cv.height = OG_H;
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, OG_W, OG_H); g.imageSmoothingQuality = 'high'; g.drawImage(im, sx, sy, sw, sh, 0, 0, OG_W, OG_H);
+    cv.toBlob(b => b ? ok({ blob: b, cut: Math.abs(iw / ih - t) > 0.02 }) : no(new Error('변환 실패')), 'image/jpeg', .88);
+  });
+  $('ogPick').onclick = () => $('ogFile').click();
+  $('ogFile').onchange = async e => {
+    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    if (file.size > 15 * 1048576) { toast('15MB보다 작은 사진을 골라 주세요'); return; }
+    try {
+      const { im, url } = await bnLoadImage(file), { blob, cut } = await ogCrop(im); URL.revokeObjectURL(url);
+      ogBlob = blob; ogSetPreview(URL.createObjectURL(blob), '(저장 전)');
+      const small = im.naturalWidth < OG_W ? '<br><span class="warn">⚠ 가로가 1200px보다 작아 흐릿할 수 있어요</span>' : '';
+      $('ogMeta').innerHTML = `원본 ${im.naturalWidth}×${im.naturalHeight}px → ${OG_W}×${OG_H}px JPG · ${Math.round(blob.size / 1024)}KB` + (cut ? ' · 비율이 달라 가운데를 기준으로 잘랐어요' : '') + small;
+      $('ogSave').disabled = false; $('ogRevert').disabled = false;
+    } catch (err) { toast(err.message || '사진을 열 수 없어요'); }
+  };
+  $('ogRevert').onclick = () => { ogBlob = null; ogSetPreview(ogCurSrc); $('ogMeta').textContent = ''; $('ogSave').disabled = true; $('ogRevert').disabled = true; };
+  $('ogSave').onclick = async () => {
+    if (!ogBlob) return; const btn = $('ogSave'); btn.disabled = true; btn.textContent = '올리는 중…';
+    const put = upsert => sb.storage.from('site').upload(OG_PATH, ogBlob, { contentType: 'image/jpeg', cacheControl: '300', upsert });
+    try {
+      let { error } = await put(false);
+      if (error && /exist|duplicate|409/i.test((error.message || '') + (error.statusCode || ''))) ({ error } = await put(true));
+      if (error) throw error;
+      ogBlob = null; $('ogMeta').textContent = ''; $('ogRevert').disabled = true; loadOg();
+      toast('링크 미리보기 이미지를 바꿨어요 · 카카오톡은 캐시 초기화 후 보여요');
+    } catch (e) {
+      btn.disabled = false;
+      toast(/row-level|policy|403|Unauthorized/i.test((e && e.message) || '') ? '바꾸지 못했어요: 서버 설정(supabase/unlock-key.sql)을 먼저 실행해 주세요' : '올리지 못했어요: ' + ((e && e.message) || e));
+    } finally { btn.textContent = '저장하고 적용'; }
+  };
 
   const setCount = (id, n) => { $(id).textContent = n > 99 ? '99+' : n; $(id).hidden = !n; };
 
