@@ -462,17 +462,6 @@
       .cal-nav button{min-width:40px;height:36px;border:1px solid #dce6f5;border-radius:11px;background:#fff;font:inherit;font-size:18px;font-weight:700;color:#385b88;padding:0 8px}
       .cal-nav [data-cal=today]{font-size:13px;color:#1975ff;padding:0 12px}
       .cal-nav [data-cal=today][aria-pressed=true]{background:#e8f1ff;border-color:#cfe0fb}
-      .day.sel{box-shadow:inset 0 0 0 2px #1975ff;border-radius:10px;position:relative;z-index:1}
-      .day-inline:not([hidden]){display:block;margin:8px 8px 10px;border:2px solid #cfe0fb;border-radius:18px;background:#fff;box-shadow:0 8px 22px rgba(25,117,255,.08);overflow:hidden;scroll-margin-top:calc(var(--tb-h,70px) + 10px);scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom));animation:wFade .2s ease both}
-      .day-inline .day-sheet{padding:14px 14px 14px}
-      .day-inline .dialog-heading{margin-bottom:8px}
-      .day-inline .dialog-heading h2{font-size:19px}.day-inline .dialog-heading small{font-size:12px}
-      .day-inline .day-sum{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-      .day-inline .day-sum>div{display:flex!important;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 10px!important;min-width:0}
-      .day-inline .day-sum span{font-size:11.5px}.day-inline .day-sum b{font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-      .day-inline .day-bal-line{margin:8px 0!important;padding:10px 12px!important;font-size:13px}
-      .day-inline #closeDay{display:none}
-      .day-inline .day-add{width:100%;min-height:48px}
     }
     @media(max-width:700px){
       .bnav:not([hidden]){display:grid;grid-template-columns:repeat(5,1fr);align-items:end;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(255,255,255,.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #dce6f5;box-shadow:0 -6px 22px rgba(28,66,130,.07)}
@@ -677,7 +666,6 @@
       <p class="cat-help">내역을 누르면 분류를 바꿀 수 있어요.</p>
     </div>
   </dialog>
-  <div class="day-inline" id="dayInline" role="region" aria-label="선택한 날짜 내역" hidden></div>
   <dialog id="dayDialog" aria-labelledby="dayTitle">
     <div class="day-sheet">
       <div class="dialog-heading"><div><small id="dayWeekday"></small><h2 id="dayTitle"></h2></div><button type="button" id="closeDay" aria-label="닫기">×</button></div>
@@ -736,6 +724,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=55d09fb915"></script>
+  <script src="app.js?v=16c77fb205"></script>
 </body>
 </html>
