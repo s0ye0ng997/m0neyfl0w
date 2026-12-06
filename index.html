@@ -676,8 +676,18 @@
         idx = to; paint(true);
       };
       track.addEventListener('transitionend', () => { if (idx >= n) { idx = 0; paint(false); } });
-      const tick = () => { if (document.hidden || box.offsetParent === null || box.matches(':hover')) return; if (idx >= n) { idx = 0; paint(false); void track.offsetWidth; } go(idx + 1); };
-      const restart = () => { clearInterval(bannerTimer); bannerTimer = setInterval(tick, 5000); };
+      // 5초는 배너가 실제로 화면에 보인 시간만 세요. 잠금 화면을 풀고 돌아오면 1번째 배너부터 다시 보여줘요.
+      let shown = 0, wasLocked = true, mouseOver = false;
+      box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') mouseOver = true; });
+      box.addEventListener('pointerleave', () => { mouseOver = false; });
+      const tick = () => {
+        if (box.offsetParent === null) { wasLocked = true; return; } // 잠금·로그인 화면
+        if (wasLocked) { wasLocked = false; shown = 0; if (idx !== 0) { idx = 0; paint(false); } return; }
+        if (document.hidden || mouseOver) return;
+        shown += 250; if (shown < 5000) return; shown = 0;
+        if (idx >= n) { idx = 0; paint(false); void track.offsetWidth; } go(idx + 1);
+      };
+      const restart = () => { shown = 0; if (!bannerTimer) bannerTimer = setInterval(tick, 250); };
       let sx = null, sy = 0, swiped = false;
       box.addEventListener('click', e => { if (swiped) { e.preventDefault(); swiped = false; } }, true); // 밀어서 넘길 때는 링크로 이동하지 않아요
       box.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
