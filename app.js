@@ -1996,8 +1996,8 @@
   });
 
   const gate = document.getElementById('gate'), shell = document.querySelector('.shell'), gateForm = document.getElementById('gateForm');
-  // ── 모바일 하단 메뉴: 홈 · 달력 · ＋기록 · 분석(사용금액·적금·대출) · 더보기(자금 계획·설정 등). PC에서는 CSS로 숨겨요. ──
-  const bnav = document.getElementById('bnav'), moreSheet = document.getElementById('moreSheet'), anSeg = document.getElementById('anSeg'), AN_TABS = ['tab-annual', 'tab-saving', 'tab-loan'];
+  // ── 모바일 하단 메뉴: 홈 · 달력 · ＋기록 · 자금 계획 · 더보기(월별 사용금액·적금·대출·설정 등). PC에서는 CSS로 숨겨요. ──
+  const bnav = document.getElementById('bnav'), moreSheet = document.getElementById('moreSheet');
   const scrollToEl = el => { const y = Math.max(0, el.getBoundingClientRect().top + scrollY - 12 - stuckTopbarH()); scrollTo({ top: y, behavior: 'smooth' }); };
   const openTab = (id, target) => {
     const tab = document.getElementById(id); if (!tab) return;
@@ -2008,10 +2008,8 @@
   function syncBnav() {
     const sel = (document.querySelector('.tab[aria-selected=true]') || {}).id;
     const cal = document.querySelector('.calendar-card');
-    const go = AN_TABS.includes(sel) ? 'annual' : sel === 'tab-calendar' ? (bnavPick === 'cal' || (cal && cal.getBoundingClientRect().top < innerHeight * 0.45) ? 'cal' : 'home') : 'more';
+    const go = sel === 'tab-plan' ? 'plan' : sel === 'tab-calendar' ? (bnavPick === 'cal' || (cal && cal.getBoundingClientRect().top < innerHeight * 0.45) ? 'cal' : 'home') : 'more';
     bnav.querySelectorAll('[data-go]').forEach(b => b.dataset.go === go ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-    anSeg.hidden = !AN_TABS.includes(sel);
-    anSeg.querySelectorAll('[data-an]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.an === sel)));
   }
   bnav.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !data) return;
@@ -2021,10 +2019,9 @@
     bnavPick = go === 'cal' ? 'cal' : null; setTimeout(() => { bnavPick = null; }, 900);
     if (go === 'home') openTab('tab-calendar', 'top');
     else if (go === 'cal') openTab('tab-calendar', document.querySelector('.calendar-card'));
-    else if (go === 'annual') openTab(AN_TABS.includes((document.querySelector('.tab[aria-selected=true]') || {}).id) ? document.querySelector('.tab[aria-selected=true]').id : 'tab-annual', anSeg);
+    else if (go === 'plan') openTab('tab-plan');
     syncBnav();
   });
-  anSeg.addEventListener('click', e => { const b = e.target.closest('[data-an]'); if (b) { openTab(b.dataset.an, anSeg); syncBnav(); } });
   moreSheet.addEventListener('click', e => {
     if (e.target === moreSheet) { moreSheet.close(); return; }
     const b = e.target.closest('[data-more]'); if (!b) return;
