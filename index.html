@@ -382,8 +382,8 @@
     }
     .bg-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.bg-head h2{margin:0 0 8px}.bg-head .loan-btn{background:#eef3fb;color:#385b88;padding:7px 13px}
     .bg-nums{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:4px 0 12px}.bg-nums small{display:block;font-size:12.5px;font-weight:600;color:#657fa1}.bg-nums b{display:block;margin-top:4px;font-size:24px;font-weight:700;letter-spacing:-.03em;color:#142c52;white-space:nowrap}.bg-goal{text-align:right}.bg-goal b{font-size:16px;color:#4c6489}
-    .bg-bar{position:relative;height:14px;border-radius:99px;background:#edf3fc;overflow:hidden}.bg-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#1975ff;transition:width .5s ease,background .3s}.bg-bar span{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.9)}
-    .bg-bar.l60 i{background:#f0a531}.bg-bar.l80 i{background:#f07c31}.bg-bar.l100 i{background:#e5484d}
+    .bg-bar{position:relative;height:14px;border-radius:99px;background:#edf3fc;overflow:hidden}.bg-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#8fb8f5;transition:width .5s ease,background .3s}.bg-bar span{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.9)}
+    .bg-bar.lgreen i{background:#8fd6a8}.bg-bar.l60 i{background:#f7c97e}.bg-bar.l80 i{background:#f5a280}.bg-bar.l100 i{background:#f08c8f}
     .bg-ticks{position:relative;height:18px;margin-top:4px;font-size:11px;font-weight:600;color:#9aaec8}.bg-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}.bg-ticks span.on{color:#385b88}
     .bg-note{margin:8px 0 0;font-size:13.5px;line-height:1.65;color:#4c6489}.bg-note b{color:#142c52}.bg-note .over{color:#d1344b}
     .bg-form[hidden],.bg-view[hidden]{display:none}.bg-form .loan-actions{margin-top:12px}.bg-form .loan-btn{background:#eef3fb;color:#385b88}.bg-form .loan-btn.solid{background:#1975ff;color:#fff}
@@ -392,7 +392,7 @@
     .bpop-icon{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;font-size:40px;line-height:1;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;background:#eef5ff}.bpop.l60 .bpop-icon{background:#fff4e0}.bpop.l80 .bpop-icon{background:#ffeadf}.bpop.l100 .bpop-icon{background:#ffe5e7}
     .bpop-pct{display:inline-block;padding:4px 10px;border-radius:99px;background:#eef5ff;color:#1975ff;font-size:12.5px;font-weight:800}.bpop.l60 .bpop-pct{background:#fff4e0;color:#b06d00}.bpop.l80 .bpop-pct{background:#ffeadf;color:#c0521a}.bpop.l100 .bpop-pct{background:#ffe5e7;color:#c62a3a}
     .bpop h2{margin:10px 0 8px;font-size:20px;letter-spacing:-.04em;color:#142c52}.bpop p{margin:0;font-size:14px;line-height:1.7;color:#4c6489;word-break:keep-all}.bpop p b{color:#142c52}
-    .bpop-bar{height:10px;border-radius:99px;background:#edf3fc;margin:16px 0 18px;overflow:hidden}.bpop-bar i{display:block;height:100%;border-radius:99px;background:#1975ff}.bpop.l60 .bpop-bar i{background:#f0a531}.bpop.l80 .bpop-bar i{background:#f07c31}.bpop.l100 .bpop-bar i{background:#e5484d}
+    .bpop-bar{height:10px;border-radius:99px;background:#edf3fc;margin:16px 0 18px;overflow:hidden}.bpop-bar i{display:block;height:100%;border-radius:99px;background:#8fb8f5}.bpop.lgreen .bpop-bar i{background:#8fd6a8}.bpop.l60 .bpop-bar i{background:#f7c97e}.bpop.l80 .bpop-bar i{background:#f5a280}.bpop.l100 .bpop-bar i{background:#f08c8f}.bpop.lgreen .bpop-icon{background:#e6f7ec}.bpop.lgreen .bpop-pct{background:#e6f7ec;color:#2e8a52}
     .bpop-nav{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
     @media(max-width:380px){.bg-nums b{font-size:20px}.bg-goal b{font-size:14px}}
   </style>
@@ -497,6 +497,7 @@
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">📅</div><h2>달력 한눈에 보기</h2><p>날짜 칸의 <b>잔</b>은 그날의 예상 잔액이에요. 파란 칸은 지출, 분홍 칸은 수입이 많은 날이에요. 날짜를 누르면 그날 내역을 모아 봐요. 맨 위 <b>월간 일정표</b> 탭을 한 번 더 누르면 달력으로 바로 가요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🏠</div><h2>대시보드</h2><p><b>월급까지 D-day</b>·<b>최근 7일 지출</b>·<b>다가오는 지출</b>을 한눈에 보여줘요. 월급 D-day는 수입을 <b>급여</b>로 적으면 나타나요. 금액을 누르면 가려져요. <b>i</b> 버튼으로 배경 사진을 바꾸고 위치도 맞출 수 있어요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">📈</div><h2>앞으로의 잔액까지</h2><p><b>자금 계획</b> 탭에서 <b>지금 잔액</b>을 맞추면 <b>날짜별 예상 잔액</b>과 잔액이 부족해지는 날을 미리 알려 드려요. <b>이거 사도 될까?</b>로 큰 지출도 미리 따져 보세요.</p></section>
+    <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🎯</div><h2>월 목표 사용금액</h2><p><b>자금 계획</b> 탭에서 한 달 목표 금액을 정해 두면 <b>30% · 50% · 60% · 80%</b>를 넘을 때마다 알림창으로 알려 드려요. 막대 색으로 얼마나 썼는지 보고, 남은 금액과 <b>하루에 쓸 수 있는 돈</b>도 확인하세요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">📷</div><h2>영수증으로 자동 입력</h2><p>입력 창의 <b>영수증으로 자동 입력</b>을 누르고 영수증을 찍으면 금액·날짜·상호가 채워지고 소비분류도 추천돼요. 틀린 곳은 직접 고치면 돼요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🏷️</div><h2>기간·분류별로 보기</h2><p><b>‹ ›</b>로 달을 옮기고 <b>1개월·3개월·6개월·1년·직접입력</b>으로 기간을 골라요. 달력 위 도넛에서 어디에 많이 썼는지 보고, <b>소비분류</b> 카드에서 항목을 추가·삭제하거나 <b>☰</b>을 끌어 순서를 바꿔요.</p></section>
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">🗂️</div><h2>카드값·적금·대출</h2><p><b>월별 카드 사용금액</b>, <b>내 적금 총액</b>, <b>내 대출 잔액</b> 탭에서 따로 관리해요. 대출은 <b>만기 임박순·잔액순</b>으로 정렬할 수 있어요. 맨 위 제목은 <b>✏️</b>로 내 마음대로 바꿔요.</p></section>
@@ -1482,6 +1483,8 @@
       const daysLeft = Math.round((new Date(r.to + 'T00:00') - new Date(t + 'T00:00')) / 864e5) + 1;
       return { goal, spent, pct, level, cyc, r, daysLeft, left: goal - spent };
     }
+    // 막대 색: 20% 이내 초록 · 60% 미만 파랑 · 80% 미만 노랑 · 100% 미만 주황 · 넘으면 빨강 (모두 파스텔)
+    const budgetTone = pct => pct <= 20 ? ' lgreen' : pct < 60 ? '' : pct < 80 ? ' l60' : pct < 100 ? ' l80' : ' l100';
     const budgetMonthTxt = n => payday() > 1 ? `이번 달(${shortDate(n.r.from)}~${shortDate(n.r.to)})` : `${Number(n.cyc.slice(5))}월`;
     function markBudgetSeen(n) { // 지금 단계까지는 이미 알린 것으로 (목표를 새로 정할 때)
       const b = data.budget; b.seen = { ...(b.seen || {}), [n.cyc]: n.level };
@@ -1497,7 +1500,7 @@
       if (!n) return;
       $d('budgetSpentLabel').textContent = `${budgetMonthTxt(n)} 사용 · ${Math.floor(n.pct)}%`;
       $d('budgetSpent').textContent = money(n.spent); $d('budgetGoal').textContent = money(n.goal);
-      const bar = $d('budgetBar'); bar.className = 'bg-bar' + (n.level >= 100 ? ' l100' : n.level >= 80 ? ' l80' : n.level >= 60 ? ' l60' : '');
+      const bar = $d('budgetBar'); bar.className = 'bg-bar' + budgetTone(n.pct);
       bar.setAttribute('aria-label', `목표의 ${Math.floor(n.pct)}% 사용`);
       $d('budgetFill').style.width = Math.min(100, n.pct) + '%';
       document.querySelectorAll('#budgetBox .bg-ticks span').forEach(sp => sp.classList.toggle('on', n.pct >= parseFloat(sp.style.left)));
@@ -1529,7 +1532,7 @@
     }
     function showBudgetPop(n) {
       const [icon, title, tip] = BUDGET_MSG[n.level], pop = $d('budgetPop');
-      pop.className = 'bpop' + (n.level >= 100 ? ' l100' : n.level >= 80 ? ' l80' : n.level >= 60 ? ' l60' : '');
+      pop.className = 'bpop' + budgetTone(n.pct);
       $d('bpopIcon').textContent = icon; $d('bpopTitle').textContent = title; $d('bpopPct').textContent = `목표의 ${Math.floor(n.pct)}% 사용`;
       $d('bpopBody').innerHTML = `${escapeHtml(budgetMonthTxt(n))} 목표 <b>${escapeHtml(money(n.goal))}</b> 중 <b>${escapeHtml(money(n.spent))}</b>을 썼어요. `
         + (n.left >= 0 ? `남은 ${n.daysLeft}일 동안 <b>${escapeHtml(money(n.left))}</b> 남았어요. ` : `목표보다 <b>${escapeHtml(money(-n.left))}</b> 더 썼어요. `) + escapeHtml(tip);
