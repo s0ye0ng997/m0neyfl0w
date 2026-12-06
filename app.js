@@ -60,6 +60,9 @@
   const metaOf = vault => ({ it: Number(vault && vault.it) || KDF_OLD, sk: vault && vault.sk ? 1 : 0, ...(vault && vault.sk && vault.rw && vault.rw.ct ? { rw: vault.rw } : {}) });
   // 숫자 6자리, 또는 영문과 숫자를 섞은 8자 이상
   const pinOk = p => /^\d{6}$/.test(p) || (p.length >= 8 && p.length <= 64 && /[A-Za-z]/.test(p) && /\d/.test(p));
+  // '이 기기에서만 쓰기'는 서버 잠금키·시도 제한이 없어서, 기기를 가진 사람이 숫자 6자리는 금방 풀 수 있어요. 그래서 새로 정할 때는 영문+숫자만 받아요.
+  const pinStrongOk = p => pinOk(p) && !/^\d{6}$/.test(p);
+  const LOCAL_PIN_MSG = '이 기기에서만 쓸 때는 영문+숫자 8자 이상으로 정해 주세요.\n숫자 6자리는 기기를 가진 사람이 쉽게 풀 수 있어요.';
   let fetchServerMac = async proofHex => {
     if (!sb || !kakaoUser) throw Object.assign(new Error('offline'), { server: true });
     const { data, error } = await withTimeout(sb.rpc('unlock_key', { p_proof: proofHex }), 12000, { error: { message: 'timeout' } });
@@ -1113,7 +1116,9 @@
   }
   function renderSettings() {
     if (!data) return;
-    $d('pwStatus').innerHTML = (pinStrong ? '<span class="good">영문+숫자 비밀번호</span>' : '<span class="warn">숫자 6자리</span> · 영문+숫자 8자 이상으로 바꾸면 더 안전해요')
+    const local = !remoteRef;
+    $d('pwRule').textContent = local ? '영문+숫자 8자 이상' : '숫자 6자리 또는 영문+숫자 8자 이상 (권장)';
+    $d('pwStatus').innerHTML = (pinStrong ? '<span class="good">영문+숫자 비밀번호</span>' : local ? '<span class="warn">숫자 6자리</span> · 이 기기에서만 쓸 때는 쉽게 풀릴 수 있어요. <b>영문+숫자로 바꿔 주세요</b>' : '<span class="warn">숫자 6자리</span> · 영문+숫자 8자 이상으로 바꾸면 더 안전해요')
       + ' · 서버 잠금키 ' + (keyMeta.sk ? '<span class="good">켜짐</span>' : remoteRef ? '켜는 중' : '없음(이 기기에서만 쓰기)')
       + ' · 카카오로 복구 ' + (keyMeta.rw ? '<span class="good">가능</span>' : remoteRef ? '준비 중' : '불가(카카오 연결 필요)');
     $d('setKakaoRow').hidden = !!kakaoUser;
@@ -1170,6 +1175,7 @@
     const err = t => { $d('pwError').textContent = t; $d('pwError').hidden = !t; };
     const name = ($d('userName').textContent || '').replace(/님$/, ''), oldPin = $d('pwOld').value, nw = $d('pwNew').value;
     if (!pinOk(nw)) { err('새 비밀번호는 숫자 6자리, 또는 영문+숫자 8자 이상으로 정해 주세요.'); $d('pwNew').focus(); return; }
+    if (!(remoteRef && remoteOk) && !pinStrongOk(nw)) { err(LOCAL_PIN_MSG); $d('pwNew').focus(); return; }
     if (nw !== $d('pwNew2').value) { err('새 비밀번호 확인이 일치하지 않아요.'); $d('pwNew2').focus(); return; }
     if (nw === oldPin) { err('지금과 다른 비밀번호를 정해 주세요.'); return; }
     err(''); $d('pwSave').disabled = true; $d('pwSave').textContent = '확인 중…';
@@ -1179,7 +1185,7 @@
       if (check && check.serverError) { err('서버 잠금키를 받지 못했어요. 인터넷 연결을 확인해 주세요.'); return; }
       if (!check) { err('지금 비밀번호가 맞지 않아요.'); $d('pwOld').value = ''; $d('pwOld').focus(); return; }
       const want = { it: KDF_NEW, sk: remoteRef && remoteOk ? 1 : 0 }, salt = crypto.getRandomValues(new Uint8Array(16));
-      let k; try { k = await deriveKey(name, nw, salt, want); } catch { want.sk = 0; k = await deriveKey(name, nw, salt, want); }
+      let k; try { k = await deriveKey(name, nw, salt, want); } catch { err('서버 잠금키를 받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'); return; }
       key = k; vaultSalt = salt; keyMeta = await withRw(k, want); pinStrong = !/^\d{6}$/.test(nw);
       save(); await flush(); pwReset(); $d('pwForm').hidden = true; $d('pwSaved').hidden = false; renderSettings();
     } catch { err('비밀번호를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'); }
@@ -1872,6 +1878,7 @@
     $('gateTitle').textContent = loading ? '불러오는 중…' : recover ? '새 비밀번호 정하기' : setup ? '새로 시작하기' : '로그인';
     $('gateHint').textContent = loading ? '저장된 내역을 확인하고 있어요.' : setup ? '이 이름으로 저장된 내역이 없어요.\n처음 쓰는 이름이면 비밀번호를 한 번 더 입력해\n새로 시작하세요.\n이미 쓰던 이름이라면 이름과 비밀번호를\n다시 확인해 주세요. 비밀번호는 복구할 수 없어요.' : '이름과 비밀번호를 입력하세요.\n이름마다 내역이 따로 저장돼요.';
     $('gateConfirmField').hidden = !setup;
+    $('pinRule').textContent = mode === 'setup' && !kakaoUser ? '영문+숫자 8자 이상' : '숫자 6자리 또는 영문+숫자 8자 이상';
     $('gatePin').autocomplete = setup ? 'new-password' : 'current-password';
     if (recover) $('gateHint').textContent = '카카오 계정으로 본인 확인이 됐어요.\n새 비밀번호를 두 번 입력해 주세요.\n내역은 그대로 남아요.';
     $('gateSubmit').textContent = loading ? '잠시만요…' : recover ? '바꾸고 시작하기' : setup ? '시작하기' : '로그인';
@@ -2088,13 +2095,13 @@
         const remote = await fetchDoc(ref);
         if (ref && remote === undefined) { showError('저장소에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.'); return; }
         if (remote || readLocal(lk)) { setMode('login'); showError('이미 있는 이름이에요. 비밀번호를 확인해 주세요.'); return; }
-        remoteRef = ref; remoteOk = !!ref; localKey = lk;
-        vaultSalt = crypto.getRandomValues(new Uint8Array(16));
-        // 새 금고: 60만 번 + (카카오 로그인이면) 서버 잠금키. 서버에 닿지 않으면 서버 잠금키 없이 만들고, 다음 로그인 때 다시 올려요.
-        keyMeta = { it: KDF_NEW, sk: ref ? 1 : 0 };
-        currentNameKey = 'v-' + id;
-        try { key = await deriveKey(name, pin, vaultSalt, keyMeta); } catch { keyMeta = { it: KDF_NEW, sk: 0 }; key = await deriveKey(name, pin, vaultSalt, keyMeta); }
-        keyMeta = await withRw(key, keyMeta);
+        if (!ref && !pinStrongOk(pin)) { showError(LOCAL_PIN_MSG); $('gatePin').value = ''; $('gatePin2').value = ''; $('gatePin').focus(); return; }
+        // 새 금고: 60만 번 + (카카오 로그인이면) 서버 잠금키. 서버 잠금키를 받지 못하면 약한 금고를 만들지 않고 다시 시도하게 해요.
+        const salt0 = crypto.getRandomValues(new Uint8Array(16)), meta0 = { it: KDF_NEW, sk: ref ? 1 : 0 };
+        let k0; try { k0 = await deriveKey(name, pin, salt0, meta0); }
+        catch (e) { showError(e && e.busy ? '잠금 해제 시도가 너무 많아요. 15분쯤 뒤에 다시 시도해 주세요.' : '서버 잠금키를 받지 못했어요.\n인터넷 연결을 확인하고 다시 시도해 주세요.'); return; }
+        remoteRef = ref; remoteOk = !!ref; localKey = lk; currentNameKey = 'v-' + id;
+        vaultSalt = salt0; key = k0; keyMeta = await withRw(key, meta0);
         pinStrong = !/^\d{6}$/.test(pin);
         // 새로 만드는 이름은 늘 빈 상태(내역·카드값·적금·대출 0)로 시작해요. 이 기기에 남은 다른 기록은 가져오지 않아요.
         data = normalize(null);
@@ -2124,7 +2131,13 @@
           if (isRemote) legacyRemoteOpened = true; else legacyLocalOpened = true;
           if (opened) opened.data = mergeData(opened.data, o.data); else opened = o;
         }
-        if (!opened) { setupName = name; setMode('setup'); $('gatePin2').value = ''; $('gatePin2').focus(); return; }
+        if (!opened) {
+          setupName = name; setMode('setup'); $('gatePin2').value = '';
+          // 로그인 없이 새로 시작할 때 숫자 6자리를 넣었으면, 영문 키보드로 바꾸고 다시 정하게 해요.
+          if (!ref && !pinStrongOk(pin)) { $('gatePin').value = ''; store.set(pinKbKey, 'text'); applyPinKb(true); showError(LOCAL_PIN_MSG); $('gatePin').focus(); }
+          else $('gatePin2').focus();
+          return;
+        }
         migrated = true;
       }
       store.del(lockoutKey);
