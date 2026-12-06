@@ -2,8 +2,8 @@
 // - 페이지(HTML)는 항상 최신을 먼저 받아오고, 실패할 때만 저장해 둔 화면을 씁니다.
 // - 글꼴·이미지 같은 파일은 저장해 둔 것을 바로 쓰고, 뒤에서 새로 받아 둡니다.
 // - Supabase·카카오 같은 다른 주소, 영수증 인식(ocr/) 파일은 건드리지 않습니다.
-const CACHE = 'm0neyfl0w-v3';
-const SHELL = ['/', '/supabase-2.118.0.js', '/site.webmanifest', '/favicon.svg', '/icon-192.png',
+const CACHE = 'm0neyfl0w-v4';
+const SHELL = ['/', '/privacy.html', '/terms.html', '/legal.css', '/supabase-2.118.0.js', '/site.webmanifest', '/favicon.svg', '/icon-192.png',
   '/Pretendard-Regular.subset.woff2', '/Pretendard-Medium.subset.woff2', '/Pretendard-SemiBold.subset.woff2',
   '/Pretendard-Bold.subset.woff2', '/Pretendard-ExtraBold.subset.woff2',
   '/top-banner.webp', '/top-banner-1000.webp', '/welcome-party.webp'];
@@ -29,7 +29,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(req).then(res => {
       if (res.ok && url.pathname === '/' && !url.search) caches.open(CACHE).then(c => c.put('/', res.clone()));
       return res;
-    }).catch(() => caches.match(url.pathname.startsWith('/admin') ? req : '/').then(r => r || Response.error())));
+    }).catch(() => caches.match(url.pathname.startsWith('/admin') || url.pathname.endsWith('.html') ? req : '/').then(r => r || Response.error())));
     return;
   }
 

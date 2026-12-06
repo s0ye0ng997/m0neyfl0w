@@ -105,6 +105,7 @@
     .fb-note{margin:-4px 0 0;font-size:12px;color:#7d93b2;line-height:1.5}.fb-count{font-weight:500;color:#9aabc3;font-size:12px;justify-self:end;margin-top:-4px}.fb-error{color:#b3263a;font-size:13px;font-weight:600;margin:0}
     .fb-done{text-align:center;padding:10px 0 4px}.fb-done[hidden],#fbFields[hidden]{display:none}#fbFields{display:grid;gap:17px}.fb-done-icon{font-size:40px}.fb-done .dialog-actions{margin-top:18px}.fb-done h3{margin:8px 0 6px;font-size:19px}.fb-done p{margin:0;color:#627c9f;font-size:14px;line-height:1.6}
     .gate-help{text-align:center;font-size:12px;color:#879dba;margin:-4px 0 0}.gate-help button{border:0;background:none;padding:0;font:inherit;color:#5f7ea8;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+    .gate-legal{text-align:center;font-size:11.5px;color:#93a6c2;margin:-6px 0 0;line-height:1.6}.gate-legal a{color:#5f7ea8;text-underline-offset:3px}
     .gate-card{width:min(400px,100%);background:#fff;border:1px solid #dce6f5;border-radius:22px;padding:30px 26px;display:grid;gap:16px;box-shadow:0 24px 70px #103d911a}
     .gate-card h1{margin:8px 0 0;font-size:26px;letter-spacing:-.04em}.gate-card p{margin:0;color:#627c9f;font-size:14px;line-height:1.6}
     .gate-card label{display:grid;gap:7px;font-size:14px;font-weight:700;color:#314d73}.gate-card label[hidden]{display:none}
@@ -431,6 +432,7 @@
       <p id="gateError" class="gate-error" role="alert" hidden></p>
       <button id="gateSubmit" class="gate-submit pin-step" type="submit">로그인</button>
       <div class="gate-reset pin-step" id="gateReset"><button type="button" id="resetStart" class="link">비밀번호를 잊으셨나요?</button><div id="resetBox" class="reset-box" hidden><p>비밀번호는 복구할 수 없어요. 초기화하면 위에 입력한 이름의 내역이 휴대폰·컴퓨터 등 모든 기기에서 삭제되고 새로 시작합니다. 다른 이름의 내역은 그대로예요.</p><button type="button" id="resetConfirm" class="danger">모든 데이터 삭제 후 새로 시작</button><button type="button" id="resetCancel" class="ghost">취소</button></div></div>
+      <p class="gate-legal">이용하면 <a href="/terms.html" target="_blank" rel="noopener">이용약관</a>·<a href="/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의하게 돼요.</p>
       <p class="gate-help">로그인이 안 되거나 문제가 있나요? <button type="button" class="fb-open">의견·버그 보내기</button></p>
     </form>
   </div>
@@ -533,7 +535,7 @@
           <div class="set-row"><span><b>사용설명서</b><small>처음 안내를 다시 볼 수 있어요.</small></span><button type="button" class="loan-btn" id="setGuide">다시 보기</button></div>
         </section>
       </div></section>
-    </main><footer><button type="button" class="guide-link" id="guideOpen">사용설명서 보기</button><button type="button" class="guide-link fb-open">의견·버그 보내기</button>M0NEY FL0W</footer>
+    </main><footer><button type="button" class="guide-link" id="guideOpen">사용설명서 보기</button><button type="button" class="guide-link fb-open">의견·버그 보내기</button><a class="guide-link" href="/terms.html">이용약관</a><a class="guide-link" href="/privacy.html"><b>개인정보처리방침</b></a>M0NEY FL0W</footer>
   <div class="bpop" id="budgetPop" hidden role="alertdialog" aria-modal="true" aria-labelledby="bpopTitle" aria-describedby="bpopBody"><div class="bpop-card"><div class="bpop-icon" id="bpopIcon" aria-hidden="true"></div><small class="bpop-pct" id="bpopPct"></small><h2 id="bpopTitle"></h2><p id="bpopBody"></p><div class="bpop-bar"><i id="bpopFill"></i></div><div class="bpop-nav"><button type="button" class="guide-btn ghost" id="bpopPlan">자금 계획 보기</button><button type="button" class="guide-btn solid" id="bpopOk">확인</button></div></div></div>
   <div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-label="사용설명서"><div class="guide-card"><div class="guide-top"><span class="guide-count" id="guideCount" aria-live="polite"></span><button type="button" class="guide-skip" id="guideSkip">건너뛰기</button></div><div class="guide-view" id="guideView"><div class="guide-track" id="guideTrack">
     <section class="guide-slide"><div class="guide-icon" aria-hidden="true">👋</div><h2 id="guideHello">반가워요!</h2><p>M0NEY FL0W는 이미 쓴 돈뿐 아니라 앞으로 나갈 돈까지 일정표로 관리하는 가계부예요. 카드를 옆으로 넘기며 사용법을 살펴보세요.</p></section>
