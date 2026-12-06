@@ -394,8 +394,8 @@
     .bpop h2{margin:10px 0 8px;font-size:20px;letter-spacing:-.04em;color:#142c52}.bpop p{margin:0;font-size:14px;line-height:1.7;color:#4c6489;word-break:keep-all}.bpop p b{color:#142c52}
     .bpop-bar{height:10px;border-radius:99px;background:#edf3fc;margin:16px 0 18px;overflow:hidden}.bpop-bar i{display:block;height:100%;border-radius:99px;background:#8fb8f5}.bpop.lgreen .bpop-bar i{background:#8fd6a8}.bpop.l60 .bpop-bar i{background:#f7c97e}.bpop.l80 .bpop-bar i{background:#f5a280}.bpop.l100 .bpop-bar i{background:#f08c8f}.bpop.lgreen .bpop-icon{background:#e6f7ec}.bpop.lgreen .bpop-pct{background:#e6f7ec;color:#2e8a52}
     .bpop-nav{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
-    .sg-bar i{background:#8fb8f5}.sg-bar i.sg-plan{background:repeating-linear-gradient(135deg,#d6e5fb 0 6px,#e8f0fd 6px 12px)}.sg-bar.done i{background:#8fd6a8}.sg-bar.done i.sg-plan{display:none}
-    .bg-note .done{color:#2e8a52;font-weight:700}.sg-foot{margin:12px 0 0;font-size:12px;line-height:1.6;color:#8aa0bf;word-break:keep-all}
+    .sg-bar i{background:repeating-linear-gradient(135deg,#f8e27a 0 6px,#fcefb0 6px 12px)}.sg-bar i.sg-plan{background:#fff7d1}.sg-bar.done i{background:#FAE100}.bpop.sgdone .bpop-bar i{background:#FAE100}.bpop.sgdone .bpop-icon{background:#fff9cc}.bpop.sgdone .bpop-pct{background:#fff6b8;color:#8a6d00}.sg-bar.done i.sg-plan{display:none}
+    .bg-note .done{color:#8a6d00;font-weight:700}.sg-foot{margin:12px 0 0;font-size:12px;line-height:1.6;color:#8aa0bf;word-break:keep-all}
     @media(max-width:380px){.bg-nums b{font-size:20px}.bg-goal b{font-size:14px}}
   </style>
 </head>
@@ -1551,7 +1551,7 @@
       const busy = shell.hidden || !$d('guide').hidden || !$d('welcome').hidden || !$d('budgetPop').hidden || document.querySelector('dialog[open]');
       if (busy) { if (tries < 240) sgTimer = setTimeout(() => checkSaveGoal(tries + 1), 500); return; }
       markSaveGoalDone(n); save();
-      const pop = $d('budgetPop'); pop.className = 'bpop lgreen';
+      const pop = $d('budgetPop'); pop.className = 'bpop sgdone';
       $d('bpopIcon').textContent = '🎉'; $d('bpopTitle').textContent = '이번 달 저축 목표를 채웠어요!'; $d('bpopPct').textContent = `목표의 ${Math.floor(n.pct)}% 저축`;
       $d('bpopBody').innerHTML = `${Number(n.cyc.slice(5))}월 목표 <b>${escapeHtml(money(n.goal))}</b> 중 <b>${escapeHtml(money(n.saved))}</b>을 모았어요. 정말 잘하고 있어요!`;
       $d('bpopFill').style.width = '100%'; popTarget = 'saveGoalBox'; pop.hidden = false; $d('bpopOk').focus();
