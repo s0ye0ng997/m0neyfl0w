@@ -574,6 +574,7 @@
   const BAL_KEY = 'money-flow-show-bal';
   function render() {
     if (!data) return;
+    schedulePushSync();
     document.getElementById('introTitle').textContent = data.title || DEFAULT_TITLE;
     dataVer++;
     const key = monthKey(), current = monthItems(key);
@@ -1134,6 +1135,7 @@
     $d('setLoanEx').checked = !!data.loan.exclude; $d('setSavingEx').checked = !!data.savings.exclude;
     if (document.activeElement !== $d('setTitle')) $d('setTitle').value = data.title || '';
     $d('setTitle').placeholder = DEFAULT_TITLE;
+    renderPush();
   }
   $d('setRanges').addEventListener('change', e => {
     const row = e.target.closest('.set-range'); if (!row || !data) return;
@@ -1155,6 +1157,102 @@
   });
   $d('setTitleReset').addEventListener('click', () => { if (!data) return; delete data.title; $d('setTitle').value = ''; save(); render(); flashSaved('setTitleSaved'); });
   $d('setGuide').addEventListener('click', () => $d('guideOpen').click());
+  // ── 🔔 푸시 알림: 기록 리마인더·월급날·결제일 (서버: supabase/push.sql, 보내기: supabase/functions/send-push) ──
+  // 서버에는 내역을 보내지 않아요. 이 기기에서 앞으로 90일 안의 월급날·결제일 ‘날짜’만 계산해 보내고,
+  // 기기마다 무작위 토큰을 만들어 이 기기에만 둬요(서버에는 해시만). 그래서 카카오 계정과 묶이지 않아요.
+  const VAPID_PUBLIC = 'BO5GyLr8j9E3sziP67In46kNXeYIgAuPM_Osf2eoOpo1P_5tuzxlllFDr4Ww-Ix3_BZDIScRt6jBmGJN2NUJYTs';
+  const pushKey = 'money-flow-push';
+  const pushCfg = () => { try { const c = JSON.parse(store.get(pushKey) || 'null'); return c && /^[0-9a-f]{64}$/.test(c.token) ? c : null; } catch { return null; } };
+  const pushIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const pushStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+  const pushKeyBytes = s => { const b = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(b + '='.repeat((4 - b.length % 4) % 4)), c => c.charCodeAt(0)); };
+  function isPayItem(it) { return it.kind === 'income' && (it.category === '급여' || /월급|급여/.test(it.memo || '')); }
+  // 앞으로 90일 안의 월급날(급여 수입, 없으면 자금 계획의 월급일)과 결제일(지출·적금이 있는 날). 날짜만 남겨요.
+  function pushDates() {
+    const t = todayKey(), end = addDays(t, 90), items = itemsBetween(t, end);
+    const pay = new Set(items.filter(isPayItem).map(it => it.date));
+    if (!pay.size && payday() > 1) for (let ym = ymOf(t), i = 0; i < 4; ym = addMonths(ym, 1), i++) { const d = `${ym}-${pad(Math.min(payday(), lastDayOf(ym)))}`; if (d >= t && d <= end) pay.add(d); }
+    const bill = new Set(items.filter(it => (it.kind === 'expense' || it.kind === 'saving') && it.date > t).map(it => it.date));
+    return { pay: [...pay].sort().slice(0, 12), bill: [...bill].sort().slice(0, 60) };
+  }
+  const pushReg = () => withTimeout(navigator.serviceWorker.ready, 10000, null);
+  // 이 기기의 알림 설정·날짜를 서버에 맞춰요. 바뀐 게 없으면 하루 한 번만 보내요.
+  async function pushSync(force) {
+    const cfg = pushCfg();
+    if (!cfg || !data || !sb || !pushSupported() || Notification.permission !== 'granted') { if (force) throw new Error('push_not_ready'); return; }
+    const reg = await pushReg(); if (!reg) throw new Error('sw');
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes(VAPID_PUBLIC) });
+    const j = sub.toJSON(), dates = pushDates();
+    const body = { p_token: cfg.token, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth,
+      p_tz: (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'Asia/Seoul', p_remind_on: !!cfg.remind, p_remind_at: cfg.at || '21:00',
+      p_pay_on: !!cfg.pay, p_bill_on: !!cfg.bill, p_pay_dates: dates.pay, p_bill_dates: dates.bill };
+    const sig = todayKey() + JSON.stringify(body);
+    if (!force && cfg.sig === sig) return;
+    const { error } = await withTimeout(sb.rpc('push_save', body), 12000, { error: { message: 'timeout' } });
+    if (error) {
+      // 이 기기의 예전 알림 구독이 남아 있으면 새로 받아요(한 번만)
+      if (/endpoint_taken/.test(error.message || '') && !force?.retried) { await sub.unsubscribe().catch(() => {}); return pushSync({ retried: true }); }
+      throw new Error(error.message || 'push_save');
+    }
+    store.set(pushKey, JSON.stringify({ ...pushCfg(), sig }));
+  }
+  let pushTimer = null;
+  // render()가 부르므로 함수 선언으로 둬요(스크립트가 다 읽히기 전에 불려도 안전하게)
+  function schedulePushSync() { try { if (!pushCfg()) return; clearTimeout(pushTimer); pushTimer = setTimeout(() => pushSync().catch(() => {}), 3000); } catch {} }
+  const pushMsg = text => { const m = $d('pushMsg'); m.textContent = text || ''; m.hidden = !text; };
+  function renderPush() {
+    const cfg = pushCfg(), on = !!cfg && pushSupported() && Notification.permission === 'granted';
+    const btn = $d('pushToggle'), hint = $d('pushHint');
+    btn.textContent = on ? '끄기' : '켜기'; btn.classList.toggle('solid', !on); btn.disabled = false;
+    $d('pushOpts').disabled = !on;
+    $d('pushRemind').checked = on && !!cfg.remind; $d('pushPay').checked = on && !!cfg.pay; $d('pushBill').checked = on && !!cfg.bill;
+    $d('pushTime').value = (cfg && cfg.at) || '21:00'; $d('pushTime').closest('.set-row').hidden = !(on && cfg.remind);
+    if (on) hint.textContent = '이 기기로 알림을 받고 있어요.';
+    else if (!pushSupported() && pushIOS && !pushStandalone()) hint.textContent = '아이폰은 Safari에서 공유 → 홈 화면에 추가한 뒤, 그 앱에서 켤 수 있어요.';
+    else if (!pushSupported()) hint.textContent = '이 브라우저는 알림을 지원하지 않아요. 크롬·사파리 최신 버전에서 열어 주세요.';
+    else if (Notification.permission === 'denied') hint.textContent = '알림이 차단돼 있어요. 휴대폰·브라우저 설정에서 이 사이트(앱)의 알림을 허용한 뒤 켜 주세요.';
+    else hint.textContent = '휴대폰 잠금 화면으로 알려 드려요.';
+  }
+  async function pushEnable() {
+    if (!pushSupported()) { pushMsg(pushIOS && !pushStandalone() ? '아이폰은 Safari에서 공유 버튼 → ‘홈 화면에 추가’를 누른 뒤, 홈 화면의 M0NEY FL0W 앱을 열어 다시 켜 주세요.' : '이 브라우저는 알림을 지원하지 않아요.'); return; }
+    if (!sb) { pushMsg('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); return; }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { pushMsg(perm === 'denied' ? '알림이 차단됐어요. 휴대폰·브라우저 설정에서 이 사이트(앱)의 알림을 허용한 뒤 다시 켜 주세요.' : '알림 허용을 눌러야 받을 수 있어요.'); return; }
+    if (!pushCfg()) {
+      // 예전에 쓰던 구독이 남아 있으면 지우고 새로 받아요
+      const reg = await pushReg(); const old = reg && await reg.pushManager.getSubscription(); if (old) await old.unsubscribe().catch(() => {});
+      store.set(pushKey, JSON.stringify({ token: toHex(crypto.getRandomValues(new Uint8Array(32))), remind: true, at: '21:00', pay: true, bill: true }));
+    }
+    await pushSync(true);
+    const reg = await pushReg();
+    if (reg) reg.showNotification('알림을 켰어요 🔔', { body: '기록 리마인더·월급날·결제일에 알려 드릴게요.', icon: '/icon-192.png', badge: '/icon-192.png', tag: 'push-on', lang: 'ko' }).catch(() => {});
+  }
+  async function pushDisable() {
+    const cfg = pushCfg();
+    if (cfg && sb) { const { error } = await withTimeout(sb.rpc('push_delete', { p_token: cfg.token }), 12000, { error: { message: 'timeout' } }); if (error) throw new Error(error.message); }
+    const reg = pushSupported() ? await pushReg() : null; const sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe().catch(() => {});
+    store.del(pushKey);
+  }
+  $d('pushToggle').addEventListener('click', async () => {
+    const btn = $d('pushToggle'), on = btn.textContent === '끄기';
+    btn.disabled = true; pushMsg('');
+    try { if (on) await pushDisable(); else await pushEnable(); if (!on && pushCfg()) flashSaved('pushSaved'); }
+    catch (e) { pushMsg(on ? '알림을 끄지 못했어요. 잠시 후 다시 시도해 주세요.' : '알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+    renderPush();
+  });
+  $d('pushOpts').addEventListener('change', async () => {
+    const cfg = pushCfg(); if (!cfg) return;
+    const next = { ...cfg, remind: $d('pushRemind').checked, at: $d('pushTime').value || '21:00', pay: $d('pushPay').checked, bill: $d('pushBill').checked };
+    pushMsg('');
+    try {
+      if (!next.remind && !next.pay && !next.bill) await pushDisable(); // 모두 끄면 서버 기록도 지워요
+      else { store.set(pushKey, JSON.stringify(next)); await pushSync(true); }
+      flashSaved('pushSaved');
+    } catch (e) { pushMsg('저장하지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+    renderPush();
+  });
   // 로그인 없이 쓰던 중 카카오 연결: 지금 내역을 저장해 두고 카카오 로그인으로 넘어가요. 돌아오면 이 기기의 내역이 카카오 계정에 올라가요.
   $d('setKakao').addEventListener('click', async () => {
     $d('setKakao').disabled = true;
@@ -1223,8 +1321,7 @@
     const diff = week - prev;
     $d('dashWeekCmp').innerHTML = !prev && !week ? '지난 7일과 같아요' : diff === 0 ? '지난 7일과 같아요' : `<span class="cmp-l">지난 7일</span><span class="cmp-s">전주</span>보다 <span tabindex="0" role="button" title="눌러서 금액 가리기/보이기" class="amt ${diff > 0 ? 'dash-up' : 'dash-down'}">${diff > 0 ? '▲' : '▼'} ${escapeHtml(shortMoney(Math.abs(diff)))}</span>`;
     // 월급까지 D-day: 급여로 적은 수입(반복 포함) → 없으면 자금 계획의 월급일 설정을 써요.
-    const isPay = it => it.kind === 'income' && (it.category === '급여' || /월급|급여/.test(it.memo || ''));
-    const pay = itemsBetween(tKey, addDays(tKey, 62)).filter(isPay).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const pay = itemsBetween(tKey, addDays(tKey, 62)).filter(isPayItem).sort((a, b) => a.date.localeCompare(b.date))[0];
     let payKey = pay ? pay.date : null;
     if (!payKey && payday() > 1) { const ym = ymOf(tKey), at = m => `${m}-${pad(Math.min(payday(), lastDayOf(m)))}`; payKey = at(ym) >= tKey ? at(ym) : at(addMonths(ym, 1)); }
     if (payKey) {
