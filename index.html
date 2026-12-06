@@ -429,6 +429,31 @@
     .sheet-grid button{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 14px;border:1px solid #e1eaf7;border-radius:16px;background:#f7faff;font:inherit;font-size:14.5px;font-weight:700;color:#22385c;text-align:left}
     .sheet-grid button span{font-size:20px}
     .sheet-lock{width:100%;margin-top:12px;min-height:48px;border:0;border-radius:14px;background:#eef3fa;font:inherit;font-size:14px;font-weight:700;color:#4c6489}
+    #quickSheet{width:100%;max-width:520px;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:8px 18px calc(16px + env(safe-area-inset-bottom));color:#142c52;box-shadow:0 -10px 40px #103d9126;max-height:92vh;overflow:auto}
+    #quickSheet::backdrop{background:#09255288}
+    .qs-date{position:relative;display:inline-flex;align-items:center;gap:4px;margin-top:2px;font-size:13px;font-weight:700;color:#1975ff;cursor:pointer}.qs-date::after{content:'▾';font-size:10px}
+    .qs-date input{position:absolute;inset:0;opacity:0;width:100%;font-size:16px}
+    #quickSheet .qs-kind{display:grid;grid-template-columns:repeat(3,1fr);margin:4px 0 14px}
+    .qs-memo input:focus{outline:0;border-color:#1975ff;box-shadow:0 0 0 3px #1975ff22}
+    .qs-amt{display:flex;align-items:baseline;gap:6px;padding:4px 4px 10px;border-bottom:2px solid #d5e2f4}.qs-amt:focus-within{border-color:#1975ff}
+    .qs-amt input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:34px;font-weight:800;letter-spacing:-.03em;color:#1975ff;padding:0}
+    .qs-amt input::placeholder{color:#c3d3ea}.qs-amt b{font-size:20px;color:#7d93b2}
+    .qs-rc{margin:0 0 8px}.qs-rc-btn{width:100%;min-height:44px;border:1px dashed #b8cff2;border-radius:14px;background:#f4f8ff;font:inherit;font-size:14px;font-weight:700;color:#1975ff}.qs-rc-btn:disabled{opacity:.6}
+    .qs-rc-status{margin:-2px 0 8px;font-size:12.5px;line-height:1.5;color:#385b88}.qs-rc-status[data-tone=warn]{color:#c2413a}
+    .qs-q{margin:16px 0 8px;font-size:13px;font-weight:700;color:#5f7ea8}
+    .qs-chips{display:flex;flex-wrap:wrap;gap:7px;max-height:136px;overflow:auto;padding-bottom:2px}.qs-hint{margin:8px 0 0;font-size:12.5px;color:#5f7ea8}
+    .qs-chips button{min-height:38px;padding:0 14px;border:1px solid #dce6f5;border-radius:99px;background:#f7faff;font:inherit;font-size:14px;font-weight:700;color:#385b88}
+    .qs-chips button[aria-checked=true]{background:#1975ff;border-color:#1975ff;color:#fff}
+    .qs-chips .qs-none{font-size:13px;color:#7d93b2;margin:0}
+    .qs-memo{display:block;margin-top:14px}.qs-memo input{width:100%;min-height:46px;padding:0 14px;border:1px solid #dce6f5;border-radius:14px;background:#fff;font:inherit;font-size:16px;color:#142c52}
+    .qs-err{margin:10px 0 0;font-size:13px;font-weight:700;color:#c2413a}
+    .qs-actions{display:grid;grid-template-columns:auto 1fr 1.3fr;gap:8px;margin-top:16px}
+    .qs-actions button{min-height:52px;border-radius:15px;font:inherit;font-size:15px;font-weight:800;border:0}
+    .qs-more{padding:0 12px;background:none;color:#5f7ea8;font-size:13.5px!important;text-decoration:underline;text-underline-offset:3px}
+    .qs-again{background:#e8f1ff;color:#1975ff}.qs-save{background:#1975ff;color:#fff;box-shadow:0 8px 18px #1975ff40}
+    .qs-actions button:disabled{opacity:.6}
+    .qs-toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;padding:11px 18px;border-radius:99px;background:#142c52;color:#fff;font-size:14px;font-weight:700;box-shadow:0 10px 30px #0b234a40;white-space:nowrap;animation:wFade .2s ease both}
+    .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
     @media(max-width:700px){
       .bnav:not([hidden]){display:grid;grid-template-columns:repeat(5,1fr);align-items:end;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(255,255,255,.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #dce6f5;box-shadow:0 -6px 22px rgba(28,66,130,.07)}
       .bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:0;font:inherit;font-size:11px;font-weight:700;color:#8a9bb4;border-radius:12px;-webkit-tap-highlight-color:transparent}
@@ -589,6 +614,17 @@
       </div></section>
     </main><footer><button type="button" class="guide-link" id="guideOpen">사용설명서 보기</button><button type="button" class="guide-link fb-open">의견·버그 보내기</button><a class="guide-link" href="/terms.html">이용약관</a><a class="guide-link" href="/privacy.html"><b>개인정보처리방침</b></a>M0NEY FL0W</footer>
   <nav class="bnav" id="bnav" aria-label="빠른 이동" hidden><button type="button" data-go="home"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg><span>홈</span></button><button type="button" data-go="cal"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg><span>달력</span></button><button type="button" class="bn-add" id="bnAdd" aria-label="오늘 내역 기록하기"><i aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></i><span>기록</span></button><button type="button" data-go="plan"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span>자금 계획</span></button><button type="button" data-go="more" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/></svg><span>더보기</span></button></nav>
+  <dialog id="quickSheet" class="sheet qs" aria-labelledby="qsTitle"><form id="qsForm" novalidate><div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head"><div><h2 id="qsTitle">빠른 기록</h2><label class="qs-date"><span id="qsDateText"></span><input type="date" id="qsDate" aria-label="날짜 바꾸기"></label></div><button type="button" class="sheet-x" id="qsClose" aria-label="닫기">×</button></div>
+    <div class="seg qs-kind" role="radiogroup" aria-label="구분"><button type="button" role="radio" data-qk="expense" aria-checked="true">지출</button><button type="button" role="radio" data-qk="income" aria-checked="false">수입</button><button type="button" role="radio" data-qk="saving" aria-checked="false">적금</button></div>
+    <div class="qs-rc"><button type="button" class="qs-rc-btn" id="qsReceipt"><span aria-hidden="true">📷</span> 영수증으로 채우기</button><input type="file" id="qsReceiptInput" accept="image/*" hidden></div><p class="qs-rc-status" id="qsReceiptStatus" role="status" hidden></p><label class="qs-amt"><span class="sr-only">금액</span><input id="qsAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" enterkeyhint="done"><b aria-hidden="true">원</b></label>
+    <p class="qs-q" id="qsQ">어디에 쓰셨나요?</p>
+    <div class="qs-chips" id="qsChips" role="radiogroup" aria-labelledby="qsQ"></div>
+    <label class="qs-memo"><span class="sr-only">메모</span><input id="qsMemo" type="text" maxlength="80" placeholder="메모 (선택)" enterkeyhint="done"></label>
+    <p class="qs-hint" id="qsHint" hidden>원금과 이자를 나눠 적으려면 ‘자세히 입력’을 눌러 주세요. 그냥 기록하면 모두 원금으로 계산돼요.</p><p class="qs-err" id="qsErr" role="alert" hidden></p>
+    <div class="qs-actions"><button type="button" class="qs-more" id="qsMore">자세히 입력</button><button type="button" class="qs-again" id="qsAgain">저장 후 계속</button><button type="submit" class="qs-save" id="qsSave">기록하기</button></div>
+  </form></dialog>
+  <div class="qs-toast" id="qsToast" role="status" aria-live="polite" hidden></div>
   <dialog id="moreSheet" class="sheet" aria-labelledby="moreTitle"><div class="sheet-grip" aria-hidden="true"></div><div class="sheet-head"><h2 id="moreTitle">더보기</h2><button type="button" class="sheet-x" data-more="close" aria-label="닫기">×</button></div><div class="sheet-grid"><button type="button" data-more="tab-annual"><span aria-hidden="true">📊</span>월별 사용금액</button><button type="button" data-more="tab-saving"><span aria-hidden="true">🐷</span>내 적금</button><button type="button" data-more="tab-loan"><span aria-hidden="true">🏦</span>내 대출</button><button type="button" data-more="tab-settings"><span aria-hidden="true">⚙️</span>설정</button><button type="button" data-more="guide"><span aria-hidden="true">📖</span>사용설명서</button><button type="button" data-more="fb"><span aria-hidden="true">💬</span>의견·버그 보내기</button></div><button type="button" class="sheet-lock" data-more="lock">🔒 지금 잠그기</button></dialog>
   <div class="bpop" id="budgetPop" hidden role="alertdialog" aria-modal="true" aria-labelledby="bpopTitle" aria-describedby="bpopBody"><div class="bpop-card"><div class="bpop-icon" id="bpopIcon" aria-hidden="true"></div><small class="bpop-pct" id="bpopPct"></small><h2 id="bpopTitle"></h2><p id="bpopBody"></p><div class="bpop-bar"><i id="bpopFill"></i></div><div class="bpop-nav"><button type="button" class="guide-btn ghost" id="bpopPlan">자금 계획 보기</button><button type="button" class="guide-btn solid" id="bpopOk">확인</button></div></div></div>
   <div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-label="사용설명서"><div class="guide-card"><div class="guide-top"><span class="guide-count" id="guideCount" aria-live="polite"></span><button type="button" class="guide-skip" id="guideSkip">건너뛰기</button></div><div class="guide-view" id="guideView"><div class="guide-track" id="guideTrack">
@@ -679,6 +715,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=24513f4179"></script>
+  <script src="app.js?v=4f378a88f2"></script>
 </body>
 </html>

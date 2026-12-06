@@ -1646,7 +1646,7 @@
     if (row.dataset.id.startsWith('auto-')) { dayDialog.close(); document.getElementById('tab-saving').click(); return; }
     const item = data && findItem(row.dataset.id); if (item) openEntry(item.date, item);
   });
-  document.getElementById('dayAdd').addEventListener('click', () => { if (openDayKey) openEntry(openDayKey); });
+  document.getElementById('dayAdd').addEventListener('click', () => { if (openDayKey) (mobileNow() ? openQuick : openEntry)(openDayKey); });
   document.getElementById('closeDay').addEventListener('click', () => dayDialog.close());
   // 반복 내역: id가 rec-<규칙>-<YYYY-MM>이면 규칙에서 그달 내역을 다시 만들어 찾아요.
   function findItem(id) {
@@ -2013,7 +2013,7 @@
   }
   bnav.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !data) return;
-    if (b.id === 'bnAdd') { openEntry(todayKey()); return; }
+    if (b.id === 'bnAdd') { openQuick(todayKey()); return; }
     const go = b.dataset.go;
     if (go === 'more') { moreSheet.showModal(); return; }
     bnavPick = go === 'cal' ? 'cal' : null; setTimeout(() => { bnavPick = null; }, 900);
@@ -2036,6 +2036,92 @@
   let bnavRaf = 0; addEventListener('scroll', () => { if (!bnavRaf) bnavRaf = requestAnimationFrame(() => { bnavRaf = 0; syncBnav(); }); }, { passive: true });
   const showBnav = () => { bnav.hidden = shell.hidden; document.body.classList.toggle('has-bnav', !shell.hidden); if (shell.hidden && moreSheet.open) moreSheet.close(); syncBnav(); };
   new MutationObserver(showBnav).observe(shell, { attributes: true, attributeFilter: ['hidden'] }); showBnav();
+  // ── 빠른 기록(모바일): 금액 → 분류 → 기록하기. 날짜는 오늘(달력에서 열면 그 날짜), 저장은 기존 내역과 같은 방식(save)으로 해요. ──
+  const qs = document.getElementById('quickSheet'), qsAmount = document.getElementById('qsAmount'), qsChips = document.getElementById('qsChips');
+  const mobileNow = () => matchMedia('(max-width:700px)').matches;
+  let qsKind = 'expense', qsCat = '', qsDateKey = '', qsBusy = false, toastTimer = 0;
+  bindMoneyInput(qsAmount, false);
+  const qsDateLabel = k => { const d = new Date(k + 'T00:00'); return `${k === todayKey() ? '오늘 · ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`; };
+  function qsSetDate(k) { qsDateKey = k; document.getElementById('qsDate').value = k; document.getElementById('qsDateText').textContent = qsDateLabel(k); }
+  // 최근에 쓴 분류가 앞에 와요.
+  function qsOptions() {
+    if (qsKind === 'saving') return data.savingAccts.length > 1 ? data.savingAccts.map(a => ({ v: a.id, t: a.name })) : [];
+    const list = qsKind === 'income' ? INCOME_CATS : categories;
+    const recent = [...data.entries].filter(e => e.kind === qsKind && list.includes(e.category)).sort((x, y) => (y.at || 0) - (x.at || 0)).map(e => e.category);
+    return [...new Set([...recent, ...list])].map(c => ({ v: c, t: c }));
+  }
+  function qsRender() {
+    document.querySelectorAll('#quickSheet [data-qk]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.qk === qsKind)));
+    const opts = qsOptions();
+    if (!opts.some(o => o.v === qsCat)) qsCat = qsKind === 'saving' && opts.length ? opts[0].v : '';
+    document.getElementById('qsQ').textContent = qsKind === 'income' ? '어떤 수입인가요?' : qsKind === 'saving' ? '어느 적금인가요?' : '어디에 쓰셨나요?';
+    document.getElementById('qsQ').hidden = qsChips.hidden = !opts.length;
+    qsChips.innerHTML = opts.map(o => `<button type="button" role="radio" aria-checked="${o.v === qsCat}" data-v="${escapeHtml(o.v)}">${escapeHtml(o.t)}</button>`).join('');
+    document.getElementById('qsHint').hidden = !(qsKind === 'expense' && qsCat === '대출상환');
+    document.getElementById('qsMemo').placeholder = qsKind === 'income' ? '메모 (선택) · 예: 월급' : qsKind === 'saving' ? '메모 (선택)' : '메모 (선택) · 예: 점심';
+  }
+  function qsErr(msg) { const el = document.getElementById('qsErr'); el.textContent = msg || ''; el.hidden = !msg; }
+  function openQuick(dateKey) {
+    if (!data) return;
+    qsKind = 'expense'; qsCat = ''; qsAmount.value = ''; document.getElementById('qsMemo').value = ''; qsErr(''); qsRcStatus('');
+    qsSetDate(dateKey || todayKey()); qsRender(); qs.showModal(); qsAmount.focus();
+  }
+  function toast(msg) { const el = document.getElementById('qsToast'); el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2200); }
+  function qsSave(again) {
+    if (!data || qsBusy) return;
+    const amount = Number(qsAmount.value.replace(/\D/g, '') || NaN);
+    if (!Number.isSafeInteger(amount) || amount <= 0) { qsErr('금액을 적어 주세요.'); qsAmount.focus(); return; }
+    if (qsKind !== 'saving' && !qsCat) { qsErr(qsKind === 'income' ? '수입 분류를 골라 주세요.' : '어디에 썼는지 골라 주세요.'); return; }
+    qsBusy = true;
+    const item = { id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`, at: Date.now(), date: qsDateKey, kind: qsKind, category: qsKind === 'saving' ? '' : qsCat, amount, memo: document.getElementById('qsMemo').value.trim() };
+    if (qsKind === 'saving' && data.savingAccts.length) item.acct = qsCat || data.savingAccts[0].id;
+    if (qsKind === 'expense' && isLoanCat(qsCat) && data.loans.length) item.loan = data.loans[0].id;
+    data.entries.push(item); save(); render();
+    toast(`${Number(qsDateKey.slice(5, 7))}월 ${Number(qsDateKey.slice(8, 10))}일에 ${money(amount)} 기록했어요`);
+    if (again) { qsAmount.value = ''; document.getElementById('qsMemo').value = ''; qsErr(''); qsRender(); qsAmount.focus(); } else qs.close();
+    setTimeout(() => { qsBusy = false; }, 350);
+  }
+  document.getElementById('qsForm').addEventListener('submit', e => { e.preventDefault(); qsSave(false); });
+  document.getElementById('qsAgain').addEventListener('click', () => qsSave(true));
+  document.getElementById('qsClose').addEventListener('click', () => qs.close());
+  qs.addEventListener('click', e => { if (e.target === qs) qs.close(); });
+  qsAmount.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (qsCat || qsKind === 'saving') qsSave(false); else qsAmount.blur(); } });
+  document.getElementById('qsDate').addEventListener('change', e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) qsSetDate(e.target.value); });
+  document.querySelectorAll('#quickSheet [data-qk]').forEach(b => b.addEventListener('click', () => { qsKind = b.dataset.qk; qsCat = ''; qsErr(''); qsRender(); }));
+  qsChips.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; qsCat = b.dataset.v; qsErr(''); qsChips.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-checked', String(x === b))); document.getElementById('qsHint').hidden = !(qsKind === 'expense' && qsCat === '대출상환'); });
+  // 영수증으로 채우기: 기존 영수증 읽기(휴대폰 안에서 글자 인식)를 그대로 써서 금액·날짜·가게 이름·분류를 채워요. 사진은 저장하지 않아요.
+  const qsRcBtn = document.getElementById('qsReceipt'), qsRcInput = document.getElementById('qsReceiptInput');
+  const qsRcStatus = (text, tone) => { const el = document.getElementById('qsReceiptStatus'); el.textContent = text || ''; el.dataset.tone = tone || ''; el.hidden = !text; };
+  qsRcBtn.addEventListener('click', () => { if (!receiptBusy) qsRcInput.click(); });
+  qsRcInput.addEventListener('change', async () => {
+    const file = qsRcInput.files && qsRcInput.files[0]; qsRcInput.value = ''; if (!file || receiptBusy) return;
+    receiptBusy = true; qsRcBtn.disabled = true; qsRcStatus('영수증 읽는 중…');
+    try {
+      const r = await readReceipt(file, (pct, note) => qsRcStatus(pct == null ? `영수증 읽는 중… ${note || ''}`.trim() : `영수증 읽는 중… ${pct}%`));
+      if (!qs.open) return;
+      qsKind = 'expense';
+      if (r.amount) qsAmount.value = Number(r.amount).toLocaleString('ko-KR');
+      if (r.date && receiptDateOk(r.date)) qsSetDate(r.date);
+      const memoEl = document.getElementById('qsMemo'); if (r.store && !memoEl.value.trim()) memoEl.value = r.store;
+      let sug = suggestCategory(r.store, '', categories, data.entries);
+      if (!sug && r.category) sug = { name: r.category, why: 'ai' };
+      if (!sug) sug = suggestCategory(r.store, r.text, categories, []);
+      if (sug && (sug.why !== 'past' && isLoanCat(sug.name) || !categories.includes(sug.name))) sug = null;
+      qsCat = sug ? sug.name : ''; qsErr(''); qsRender();
+      if (!r.amount && !r.date) qsRcStatus('영수증 글자를 잘 읽지 못했어요. 밝은 곳에서 영수증이 화면에 꽉 차게 다시 찍어 주세요.', 'warn');
+      else qsRcStatus([r.amount ? `금액 ${money(r.amount)}` : '금액은 직접 적어 주세요', r.date && receiptDateOk(r.date) ? `날짜 ${Number(r.date.slice(5, 7))}월 ${Number(r.date.slice(8, 10))}일` : '날짜는 못 읽었어요', sug ? `분류 ‘${sug.name}’ 추천` : '분류는 직접 골라 주세요'].join(' · ') + '. 틀린 곳은 고친 뒤 기록해 주세요.');
+    } catch (error) {
+      qsRcStatus(error && error.code === 'not_granted' ? '지금은 영수증 읽기를 쓸 수 없어요.' : error && error.code === 'rate_limited' ? '잠시 후 다시 시도해 주세요.' : '영수증을 읽지 못했어요. 다시 시도해 주세요.', 'warn');
+    } finally { receiptBusy = false; qsRcBtn.disabled = false; }
+  });
+  // 메모·반복·지출 합계 제외·대출 이자 등은 ‘자세히 입력’에서: 적던 값을 그대로 넘겨요.
+  document.getElementById('qsMore').addEventListener('click', () => {
+    const amount = Number(qsAmount.value.replace(/\D/g, '')) || 0, memo = document.getElementById('qsMemo').value.trim(), kind = qsKind, cat = qsCat;
+    qs.close(); openEntry(qsDateKey, null, { amount: amount || undefined, memo: memo || undefined });
+    document.getElementById('entryKind').value = kind; renderCategoryOptions(kind === 'saving' ? '' : cat);
+    if (kind === 'saving' && cat) document.getElementById('entryAcct').value = cat;
+    syncRepeatField();
+  });
   const $ = id => document.getElementById(id);
   let mode = 'login', lockTimer = null, setupName = null, recovering = null;
   function showError(message) { $('gateError').textContent = message; $('gateError').hidden = !message; }
