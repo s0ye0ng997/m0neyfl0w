@@ -408,6 +408,7 @@
     .set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid #edf3fc}.set-row:last-of-type{border-bottom:0}.set-row>span{min-width:0}.set-row select{width:auto;flex:none}.set-row .loan-btn{flex:none}.set-row .loan-btn:not(.solid){background:#eef3fb;color:#385b88}
     .set-switch{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:99px;background:#d5e0ef;position:relative;cursor:pointer;transition:background .2s;margin:0}.set-switch::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(20,44,82,.25);transition:transform .2s}.set-switch:checked{background:#1975ff}.set-switch:checked::after{transform:translateX(18px)}.set-switch:focus-visible{outline:2px solid #1975ff;outline-offset:2px}
     .set-sec{margin:12px 0 0;padding:14px 16px 14px 32px;border-radius:14px;background:#f4f8ff;font-size:12.5px;line-height:1.7;color:#4c6489}.set-sec b{color:#142c52}.set-title .loan-actions{margin-top:10px}.set-title .loan-btn:not(.solid){background:#eef3fb;color:#385b88}
+    .pin-label small{font-weight:500;color:#8aa0bf;font-size:11.5px;margin-left:4px}.pin-kb{justify-self:start;margin:-6px 0 0;font-size:12.5px}.pw-form{display:grid;gap:12px;padding:6px 0 14px;border-bottom:1px solid #edf3fc}.pw-form[hidden]{display:none}.pw-form .loan-input small{font-weight:500;color:#8aa0bf}.pw-form .loan-btn:not(.solid){background:#eef3fb;color:#385b88}.pw-meter{margin:-4px 0 0;font-size:12.5px;font-weight:700}.pw-meter.weak{color:#d1344b}.pw-meter.ok{color:#b06d00}.pw-meter.good{color:#2e8a52}.set-row small .warn{color:#c0521a;font-weight:700}.set-row small .good{color:#2e8a52;font-weight:700}
     @media(max-width:900px){.settings,.set-rows{grid-template-columns:minmax(0,1fr)}.set-wide{grid-column:auto}}
     @media(max-width:700px){.set-card{padding:20px 18px}.set-range{grid-template-columns:minmax(0,1fr)}.set-range .set-now{grid-column:1;text-align:left}}
     @media(max-width:380px){.bg-nums b{font-size:20px}.bg-goal b{font-size:14px}}
@@ -417,7 +418,7 @@
   <div id="gate" class="gate">
     <form id="gateForm" class="gate-card" novalidate>
       <div class="brand"><span class="brand-icon brand-plain" aria-hidden="true">💸</span><span>M0NEY FL0W</span></div>
-      <div><h1 id="gateTitle">로그인</h1><p id="gateHint">이름과 숫자 6자리 비밀번호를 입력하세요.</p></div>
+      <div><h1 id="gateTitle">로그인</h1><p id="gateHint">이름과 비밀번호를 입력하세요.</p></div>
       <div class="kakao-step">
         <button type="button" id="kakaoLogin" class="kakao-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3.5C6.75 3.5 2.5 6.84 2.5 10.96c0 2.66 1.77 5 4.44 6.32l-.9 3.3c-.08.3.26.54.52.37l3.94-2.6c.48.06.98.1 1.5.1 5.25 0 9.5-3.34 9.5-7.49S17.25 3.5 12 3.5z"/></svg>카카오로 로그인</button>
         <p class="kakao-note">카카오로 로그인하면 PC와 휴대폰에서 같은 내역을 볼 수 있어요. 로그인은 이 기기에 기억돼요.</p>
@@ -425,8 +426,8 @@
       </div>
       <div class="kakao-account pin-step" id="kakaoAccount" hidden><span id="kakaoAccountText"></span><button type="button" id="kakaoSwitch" class="link"></button></div>
       <label class="pin-step">이름<input id="gateName" type="text" maxlength="20" autocomplete="username" required></label>
-      <label class="pin-step">비밀번호 (숫자 6자리)<input id="gatePin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label>
-      <label id="gateConfirmField" class="pin-step" hidden>비밀번호 확인<input id="gatePin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+      <label class="pin-step"><span class="pin-label">비밀번호 <small>숫자 6자리 또는 영문+숫자 8자 이상</small></span><input id="gatePin" type="password" inputmode="numeric" maxlength="64" autocomplete="current-password" required></label><button type="button" id="pinKb" class="link pin-step pin-kb">🔤 영문 비밀번호 입력</button>
+      <label id="gateConfirmField" class="pin-step" hidden>비밀번호 확인<input id="gatePin2" type="password" inputmode="numeric" maxlength="64" autocomplete="new-password"></label>
       <p id="gateError" class="gate-error" role="alert" hidden></p>
       <button id="gateSubmit" class="gate-submit pin-step" type="submit">로그인</button>
       <div class="gate-reset pin-step" id="gateReset"><button type="button" id="resetStart" class="link">비밀번호를 잊으셨나요?</button><div id="resetBox" class="reset-box" hidden><p>비밀번호는 복구할 수 없어요. 초기화하면 위에 입력한 이름의 내역이 휴대폰·컴퓨터 등 모든 기기에서 삭제되고 새로 시작합니다. 다른 이름의 내역은 그대로예요.</p><button type="button" id="resetConfirm" class="danger">모든 데이터 삭제 후 새로 시작</button><button type="button" id="resetCancel" class="ghost">취소</button></div></div>
@@ -519,7 +520,9 @@
           <label class="set-row"><span><b>자동 잠금</b><small>이 시간 동안 아무것도 안 하면 잠가요. 이 기기에만 적용돼요.</small></span><select id="autoLock" aria-label="자동 잠금 시간"><option value="1">1분</option><option value="3">3분</option><option value="5">5분</option><option value="10">10분</option><option value="30">30분</option><option value="0">끄기</option></select></label>
           <label class="set-row"><span><b>금액 가리기</b><small>켜 두면 금액이 흐리게 보여요. 금액을 눌러도 바로 바꿀 수 있어요.</small></span><input type="checkbox" class="set-switch" id="setMask"></label>
           <div class="set-row"><span><b>지금 잠그기</b><small>자리를 비울 때 바로 잠가요.</small></span><button type="button" class="loan-btn solid" id="setLockNow">잠그기</button></div>
-          <ul class="set-sec"><li><b>저장 위치:</b> 카카오로 로그인하면 Supabase 클라우드 서버(호주 시드니)에 암호화된 상태로 저장되고, 이 기기 브라우저에도 사본이 남아요. ‘이 기기에서만 쓰기’로 쓰면 이 기기 브라우저에만 저장돼요.</li><li>내역은 이름·비밀번호로 만든 키로 <b>이 기기에서 암호화</b>한 뒤에만 저장·동기화돼요. 서버와 관리자도 내용을 볼 수 없어요.</li><li>비밀번호를 여러 번 틀리면 잠시 로그인이 막혀요.</li><li>공용 기기에서는 다 쓴 뒤 꼭 잠가 주세요.</li></ul>
+          <div class="set-row"><span><b>비밀번호</b><small id="pwStatus"></small></span><button type="button" class="loan-btn" id="pwChangeBtn">바꾸기</button></div>
+          <form class="pw-form" id="pwForm" hidden><label class="loan-input"><span>지금 비밀번호</span><input id="pwOld" type="password" maxlength="64" autocomplete="current-password"></label><label class="loan-input"><span>새 비밀번호 <small>숫자 6자리 또는 영문+숫자 8자 이상 (권장)</small></span><input id="pwNew" type="password" maxlength="64" autocomplete="new-password"></label><p class="pw-meter" id="pwMeter" aria-live="polite"></p><label class="loan-input"><span>새 비밀번호 확인</span><input id="pwNew2" type="password" maxlength="64" autocomplete="new-password"></label><p class="gate-error" id="pwError" role="alert" hidden></p><div class="loan-actions"><button type="button" class="loan-btn" id="pwCancel">취소</button><button type="submit" class="loan-btn solid" id="pwSave">바꾸기</button></div></form><p class="loan-saved pw-saved" id="pwSaved" role="status" hidden>비밀번호를 바꿨어요 ✓ 다른 기기에서는 새 비밀번호로 다시 로그인해 주세요.</p>
+          <ul class="set-sec"><li><b>저장 위치:</b> 카카오로 로그인하면 Supabase 클라우드 서버(호주 시드니)에 암호화된 상태로 저장되고, 이 기기 브라우저에도 사본이 남아요. ‘이 기기에서만 쓰기’로 쓰면 이 기기 브라우저에만 저장돼요.</li><li>내역은 이름·비밀번호로 만든 키로 <b>이 기기에서 암호화</b>한 뒤에만 저장·동기화돼요. 서버와 관리자도 내용을 볼 수 없어요.</li><li>비밀번호를 여러 번 틀리면 잠시 로그인이 막혀요. 카카오 로그인 사용자는 <b>서버 잠금키</b>가 더해져, 서버에서도 잠금 해제 시도 횟수를 제한해요.</li><li>공용 기기에서는 다 쓴 뒤 꼭 잠가 주세요.</li></ul>
         </section>
         <section class="card set-card"><h2>🧮 계산 옵션</h2>
           <label class="set-row"><span><b>대출이자 제외</b><small>‘월 누적 사용액’·‘월별 총 사용금액’·‘월 목표 사용금액’에서 대출이자를 빼요.</small></span><input type="checkbox" class="set-switch" id="setLoanEx"></label>
@@ -619,6 +622,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=7b82191831"></script>
+  <script src="app.js?v=0a353cdab0"></script>
 </body>
 </html>

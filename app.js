@@ -48,18 +48,43 @@
   const te = new TextEncoder(), td = new TextDecoder();
   const toB64 = buf => { const bytes = new Uint8Array(buf); let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
   const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  async function deriveKey(name, pin, salt) {
-    const base = await crypto.subtle.importKey('raw', te.encode(`${name}\n${pin}`), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  // ── 암호화 키 만들기 ──
+  // 비밀번호(이름+비밀번호)를 PBKDF2로 늘려 키를 만들어요. 새로 만들거나 바꾼 금고는 60만 번(OWASP 권장), 예전 금고는 31만 번.
+  // 카카오 로그인 사용자는 ‘서버 잠금키’를 더해요: 서버가 로그인한 본인에게만, 시도 횟수를 제한하며 비밀 값(HMAC)을 돌려줘요.
+  // 그래서 암호화된 데이터가 새어 나가도 서버 비밀 값 없이는 비밀번호를 대입해 풀 수 없어요.
+  const KDF_OLD = 310000, KDF_NEW = 600000;
+  let keyMeta = { it: KDF_OLD, sk: 0 }, pinStrong = false;
+  const toHex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+  const fromHex = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
+  const joinBytes = (a, b) => { const out = new Uint8Array(a.length + b.length); out.set(a); out.set(b, a.length); return out; };
+  const metaOf = vault => ({ it: Number(vault && vault.it) || KDF_OLD, sk: vault && vault.sk ? 1 : 0 });
+  // 숫자 6자리, 또는 영문과 숫자를 섞은 8자 이상
+  const pinOk = p => /^\d{6}$/.test(p) || (p.length >= 8 && p.length <= 64 && /[A-Za-z]/.test(p) && /\d/.test(p));
+  let fetchServerMac = async proofHex => {
+    if (!sb || !kakaoUser) throw Object.assign(new Error('offline'), { server: true });
+    const { data, error } = await withTimeout(sb.rpc('unlock_key', { p_proof: proofHex }), 12000, { error: { message: 'timeout' } });
+    if (error) throw Object.assign(new Error(error.message || 'server'), { server: true, busy: /too_many/.test(error.message || '') });
+    if (!/^[0-9a-f]{64}$/.test(data || '')) throw Object.assign(new Error('bad'), { server: true });
+    return data;
+  };
+  async function deriveKey(name, pin, salt, meta = { it: KDF_OLD, sk: 0 }) {
+    const base = await crypto.subtle.importKey('raw', te.encode(`${name}\n${pin}`), 'PBKDF2', false, ['deriveBits', 'deriveKey']);
+    const pb = { name: 'PBKDF2', salt, iterations: meta.it || KDF_OLD, hash: 'SHA-256' };
+    if (!meta.sk) return crypto.subtle.deriveKey(pb, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits(pb, base, 256));
+    const proof = toHex(await crypto.subtle.digest('SHA-256', joinBytes(te.encode('m0neyfl0w-proof:'), bits)));
+    const mac = fromHex(await fetchServerMac(proof));
+    const ikm = await crypto.subtle.importKey('raw', joinBytes(bits, mac), 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt, info: te.encode('m0neyfl0w-vault-v3') }, ikm, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
   // 내역은 압축 → 암호화한 뒤, Claude 저장소(모든 기기 공용)와 이 기기에 함께 저장합니다.
   const streamBytes = (bytes, transform) => new Response(new Blob([bytes]).stream().pipeThrough(transform)).arrayBuffer().then(b => new Uint8Array(b));
-  async function seal(k, salt, text) {
+  async function seal(k, salt, text, meta = keyMeta) {
     let bytes = te.encode(text), z = 0;
     if (window.CompressionStream) { bytes = await streamBytes(bytes, new CompressionStream('deflate-raw')); z = 1; }
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, bytes);
-    return { v: 2, z, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct), at: Date.now() };
+    return { v: 2, z, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct), at: Date.now(), ...(meta.it !== KDF_OLD ? { it: meta.it } : {}), ...(meta.sk ? { sk: 1 } : {}) };
   }
   async function unseal(k, vault) {
     let bytes = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(vault.iv) }, k, fromB64(vault.ct)));
@@ -199,7 +224,10 @@
     return Array.from(new Uint8Array(hash).slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
   }
   async function tryOpen(name, pin, vault) {
-    try { const salt = fromB64(vault.salt), k = await deriveKey(name, pin, salt); return { k, salt, data: normalize(JSON.parse(await unseal(k, vault))) }; }
+    const meta = metaOf(vault); let k;
+    try { k = await deriveKey(name, pin, fromB64(vault.salt), meta); }
+    catch (e) { if (e && e.server) return { serverError: true, busy: !!e.busy }; return null; }
+    try { return { k, salt: fromB64(vault.salt), meta, data: normalize(JSON.parse(await unseal(k, vault))) }; }
     catch { return null; }
   }
   function setSync(state) {
@@ -237,7 +265,7 @@
   const save = () => {
     if (!key || !data) return;
     dataVer++;
-    pending = { k: key, salt: vaultSalt, text: JSON.stringify(data), ref: remoteRef, ok: remoteOk, lk: localKey };
+    pending = { k: key, salt: vaultSalt, meta: keyMeta, text: JSON.stringify(data), ref: remoteRef, ok: remoteOk, lk: localKey };
     setSync('saving');
     clearTimeout(saveTimer); saveTimer = setTimeout(flush, 500);
   };
@@ -246,7 +274,7 @@
     const job = pending; pending = null;
     if (!job) return saveChain;
     saveChain = saveChain.then(async () => {
-      const vault = await seal(job.k, job.salt, job.text);
+      const vault = await seal(job.k, job.salt, job.text, job.meta);
       let state = 'local', synced = false;
       if (job.ref && job.ok) {
         try { lastRemoteCt = vault.ct; await job.ref.set(vault); synced = true; state = 'ok'; }
@@ -998,6 +1026,8 @@
   }
   function renderSettings() {
     if (!data) return;
+    $d('pwStatus').innerHTML = (pinStrong ? '<span class="good">영문+숫자 비밀번호</span>' : '<span class="warn">숫자 6자리</span> · 영문+숫자 8자 이상으로 바꾸면 더 안전해요')
+      + ' · 서버 잠금키 ' + (keyMeta.sk ? '<span class="good">켜짐</span>' : remoteRef ? '켜는 중' : '없음(이 기기에서만 쓰기)');
     const box = $d('setRanges'), opts = $d('setRangeOpts').innerHTML;
     if (!box.children.length) box.innerHTML = RANGE_ITEMS.map(([k, name, where]) => `<label class="set-range" data-k="${k}"><span><b>${name}</b><small>${where}</small></span><select aria-label="${name} 기간 기준">${opts}</select><span class="set-now"></span></label>`).join('');
     box.querySelectorAll('.set-range').forEach(row => {
@@ -1031,6 +1061,35 @@
   });
   $d('setTitleReset').addEventListener('click', () => { if (!data) return; delete data.title; $d('setTitle').value = ''; save(); render(); flashSaved('setTitleSaved'); });
   $d('setGuide').addEventListener('click', () => $d('guideOpen').click());
+  // 비밀번호 바꾸기: 지금 비밀번호를 확인한 뒤, 새 비밀번호로 만든 새 키(60만 번 + 서버 잠금키)로 다시 암호화해 저장해요.
+  const pwReset = () => { ['pwOld', 'pwNew', 'pwNew2'].forEach(id => { $d(id).value = ''; }); $d('pwError').hidden = true; $d('pwMeter').textContent = ''; };
+  $d('pwChangeBtn').addEventListener('click', () => { pwReset(); $d('pwSaved').hidden = true; $d('pwForm').hidden = false; $d('pwOld').focus(); });
+  $d('pwCancel').addEventListener('click', () => { pwReset(); $d('pwForm').hidden = true; });
+  $d('pwNew').addEventListener('input', () => {
+    const v = $d('pwNew').value, m = $d('pwMeter');
+    m.className = 'pw-meter ' + (!v ? '' : !pinOk(v) ? 'weak' : /^\d{6}$/.test(v) ? 'ok' : 'good');
+    m.textContent = !v ? '' : !pinOk(v) ? '숫자 6자리, 또는 영문+숫자 8자 이상이어야 해요' : /^\d{6}$/.test(v) ? '보통 · 숫자 6자리' : '강함 · 영문+숫자 비밀번호';
+  });
+  $d('pwForm').addEventListener('submit', async e => {
+    e.preventDefault(); if (!data || !key) return;
+    const err = t => { $d('pwError').textContent = t; $d('pwError').hidden = !t; };
+    const name = ($d('userName').textContent || '').replace(/님$/, ''), oldPin = $d('pwOld').value, nw = $d('pwNew').value;
+    if (!pinOk(nw)) { err('새 비밀번호는 숫자 6자리, 또는 영문+숫자 8자 이상으로 정해 주세요.'); $d('pwNew').focus(); return; }
+    if (nw !== $d('pwNew2').value) { err('새 비밀번호 확인이 일치하지 않아요.'); $d('pwNew2').focus(); return; }
+    if (nw === oldPin) { err('지금과 다른 비밀번호를 정해 주세요.'); return; }
+    err(''); $d('pwSave').disabled = true; $d('pwSave').textContent = '확인 중…';
+    try {
+      // 지금 비밀번호 확인: 지금 키로 잠근 작은 묶음을 입력한 비밀번호로 열어 봐요.
+      const probe = await seal(key, vaultSalt, '{}', keyMeta), check = await tryOpen(name, oldPin, probe);
+      if (check && check.serverError) { err('서버 잠금키를 받지 못했어요. 인터넷 연결을 확인해 주세요.'); return; }
+      if (!check) { err('지금 비밀번호가 맞지 않아요.'); $d('pwOld').value = ''; $d('pwOld').focus(); return; }
+      const want = { it: KDF_NEW, sk: remoteRef && remoteOk ? 1 : 0 }, salt = crypto.getRandomValues(new Uint8Array(16));
+      let k; try { k = await deriveKey(name, nw, salt, want); } catch { want.sk = 0; k = await deriveKey(name, nw, salt, want); }
+      key = k; vaultSalt = salt; keyMeta = want; pinStrong = !/^\d{6}$/.test(nw);
+      save(); await flush(); pwReset(); $d('pwForm').hidden = true; $d('pwSaved').hidden = false; renderSettings();
+    } catch { err('비밀번호를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+    finally { $d('pwSave').disabled = false; $d('pwSave').textContent = '바꾸기'; }
+  });
   function renderPlan() {
     if (!data) return;
     renderPayday();
@@ -1715,7 +1774,7 @@
     mode = next;
     const setup = mode === 'setup', loading = mode === 'loading';
     $('gateTitle').textContent = loading ? '불러오는 중…' : setup ? '새로 시작하기' : '로그인';
-    $('gateHint').textContent = loading ? '저장된 내역을 확인하고 있어요.' : setup ? '이 이름으로 저장된 내역이 없어요. 처음 쓰는 이름이면 비밀번호를 한 번 더 입력해 새로 시작하세요. 이미 쓰던 이름이라면 이름과 비밀번호를 다시 확인해 주세요. 비밀번호는 복구할 수 없어요.' : '이름과 숫자 6자리 비밀번호를 입력하세요. 이름마다 내역이 따로 저장돼요.';
+    $('gateHint').textContent = loading ? '저장된 내역을 확인하고 있어요.' : setup ? '이 이름으로 저장된 내역이 없어요. 처음 쓰는 이름이면 비밀번호를 한 번 더 입력해 새로 시작하세요. 이미 쓰던 이름이라면 이름과 비밀번호를 다시 확인해 주세요. 비밀번호는 복구할 수 없어요.' : '이름과 비밀번호를 입력하세요. 이름마다 내역이 따로 저장돼요.';
     $('gateConfirmField').hidden = !setup;
     $('gatePin').autocomplete = setup ? 'new-password' : 'current-password';
     $('gateSubmit').textContent = loading ? '잠시만요…' : setup ? '시작하기' : '로그인';
@@ -1732,7 +1791,7 @@
     gateForm.dataset.step = step;
     if (step === 'kakao') {
       $('gateTitle').textContent = '로그인';
-      $('gateHint').textContent = oauthError ? '' : '카카오 계정으로 로그인한 다음, 이름과 6자리 비밀번호로 내역을 열어요.';
+      $('gateHint').textContent = oauthError ? '' : '카카오 계정으로 로그인한 다음, 이름과 비밀번호로 내역을 열어요.';
       if (oauthError) showError(`카카오 로그인에 실패했어요. (${oauthError.slice(0, 120)})`);
     } else if (step === 'loading') {
       $('gateTitle').textContent = '불러오는 중…'; $('gateHint').textContent = '로그인 상태를 확인하고 있어요.';
@@ -1878,6 +1937,7 @@
     }
   }
   function lock(reason) {
+    keyMeta = { it: KDF_OLD, sk: 0 }; pinStrong = false; $d('pwForm').hidden = true; ['pwOld', 'pwNew', 'pwNew2'].forEach(id => { $d(id).value = ''; });
     document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; $d('setTitle').value = '';
     closeGuide();
     if (dialog.open) dialog.close();
@@ -1902,7 +1962,7 @@
     if (mode === 'login' && lockoutLeft()) { showLockout(); return; }
     const name = $('gateName').value.trim(), pin = $('gatePin').value;
     if (!name) { showError('이름을 입력해 주세요.'); $('gateName').focus(); return; }
-    if (!/^\d{6}$/.test(pin)) { showError('비밀번호는 숫자 6자리로 입력해 주세요.'); $('gatePin').focus(); return; }
+    if (!pinOk(pin)) { showError(mode === 'setup' ? '비밀번호는 숫자 6자리, 또는 영문+숫자 8자 이상으로 정해 주세요.' : '비밀번호는 숫자 6자리, 또는 영문+숫자 8자 이상이에요.'); $('gatePin').focus(); return; }
     if (mode === 'setup' && pin !== $('gatePin2').value) { showError('비밀번호 확인이 일치하지 않습니다.'); $('gatePin2').focus(); return; }
     showError(''); $('gateSubmit').disabled = true; $('gateSubmit').textContent = '확인 중…';
     try {
@@ -1916,7 +1976,10 @@
         if (remote || readLocal(lk)) { setMode('login'); showError('이미 있는 이름이에요. 비밀번호를 확인해 주세요.'); return; }
         remoteRef = ref; remoteOk = !!ref; localKey = lk;
         vaultSalt = crypto.getRandomValues(new Uint8Array(16));
-        key = await deriveKey(name, pin, vaultSalt);
+        // 새 금고: 60만 번 + (카카오 로그인이면) 서버 잠금키. 서버에 닿지 않으면 서버 잠금키 없이 만들고, 다음 로그인 때 다시 올려요.
+        keyMeta = { it: KDF_NEW, sk: ref ? 1 : 0 };
+        try { key = await deriveKey(name, pin, vaultSalt, keyMeta); } catch { keyMeta = { it: KDF_NEW, sk: 0 }; key = await deriveKey(name, pin, vaultSalt, keyMeta); }
+        pinStrong = !/^\d{6}$/.test(pin);
         // 새로 만드는 이름은 늘 빈 상태(내역·카드값·적금·대출 0)로 시작해요. 이 기기에 남은 다른 기록은 가져오지 않아요.
         data = normalize(null);
         save(); await flush();
@@ -1928,6 +1991,7 @@
       const legacyRef = remoteCol ? remoteCol.doc('vault') : null;
       if (vault) {
         opened = await tryOpen(name, pin, vault);
+        if (opened && opened.serverError) { showError(opened.busy ? '잠금 해제 시도가 너무 많아요. 15분쯤 뒤에 다시 시도해 주세요.' : '서버 잠금키를 받으려면 인터넷 연결이 필요해요. 연결을 확인하고 다시 시도해 주세요.'); return; }
         if (!opened) {
           const count = recordFailure();
           if (lockoutLeft()) showLockout(); else showError(`이름 또는 비밀번호가 맞지 않습니다. (${count}/5회)`);
@@ -1939,7 +2003,7 @@
         const legacyRemote = await fetchDoc(legacyRef), legacyLocal = readLocal(vaultKey);
         for (const [candidate, isRemote] of [[legacyRemote, true], [legacyLocal, false]]) {
           if (!candidate) continue;
-          const o = await tryOpen(name, pin, candidate); if (!o) continue;
+          const o = await tryOpen(name, pin, candidate); if (!o || o.serverError) continue;
           if (isRemote) legacyRemoteOpened = true; else legacyLocalOpened = true;
           if (opened) opened.data = mergeData(opened.data, o.data); else opened = o;
         }
@@ -1949,13 +2013,13 @@
       store.del(lockoutKey);
       remoteRef = ref; remoteOk = !!ref && remote !== undefined; localKey = lk;
       if (ref && remote === undefined) reportSync('load_fail', lastSyncError); else if (remoteOk) sendReports();
-      key = opened.k; vaultSalt = opened.salt; data = opened.data;
+      key = opened.k; vaultSalt = opened.salt; data = opened.data; keyMeta = opened.meta || { it: KDF_OLD, sk: 0 }; pinStrong = !/^\d{6}$/.test(pin);
       let needsSave = migrated || (remote === null && remoteOk);
       if (remote) lastRemoteCt = remote.ct;
       if (remote && local && local.synced !== true && local.ct !== remote.ct) {
         // 동기화 전에 이 기기에만 저장된 내역을 합칩니다.
         const o = await tryOpen(name, pin, local);
-        if (o) { data = mergeData(data, o.data); needsSave = true; } else store.set(lk + '-backup', JSON.stringify(local));
+        if (o && !o.serverError) { data = mergeData(data, o.data); needsSave = true; } else store.set(lk + '-backup', JSON.stringify(local));
       }
       if (needsSave) {
         save();
@@ -1966,6 +2030,7 @@
         }
       } else setSync(remote ? 'ok' : ref ? 'fail' : 'local');
       unlock(name);
+      upgradeKey(name, pin, remoteOk);
     } catch {
       key = null; data = null;
       showError('저장 공간을 사용할 수 없어 시작하지 못했습니다. 브라우저 설정을 확인해 주세요.');
@@ -1976,7 +2041,23 @@
       }
     }
   });
-  for (const id of ['gatePin', 'gatePin2']) $(id).addEventListener('input', event => { event.target.value = event.target.value.replace(/\D/g, '').slice(0, 6); });
+  for (const id of ['gatePin', 'gatePin2']) $(id).addEventListener('input', event => { if (event.target.value.length > 64) event.target.value = event.target.value.slice(0, 64); });
+  // 비밀번호 입력 키보드: 숫자 키패드 ↔ 문자 키보드 (이 기기에 기억)
+  const pinKbKey = 'money-flow-pin-kb';
+  const applyPinKb = text => { ['gatePin', 'gatePin2'].forEach(id => { $(id).inputMode = text ? 'text' : 'numeric'; }); $('pinKb').textContent = text ? '🔢 숫자 키패드로 입력' : '🔤 영문 비밀번호 입력'; };
+  applyPinKb(store.get(pinKbKey) === 'text');
+  $('pinKb').addEventListener('click', () => { const text = $('gatePin').inputMode !== 'text'; store.set(pinKbKey, text ? 'text' : 'num'); applyPinKb(text); $('gatePin').focus(); });
+  // 로그인한 뒤 뒤에서 조용히: 예전 방식(31만 번·서버 잠금키 없음) 금고를 새 방식으로 바꿔 다시 저장해요.
+  async function upgradeKey(name, pin, canServer) {
+    const want = { it: KDF_NEW, sk: canServer ? 1 : keyMeta.sk };
+    if (!key || (keyMeta.it >= want.it && keyMeta.sk >= want.sk)) return;
+    const k0 = key;
+    try {
+      const salt = crypto.getRandomValues(new Uint8Array(16)), k = await deriveKey(name, pin, salt, want);
+      if (key !== k0) return;
+      key = k; vaultSalt = salt; keyMeta = want; save();
+    } catch {}
+  }
   $('lockBtn').addEventListener('click', () => lock());
 
   // 자동 잠금: 마지막 활동 후 설정한 시간이 지나면 잠급니다.
