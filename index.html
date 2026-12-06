@@ -463,7 +463,7 @@
               <p class="bg-note" id="sgNote"></p>
             </div>
             <form class="bg-form" id="sgForm"><label class="loan-input"><span>한 달 목표 저축 금액</span><input id="sgInput" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 500,000" aria-label="한 달 목표 저축 금액"></label><div class="loan-actions"><button type="button" class="loan-btn" id="sgClear" hidden>목표 지우기</button><button type="button" class="loan-btn" id="sgCancel" hidden>취소</button><button type="submit" class="loan-btn solid">저장</button></div></form>
-            <p class="sg-foot">‘적금’으로 기록한 내역·적금 자동이체와, 이름이나 분류에 ‘저축’·‘적금’이 들어간 지출을 더해요.</p>
+            <p class="sg-foot">구분을 ‘적금’으로 기록한 내역·적금 자동이체와, 소비분류를 ‘저축’·‘적금’으로 고른 지출만 더해요.</p>
           </section>
           <section class="card plan-box sim"><h2>🛒 이거 사도 될까?</h2><p class="plan-help">사고 싶은 것의 금액을 넣어 보세요. 예정된 지출·고정지출까지 따져서 생활비가 충분한지 알려 드려요. 실제 내역에는 저장되지 않아요.</p>
             <div class="sim-form">
@@ -1501,8 +1501,8 @@
     let popTarget = 'budgetBox';
     // ───── 월 목표 저축 금액 ─────
     // data.saveGoal = { amount, done: { 'YYYY-MM': true } }. 달력 기준 한 달(1일~말일).
-    // 저축 = ‘적금’ 내역(직접 기록·자동이체·반복) + 이름이나 분류에 ‘저축’·‘적금’이 들어간 지출. 오늘까지 넣은 것만 ‘모은 금액’, 남은 날은 ‘예정’.
-    const isSavingItem = it => it.kind === 'saving' || (it.kind === 'expense' && /저축|적금/.test(`${it.category || ''} ${it.memo || ''}`));
+    // 저축 = ‘적금’ 내역(직접 기록·자동이체·반복) + 소비분류를 정확히 ‘저축’·‘적금’으로 고른 지출(이름은 보지 않아요: ‘OO저축은행’ 같은 이름이 섞이지 않게). 오늘까지 넣은 것만 ‘모은 금액’, 남은 날은 ‘예정’.
+    const isSavingItem = it => it.kind === 'saving' || (it.kind === 'expense' && ['저축', '적금'].includes((it.category || '').trim()));
     function saveGoalNow() {
       const g = data && data.saveGoal, goal = g && Number(g.amount) > 0 ? Number(g.amount) : 0; if (!goal) return null;
       const t = todayKey(), cyc = t.slice(0, 7), to = `${cyc}-${pad(lastDayOf(cyc))}`;
