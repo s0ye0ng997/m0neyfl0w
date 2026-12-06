@@ -649,6 +649,7 @@
     document.getElementById('yearTotal').textContent = money(cardYear);
     renderLoan(); renderSaving(); renderPlan(); checkBudget(); checkSaveGoal();
     if (dayDialog.open) renderDay();
+    syncInlineDay();
   }
   function renderSaving() {
     if (!data) return;
@@ -1640,7 +1641,48 @@
     if (hasBasis()) { const b = balanceAt(openDayKey); dayBal.className = 'day-bal-line' + (b < 0 ? ' neg' : ''); dayBal.innerHTML = `<span>${openDayKey > todayKey() ? '이날 마감 예상 잔액' : '이날 마감 잔액'}</span><b class="amt" tabindex="0" role="button">${escapeHtml(signedMoney(b))}</b>`; }
     document.getElementById('dayList').innerHTML = items.length ? items.map(item => `<button type="button" class="day-row ${escapeHtml(item.kind)}${item.noSum ? ' nosum' : ''}" data-id="${escapeHtml(item.id)}"><span>${escapeHtml(entryLabel(item))}<small>${item.kind === 'income' ? '수입' + (item.category ? ' · ' + escapeHtml(item.category) : '') : item.kind === 'saving' ? (item.auto ? '적금 · 자동이체' : '적금' + (data.savingAccts.length > 1 && savAcctOf(item) ? ' · ' + escapeHtml((data.savingAccts.find(a => a.id === savAcctOf(item)) || {}).name || '') : '')) : escapeHtml(item.category || '지출')}${item.noSum ? ' · 합계 제외' : ''}${item.rec ? ' · ↻ 매달 반복' : ''}</small></span><b class="amt-in">${entrySign(item)}${escapeHtml(money(item.amount))}</b></button>`).join('') : '<p class="day-empty">아직 입력한 내역이 없어요.</p>';
   }
-  function openDay(dateKey) { openDayKey = dateKey; renderDay(); dayDialog.showModal(); }
+  // 휴대폰: 날짜를 누르면 창을 띄우지 않고 달력 바로 아래 ‘선택한 날짜 내역’을 바꿔요(같은 내용을 옮겨 써요). PC는 기존처럼 창으로 열어요.
+  const daySheet = dayDialog.querySelector('.day-sheet'), dayInline = document.getElementById('dayInline'), inlineDay = () => matchMedia('(max-width:700px)').matches;
+  function placeDay() {
+    const m = inlineDay();
+    if (!dayInline.isConnected) dayDialog.before(dayInline); // 달력을 다시 그리면 떨어져 나가요: 제자리로 돌려 둬요
+
+    if (m && daySheet.parentNode !== dayInline) { if (dayDialog.open) dayDialog.close(); dayInline.appendChild(daySheet); }
+    else if (!m && daySheet.parentNode !== dayDialog) dayDialog.appendChild(daySheet);
+    dayInline.hidden = !m || !openDayKey;
+  }
+  // 보이는 달이 바뀌면 그달의 오늘(없으면 1일)을 골라 둬요.
+  function syncInlineDay() {
+    if (!inlineDay()) { placeDay(); return; }
+    const ym = `${year}-${pad(month + 1)}`, t = todayKey();
+    if (!openDayKey || openDayKey.slice(0, 7) !== ym) openDayKey = t.slice(0, 7) === ym ? t : ym + '-01';
+    placeDay(); markSelDay(); renderDay();
+  }
+  function markSelDay() {
+    document.querySelectorAll('.day.sel').forEach(el => el.classList.remove('sel'));
+    if (!inlineDay() || !openDayKey) return;
+    const el = document.querySelector(`.day[data-day="${openDayKey}"]`); if (el) { el.classList.add('sel'); el.setAttribute('aria-pressed', 'true'); }
+    // 누른 날짜가 있는 주 바로 아래에 펼쳐요.
+    let wk = el && el.closest('.week'); if (wk && wk.nextElementSibling && wk.nextElementSibling.classList.contains('week-total')) wk = wk.nextElementSibling; if (wk && wk.nextElementSibling !== dayInline) wk.after(dayInline);
+    const ct = document.getElementById('calToday'); if (ct) ct.setAttribute('aria-pressed', String(openDayKey === todayKey()));
+  }
+  function openDay(dateKey) {
+    openDayKey = dateKey;
+    if (inlineDay()) {
+      placeDay(); markSelDay(); renderDay();
+      const r = dayInline.getBoundingClientRect(), navH = (document.getElementById('bnav').offsetHeight || 0) + 8;
+      if (r.bottom > innerHeight - navH) dayInline.scrollIntoView({ behavior: 'smooth', block: r.height > innerHeight * 0.6 ? 'start' : 'end' });
+      return;
+    }
+    placeDay(); renderDay(); dayDialog.showModal();
+  }
+  matchMedia('(max-width:700px)').addEventListener('change', () => { if (data) syncInlineDay(); });
+  document.querySelector('.cal-nav').addEventListener('click', e => {
+    const b = e.target.closest('[data-cal]'); if (!b || !data) return;
+    if (b.dataset.cal === 'prev') document.getElementById('previous').click();
+    else if (b.dataset.cal === 'next') document.getElementById('next').click();
+    else { year = new Date().getFullYear(); month = new Date().getMonth(); openDayKey = todayKey(); render(); }
+  });
   document.getElementById('dayList').addEventListener('click', event => {
     const row = event.target.closest('[data-id]'); if (!row) return;
     if (row.dataset.id.startsWith('auto-')) { dayDialog.close(); document.getElementById('tab-saving').click(); return; }
