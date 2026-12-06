@@ -327,8 +327,9 @@
   }
   function setSync(state) {
     const el = document.getElementById('syncStatus'); if (!el) return;
-    const text = { ok: '카카오 계정으로 모든 기기에 동기화됨', saving: '저장 중…', local: '이 기기(브라우저)에만 저장됨 · 설정에서 카카오를 연결하면 모든 기기에 저장돼요', fail: '이 기기에만 저장됨 · 다른 기기와 동기화되지 않아요', big: '데이터가 너무 커서 동기화하지 못했어요 · 이 기기에는 저장됨' }[state];
-    el.textContent = (text || '') + (state === 'fail' && lastSyncError ? ` (${lastSyncError})` : ''); el.dataset.state = state;
+    if (state === 'fail' && navigator.onLine === false) state = 'offline';
+    const text = { ok: '저장됨 · 카카오 계정으로 모든 기기에 동기화됨', saving: '저장 중…', offline: '오프라인 · 이 기기에 저장해 뒀어요. 인터넷이 연결되면 자동으로 동기화해요', local: '이 기기(브라우저)에만 저장됨 · 설정에서 카카오를 연결하면 모든 기기에 저장돼요', fail: '동기화 실패 · 이 기기에는 저장됐어요', big: '데이터가 너무 커서 동기화하지 못했어요 · 이 기기에는 저장됨' }[state];
+    el.innerHTML = escapeHtml(text || '') + (state === 'fail' && lastSyncError ? ` <small>(${escapeHtml(lastSyncError)})</small>` : '') + (state === 'fail' || state === 'big' ? ' <button type="button" class="sync-retry">다시 시도</button>' : ''); el.dataset.state = state;
     // 저장이 끝나면 설정 탭의 보안 상태(서버 잠금키·카카오 복구)도 새로 고쳐요.
     if (state !== 'saving') { try { renderSettings(); } catch {} }
   }
@@ -375,7 +376,11 @@
       let state = 'local', synced = false;
       if (job.ref && job.ok) {
         try { lastRemoteCt = vault.ct; await job.ref.set(vault); synced = true; state = 'ok'; }
-        catch (error) { lastSyncError = (error && (error.message || error.code)) || 'error'; state = error && error.code === 'invalid_argument' && JSON.stringify(vault).length > 240000 ? 'big' : 'fail'; reportSync(state === 'big' ? 'too_big' : 'sync_fail', lastSyncError); }
+        catch (error) {
+          // 인터넷이 끊긴 경우는 실패로 보고하지 않고, 다시 연결되면 자동으로 올려요.
+          if (navigator.onLine === false) state = 'offline';
+          else { lastSyncError = (error && (error.message || error.code)) || 'error'; state = error && error.code === 'invalid_argument' && JSON.stringify(vault).length > 240000 ? 'big' : 'fail'; reportSync(state === 'big' ? 'too_big' : 'sync_fail', lastSyncError); }
+        }
       } else if (job.ref) state = 'fail';
       if (job.lk && !store.set(job.lk, JSON.stringify({ ...vault, synced }))) reportSync('local_fail', 'localStorage write failed');
       lastSyncState = state;
@@ -384,6 +389,10 @@
     }).catch(e => { setSync('fail'); reportSync('save_fail', (e && (e.message || e.name)) || 'error'); });
     return saveChain;
   }
+  // 동기화 다시 시도: ‘다시 시도’ 버튼, 또는 인터넷이 다시 연결됐을 때 지금 내용을 한 번 더 올려요.
+  document.getElementById('syncStatus').addEventListener('click', e => { if (e.target.closest('.sync-retry') && key && data) save(); });
+  addEventListener('online', () => { const st = document.getElementById('syncStatus').dataset.state; if (key && data && remoteRef && (st === 'offline' || st === 'fail')) save(); });
+  addEventListener('offline', () => { if (key && data && remoteRef) setSync('offline'); });
   const mergeData = (base, extra) => {
     const ids = new Set(base.entries.map(item => item.id));
     extra.entries.forEach(item => { if (!ids.has(item.id)) base.entries.push(item); });
@@ -1950,7 +1959,7 @@
     save(); dialog.close(); render();
   });
   document.getElementById('deleteEntry').addEventListener('click', () => {
-    const rule = ruleOf(editingItem);
+    const rule = ruleOf(editingItem), beforeIds = new Set(data.entries.map(e => e.id)), entriesBefore = data.entries.slice(), ruleSnap = rule ? JSON.parse(JSON.stringify(rule)) : null, label = entryLabel(editingItem);
     if (rule) {
       const ym = editingItem.recYm;
       if (recScopeVal === 'one') { data.entries = data.entries.filter(row => row.id !== editingId); rule.skips = [...new Set([...(rule.skips || []), ym])]; }
@@ -1960,6 +1969,14 @@
       }
     } else data.entries = data.entries.filter(row => row.id !== editingId);
     save(); dialog.close(); render();
+    // 실행 취소: 방금 지운 내역(과 반복 규칙)만 되돌려요. 그 사이 다른 기록은 그대로 둬요.
+    const nowIds = new Set(data.entries.map(e => e.id)), removed = entriesBefore.filter(e => beforeIds.has(e.id) && !nowIds.has(e.id));
+    toast(`‘${label}’ 삭제했어요`, '되돌리기', () => {
+      if (!data) return;
+      const have = new Set(data.entries.map(e => e.id)); removed.forEach(e => { if (!have.has(e.id)) data.entries.push(e); });
+      if (ruleSnap) { const i = data.recurring.findIndex(r => r.id === ruleSnap.id); if (i >= 0) data.recurring[i] = ruleSnap; else data.recurring.push(ruleSnap); }
+      save(); render(); toast('되돌렸어요');
+    });
   });
   document.getElementById('categoryForm').addEventListener('submit', event => {
     event.preventDefault();
@@ -2073,7 +2090,12 @@
     qsKind = 'expense'; qsCat = ''; qsAmount.value = ''; document.getElementById('qsMemo').value = ''; qsErr(''); qsRcStatus('');
     qsSetDate(dateKey || todayKey()); qsRender(); qs.showModal(); qsAmount.focus();
   }
-  function toast(msg) { const el = document.getElementById('qsToast'); el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2200); }
+  // 아래쪽 알림. 버튼(되돌리기 등)을 붙이면 조금 더 오래 보여요.
+  function toast(msg, actionText, onAction) {
+    const el = document.getElementById('qsToast'); el.textContent = msg; el.hidden = false; clearTimeout(toastTimer);
+    if (actionText) { const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-act'; b.textContent = actionText; b.onclick = () => { el.hidden = true; clearTimeout(toastTimer); onAction(); }; el.append(' ', b); }
+    toastTimer = setTimeout(() => { el.hidden = true; }, actionText ? 7000 : 2200);
+  }
   function qsSave(again) {
     if (!data || qsBusy) return;
     const amount = Number(qsAmount.value.replace(/\D/g, '') || NaN);

@@ -121,6 +121,10 @@
     .lock-btn{border:1px solid #1975ff;background:#1975ff;color:#fff;border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px}.lock-btn:hover{background:#0f63e0}
     .auto-lock{display:flex;align-items:center;gap:6px;font-weight:600;color:#46648c}.auto-lock select{font:inherit;font-size:13px;border:1px solid #d5e2f4;border-radius:99px;padding:7px 10px;background:#fff;color:#24528e;cursor:pointer}.auto-lock select:focus-visible{outline:2px solid #1975ff;outline-offset:2px}
     .intro p.sync{font-size:13px;margin-top:8px;color:#2f7a4f;font-weight:600}.intro p.sync[data-state=fail],.intro p.sync[data-state=big]{color:#b3263a}.intro p.sync[data-state=local],.intro p.sync[data-state=saving]{color:#647c9d}
+    .sync[data-state=offline],.intro p.sync[data-state=offline]{color:#a15c00}.sync::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 7px 1px 0;vertical-align:middle;opacity:.85}.sync[data-state=saving]::before{animation:syncPulse 1s ease-in-out infinite}@keyframes syncPulse{50%{opacity:.25}}.sync small{font-weight:500;opacity:.8}
+    .sync-retry{margin-left:6px;padding:4px 10px;border:1px solid currentColor;border-radius:99px;background:#fff;font:inherit;font-size:12px;font-weight:700;color:inherit;cursor:pointer}
+    .toast-act{margin-left:10px;padding:4px 10px;border:0;border-radius:99px;background:#ffffff26;color:#8fc2ff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+    @media(min-width:701px){.qs-toast{bottom:32px}}
     .amt{cursor:pointer;border-radius:6px;transition:filter .2s}.amt:focus-visible{outline:2px solid #1975ff;outline-offset:2px}.amt-in{transition:filter .2s;display:inline-block}
     body.masked .amt,body.masked .amt-in{filter:blur(7px)}body.masked .annual-row input:not(:focus),body.masked #loanPrincipal:not(:focus),body.masked #savingAmount:not(:focus){filter:blur(6px)}
     @media(prefers-reduced-motion:reduce){.amt,.amt-in{transition:none}}
@@ -724,6 +728,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=16c77fb205"></script>
+  <script src="app.js?v=f8e22985c5"></script>
 </body>
 </html>
