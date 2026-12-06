@@ -427,7 +427,8 @@
   }
   const entryLabel = item => item.memo || (item.kind === 'saving' ? '적금' : item.category) || '수입';
   const entrySign = item => item.kind === 'income' ? '+' : item.kind === 'saving' ? '' : '−';
-  const shortMoney = n => n >= 10000 ? `${Math.round(n / 1000) / 10}만` : n.toLocaleString('ko-KR');
+  // 작은 칸용 축약: 1만 이상은 ‘만’, 1억 이상은 ‘억’(소수 한 자리), 1조 이상은 ‘조’
+  const shortMoney = n => n >= 1e12 ? `${Math.round(n / 1e11) / 10}조` : n >= 1e8 ? `${Math.round(n / 1e7) / 10}억` : n >= 10000 ? `${Math.round(n / 1000) / 10}만` : n.toLocaleString('ko-KR');
   // 적금: 직접 기록한 ‘적금’ 내역 + (자동이체면) 매달 이체일에 자동으로 생기는 내역
   const todayKey = () => { const t = new Date(); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
   // 적금 자동이체: 적금마다 매달 이체일에 생기는 내역(만기일 이후로는 생기지 않아요)
@@ -548,7 +549,7 @@
   // 예상 잔액을 믿을 만한지: 실제 잔액을 맞췄거나 수입을 하나라도 기록했을 때
   const hasBasis = () => !!anchorOf() || data.entries.some(e => e.kind === 'income') || data.recurring.some(r => r.kind === 'income');
   const signedMoney = v => (v < 0 ? '−' : '') + money(Math.abs(v));
-  const signedShort = v => { const n = Math.abs(v); return (v < 0 ? '−' : '') + (n >= 1000000 ? `${Math.round(n / 10000)}만` : shortMoney(n)); };
+  const signedShort = v => { const n = Math.abs(v); return (v < 0 ? '−' : '') + (n >= 1000000 && n < 1e8 ? `${Math.round(n / 10000)}만` : shortMoney(n)); };
   // 보는 기간: 1·3·6·12개월(위에서 고른 달까지) 또는 직접 입력. 모든 탭이 같은 기간을 따라요.
   const PERIOD_KEY = 'money-flow-period', ymRe = /^\d{4}-\d{2}$/;
   let period = { mode: '1', from: '', to: '' };
@@ -868,7 +869,7 @@
     if (v && v.date < t) { const { virtual, id, ...rest } = v; data.entries.push({ ...rest, id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`, at: Date.now() }); }
   }
   $d('ruleForm').addEventListener('submit', e => {
-    e.preventDefault(); const rule = ruleEditing; if (!rule || !data) return;
+    e.preventDefault(); const rule = ruleEditing; if (!rule || !data || !$d('ruleDialog').open) return;
     const amount = readMoney($d('ruleAmount'));
     if (!amount || amount <= 0) { $d('ruleAmount').setCustomValidity('1원 이상의 금액을 입력해 주세요.'); $d('ruleAmount').reportValidity(); $d('ruleAmount').setCustomValidity(''); return; }
     const next = { category: $d('ruleCategory').value || '', amount, day: Number($d('ruleDay').value) || 1, memo: $d('ruleMemo').value.trim(), noSum: rule.kind === 'expense' && $d('ruleNoSum').checked };
@@ -1922,6 +1923,7 @@
   document.querySelectorAll('#repeatDay [data-rday]').forEach(b => b.addEventListener('click', () => setRepeatDay(b.dataset.rday)));
   form.addEventListener('submit', event => {
     event.preventDefault();
+    if (!dialog.open) return; // 빠르게 두 번 보내도 한 번만 저장해요(첫 번째에서 창이 닫혀요)
     const dateEl = document.getElementById('entryDate'); if (!/^\d{4}-\d{2}-\d{2}$/.test(dateEl.value)) { dateEl.setCustomValidity('날짜를 골라 주세요.'); dateEl.reportValidity(); dateEl.setCustomValidity(''); return; } editingDate = dateEl.value;
     const amount = Number(document.getElementById('entryAmount').value.replace(/\D/g, '') || NaN);
     if (!Number.isSafeInteger(amount) || amount <= 0) { document.getElementById('entryAmount').setCustomValidity('1원 이상의 정수를 입력해 주세요.'); form.reportValidity(); document.getElementById('entryAmount').setCustomValidity(''); return; }
