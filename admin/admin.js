@@ -68,7 +68,7 @@
   $('copySql').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('grantSql').textContent); toast('복사했어요'); } catch { toast('직접 선택해서 복사하세요'); } });
 
   // ---------- 대시보드 ----------
-  async function loadAll() { await Promise.allSettled([loadOverview(), loadDaily(), loadSync(), loadErrors(), loadFeedback(), loadUsers(), loadAudit(), loadBackup()]); $('updatedAt').textContent = '마지막 갱신 ' + fmtDate(new Date().toISOString()); }
+  async function loadAll() { await Promise.allSettled([loadOverview(), loadDaily(), loadTraffic(), loadSync(), loadErrors(), loadFeedback(), loadUsers(), loadAudit(), loadBackup()]); $('updatedAt').textContent = '마지막 갱신 ' + fmtDate(new Date().toISOString()); }
   $('refresh').addEventListener('click', loadAll);
 
   async function loadOverview() {
@@ -116,6 +116,52 @@
     const head = el('div', { class: 'total' }, '기간 합계 ', el('strong', { text: num(total) + unit }));
     host.replaceChildren(head, svg);
   }
+
+  // ---------- 방문 통계 ----------
+  const SRC = { direct: '직접 입력·즐겨찾기', kakao: '카카오톡', instagram: '인스타그램', naver: '네이버', google: '구글', daum: '다음', facebook: '페이스북', youtube: '유튜브', threads: '스레드', x: 'X(트위터)', band: '밴드', other: '기타 사이트' };
+  const DEV = { mobile: '📱 휴대폰', tablet: '📲 태블릿', pc: '🖥️ PC', other: '기타' };
+  const OS = { ios: 'iOS (아이폰·아이패드)', android: '안드로이드', windows: '윈도우', mac: '맥', other: '기타' };
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+  function hbRows(host, rows, total, emptyText) {
+    const max = Math.max(...rows.filter(r => !r.sub).map(r => r.v), 0);
+    host.replaceChildren(...(rows.length && max ? rows.map(r => r.sub ? el('p', { class: 'hb-sub', text: r.sub }) : el('div', { class: 'hb-row' + (r.indent ? ' indent' : '') },
+      el('span', { text: r.label }),
+      el('div', { class: 'hb-track' }, el('div', { class: 'hb-fill' + (r.soft ? ' soft' : ''), style: `width:${max ? Math.max(r.v ? 2 : 0, r.v / max * 100) : 0}%` })),
+      el('span', { class: 'hb-val' }, num(r.v), el('small', { text: total ? pct(r.v, total) : '' }))))
+      : [el('div', { class: 'empty', text: emptyText || '아직 모인 기록이 없어요' })]));
+  }
+  const sortObj = (o, names) => Object.entries(o || {}).map(([k, v]) => ({ label: names[k] || k, v: Number(v) })).sort((a, b) => b.v - a.v);
+  async function loadTraffic() {
+    let o;
+    try { o = await rpc('admin_analytics', { p_days: Number($('trDays').value) }); }
+    catch (e) { $('trMetrics').replaceChildren(el('div', { class: 'error', style: 'grid-column:1/-1', text: isMissingFn(e) ? '방문 통계 기능이 아직 설치되지 않았어요. Supabase SQL Editor에서 supabase/analytics.sql 을 실행해 주세요.' : '불러오지 못했어요: ' + e.message })); throw e; }
+    const daily = o.daily || [], f = o.funnel || {}, n = k => Number(f[k] || 0);
+    const visits = daily.reduce((a, d) => a + Number(d.visits), 0), fresh = daily.reduce((a, d) => a + Number(d.new_visits), 0);
+    const gate = n('gate'), started = n('signup_kakao') + n('signup_local') + n('login_kakao') + n('login_local'), signups = n('signup_kakao') + n('signup_local');
+    const period = { 7: '최근 7일', 30: '최근 30일', 90: '최근 90일' }[o.days] || `최근 ${o.days}일`;
+    $('trSince').textContent = o.first_day ? `(${o.first_day.replace(/-/g, '.')}부터 세고 있어요)` : '(아직 모인 기록이 없어요)';
+    const tiles = [
+      ['방문', num(visits), `${period} · 하루 평균 ${num(Math.round(visits / Math.max(daily.length, 1)))}`],
+      ['처음 온 기기', num(fresh), `방문의 ${pct(fresh, visits)} · 다시 온 기기 ${num(visits - fresh)}`],
+      ['시작 전환율', pct(signups, gate), `첫 화면 ${num(gate)} → 새로 시작 ${num(signups)}`],
+      ['앱으로 연 방문', num(Number(o.pwa || 0)), `방문의 ${pct(Number(o.pwa || 0), visits)} · 홈 화면에 설치해서 연 경우`],
+    ];
+    $('trMetrics').replaceChildren(...tiles.map(([l, v, t]) => el('div', { class: 'metric' }, el('div', { class: 'label', text: l }), el('div', { class: 'value', text: v }), el('div', { class: 'note', text: t }))));
+    drawBars($('chartVisits'), daily.map(d => ({ day: d.day, v: Number(d.visits) })), '대');
+    hbRows($('trFunnel'), [
+      { label: '첫 화면을 봄', v: gate },
+      { label: '카카오로 로그인 누름', v: n('kakao_click'), indent: true, soft: true },
+      { label: '이 기기에서만 쓰기 누름', v: n('local_click'), indent: true, soft: true },
+      { label: '새로 시작', v: signups },
+      { label: '카카오', v: n('signup_kakao'), indent: true, soft: true },
+      { label: '이 기기에서만', v: n('signup_local'), indent: true, soft: true },
+      { label: '기존 내역 열기', v: n('login_kakao') + n('login_local') },
+    ], gate, '아직 첫 화면 기록이 없어요');
+    hbRows($('trSrc'), sortObj(o.src, SRC), visits);
+    const dev = sortObj(o.device, DEV), os = sortObj(o.os, OS);
+    hbRows($('trDevice'), dev.length ? [{ sub: '기기 종류' }, ...dev, { sub: '운영체제' }, ...os.map(r => ({ ...r, soft: true }))] : [], visits);
+  }
+  $('trDays').addEventListener('change', loadTraffic);
 
   // ---------- 오류·동기화 현황 ----------
   const KINDS = { sync_fail: '서버 동기화 실패', load_fail: '불러오기 실패', too_big: '용량 초과', local_fail: '기기 저장 실패', save_fail: '저장 처리 오류' };

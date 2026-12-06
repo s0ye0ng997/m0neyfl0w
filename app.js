@@ -138,6 +138,41 @@
     oauthError = params.get('error_description') || params.get('error') || '';
     if (window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   } catch {}
+  // 방문 통계: 쿠키 없이, 기기마다 하루 한 번씩만 "어떤 일이 있었는지"(방문·첫 화면·버튼·시작)를 세요.
+  // 이름·계정·내역은 보내지 않고, 유입 경로·기기는 몇 가지 종류로만 나눠 보내요. 브라우저의 '추적 안 함' 설정을 따르고, 개발용 주소에서는 보내지 않아요.
+  const statKey = 'money-flow-stats', firstKey = 'money-flow-first-visit';
+  const statOff = navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true;
+  const statDev = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  let statSend = (name, props) => {
+    if (statDev) { (window.__stats = window.__stats || []).push([name, props]); return; }
+    fetch(`${SUPABASE_URL}/rest/v1/rpc/track_event`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_name: name, p_props: props }) }).catch(() => {});
+  };
+  function stat(name, props = {}) {
+    if (statOff) return;
+    try {
+      const t = new Date(), day = `${t.getFullYear()}-${t.getMonth() + 1}-${t.getDate()}`, id = name + (props.mode ? ':' + props.mode : '');
+      let st = JSON.parse(store.get(statKey) || 'null'); if (!st || st.day !== day) st = { day, sent: [] };
+      if (st.sent.includes(id)) return;
+      st.sent.push(id); store.set(statKey, JSON.stringify(st));
+      statSend(name, props);
+    } catch {}
+  }
+  (() => {
+    const ua = navigator.userAgent, q = new URLSearchParams(location.search), utm = (q.get('utm_source') || '').toLowerCase();
+    const pick = text => /kakao/.test(text) ? 'kakao' : /insta/.test(text) ? 'instagram' : /naver/.test(text) ? 'naver' : /google/.test(text) ? 'google' : /daum/.test(text) ? 'daum'
+      : /facebook|^fb$/.test(text) ? 'facebook' : /youtu/.test(text) ? 'youtube' : /threads/.test(text) ? 'threads' : /twitter|^x$|^t\.co$/.test(text) ? 'x' : /band/.test(text) ? 'band' : '';
+    let ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; } catch {}
+    // 카카오 로그인에서 돌아온 경우(?code=)는 카카오에서 온 방문으로 세지 않아요.
+    const oauthBack = q.has('code') || /access_token|error_description/.test(location.hash);
+    const src = utm ? (pick(utm) || 'other') : /KAKAOTALK/i.test(ua) ? 'kakao' : /Instagram/.test(ua) ? 'instagram' : /FBAN|FBAV/.test(ua) ? 'facebook' : /NAVER\(/.test(ua) ? 'naver'
+      : oauthBack || !ref || ref === location.hostname ? 'direct' : pick(ref) || 'other';
+    const ipad = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+    const device = ipad || /iPad|Tablet/.test(ua) || (/Android/.test(ua) && !/Mobile/.test(ua)) ? 'tablet' : /Mobi|iPhone|Android/.test(ua) ? 'mobile' : 'pc';
+    const os = /iPhone|iPad/.test(ua) || ipad ? 'ios' : /Android/.test(ua) ? 'android' : /Windows/.test(ua) ? 'windows' : /Mac OS/.test(ua) ? 'mac' : 'other';
+    const pwa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true ? '1' : '0';
+    const isNew = !store.get(firstKey); if (isNew) store.set(firstKey, new Date().toISOString().slice(0, 10));
+    stat('visit', { new: isNew ? '1' : '0', src, device, os, pwa });
+  })();
   // 맨 위 배너: 관리자 화면에서 바꾼 배너가 있으면 그걸 쓰고, 없으면 기본 배너(top-banner.webp)를 써요.
   const BANNER_KEY = 'money-flow-banner';
   // 배너가 여러 개면 5초마다 오른쪽 배너로 넘어가요(마지막 다음은 처음으로). 손가락으로 밀거나 아래 점을 눌러도 넘어가요.
@@ -1854,6 +1889,7 @@
   function setStep(step) {
     gateForm.dataset.step = step;
     if (step === 'kakao') {
+      stat('gate');
       $('gateTitle').textContent = '로그인';
       $('gateHint').textContent = oauthError ? '' : '카카오 계정으로 로그인한 다음,\n이름과 비밀번호로 내역을 열어요.';
       if (oauthError) showError(`카카오 로그인에 실패했어요. (${oauthError.slice(0, 120)})`);
@@ -2062,6 +2098,7 @@
         // 새로 만드는 이름은 늘 빈 상태(내역·카드값·적금·대출 0)로 시작해요. 이 기기에 남은 다른 기록은 가져오지 않아요.
         data = normalize(null);
         save(); await flush();
+        stat('signup', { mode: ref ? 'kakao' : 'local' });
         unlock(name);
         return;
       }
@@ -2110,6 +2147,7 @@
           if (legacyLocalOpened && readLocal(lk)) store.del(vaultKey);
         }
       } else setSync(remote ? 'ok' : ref ? 'fail' : 'local');
+      stat('login', { mode: ref ? 'kakao' : 'local' });
       unlock(name);
       upgradeKey(name, pin, remoteOk);
     } catch {
@@ -2232,6 +2270,7 @@
   });
   $('gateName').addEventListener('input', () => { if (mode === 'setup' || mode === 'recover') setMode('login'); });
   async function startKakaoLogin() {
+    stat('kakao_click');
     if (!sb) { showError('로그인 기능을 불러오지 못했어요. 새로고침 후 다시 시도하세요.'); return; }
     $('kakaoLogin').disabled = true; showError('');
     const { error } = await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: location.origin + location.pathname } });
@@ -2264,7 +2303,7 @@
     $('fbMessage').value = ''; $('fbContact').value = ''; $('fbCount').textContent = '0 / 2000';
     $('fbFields').hidden = true; $('fbDone').hidden = false;
   });
-  $('localOnly').addEventListener('click', () => { store.set(modeKey, 'local'); setStep('pin'); $('gateName').focus(); });
+  $('localOnly').addEventListener('click', () => { stat('local_click'); store.set(modeKey, 'local'); setStep('pin'); $('gateName').focus(); });
   $('kakaoSwitch').addEventListener('click', async () => {
     if (!kakaoUser) { store.del(modeKey); startKakaoLogin(); return; }
     $('kakaoSwitch').disabled = true;
