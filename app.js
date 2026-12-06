@@ -598,7 +598,7 @@
     const showBal = store.get(BAL_KEY) !== '0' && hasBasis(), bals = showBal ? balancesBetween(`${key}-01`, `${key}-${pad(lastDayOf(key))}`) : null, tKey = todayKey();
     document.getElementById('balToggle').hidden = !hasBasis(); document.getElementById('balToggle').setAttribute('aria-pressed', String(showBal));
     document.getElementById('monthTitle').textContent = `${year}년 ${month + 1}월`;
-    document.getElementById('calendarHeading').textContent = `${month + 1}월 지출 일정`;
+    document.getElementById('calendarHeading').innerHTML = `<span class="ch-m">${month + 1}월 </span>지출 일정`;
     document.getElementById('annualHeading').textContent = `${periodText(periodMonths())} 총 사용금액`;
     // 사용액·수입·잔액은 설정 탭에서 고른 기간 기준(기본 1일~말일)으로 셉니다.
     const pm = periodMonths(), multi = pm.length > 1, sum = items => items.reduce((total, item) => total + Number(item.amount), 0);
@@ -659,7 +659,7 @@
     document.getElementById('yearTotal').textContent = money(cardYear);
     renderLoan(); renderSaving(); renderPlan(); checkBudget(); checkSaveGoal();
     if (dayDialog.open) renderDay();
-    { const ct = document.getElementById('calToday'), n = new Date(); if (ct) ct.setAttribute('aria-pressed', String(year === n.getFullYear() && month === n.getMonth())); }
+    { const ct = document.getElementById('calToday'), n = new Date(), cur = year === n.getFullYear() && month === n.getMonth(); if (ct) { ct.textContent = `${year}년 ${month + 1}월`; ct.title = cur ? '이번 달' : '눌러서 이번 달로'; ct.setAttribute('aria-label', cur ? `${year}년 ${month + 1}월 (이번 달)` : `${year}년 ${month + 1}월 · 눌러서 이번 달로 이동`); if (cur) ct.setAttribute('aria-current', 'date'); else ct.removeAttribute('aria-current'); } }
   }
   function renderSaving() {
     if (!data) return;
