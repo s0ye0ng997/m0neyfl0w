@@ -423,7 +423,30 @@
     @media(max-width:900px){.settings,.set-rows{grid-template-columns:minmax(0,1fr)}.set-wide{grid-column:auto}}
     @media(max-width:700px){.set-card{padding:20px 18px}.set-range{grid-template-columns:minmax(0,1fr)}.set-range .set-now{grid-column:1;text-align:left}}
     @media(max-width:380px){.bg-nums b{font-size:20px}.bg-goal b{font-size:14px}}
-      .bnav{display:none}
+      .today-card{margin:0 0 18px;padding:20px 22px;border-radius:22px;background:linear-gradient(135deg,#1975ff,#4a8dff 60%,#6aa4ff);color:#fff;box-shadow:0 12px 30px #1975ff33}
+    .today-card:empty{display:none}
+    .today-card.need,.today-card.tight{background:#fff;color:#142c52;border:1px solid #dce6f5;box-shadow:0 6px 20px #1147a80d}
+    .tc-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .tc-label{margin:0;font-size:14px;font-weight:700;opacity:.92}
+    .tc-dday{flex:none;padding:5px 11px;border-radius:99px;background:#ffffff2e;font-size:12.5px;font-weight:800;white-space:nowrap}
+    .today-card.tight .tc-dday,.today-card.need .tc-dday{background:#eef4ff;color:#1975ff}
+    .tc-big{display:block;margin:6px 0 2px;font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.15;word-break:keep-all}
+    .tc-sub{margin:0;font-size:13.5px;font-weight:600;opacity:.92}.tc-sub b{font-weight:800}
+    .tc-over{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:#ffffff26;font-size:13px;font-weight:700}
+    .today-card.tight .tc-over{background:#fff4e5;color:#a15c00}
+    .tc-why{margin-top:12px;border-top:1px solid #ffffff33;padding-top:10px}
+    .today-card.tight .tc-why,.today-card.need .tc-why{border-color:#e4ecf8}
+    .tc-why summary{cursor:pointer;font-size:13px;font-weight:700;opacity:.9;list-style:none;display:flex;align-items:center;gap:6px;min-height:32px}.tc-why summary::-webkit-details-marker{display:none}
+    .tc-why summary::after{content:'▾';font-size:11px}.tc-why[open] summary::after{content:'▴'}
+    .tc-rows{display:grid;gap:6px;margin:8px 0 6px}
+    .tc-row{display:flex;justify-content:space-between;gap:10px;font-size:13px}.tc-row b{white-space:nowrap}
+    .tc-row.eq{padding-top:6px;border-top:1px dashed #ffffff55;font-weight:800}
+    .today-card.tight .tc-row.eq{border-color:#d5e2f4}
+    .tc-note{margin:6px 0 0;font-size:12px;line-height:1.55;opacity:.85}
+    .today-card.need p{margin:6px 0 0;font-size:13.5px;color:#4c6489;line-height:1.55}
+    .tc-go{margin-top:12px;min-height:42px;padding:0 16px;border:0;border-radius:12px;background:#1975ff;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+    @media(max-width:700px){.today-card{margin:0 0 14px;padding:18px 18px;border-radius:20px}.tc-big{font-size:31px}}
+    .bnav{display:none}
     #moreSheet{width:100%;max-width:520px;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));color:#142c52;box-shadow:0 -10px 40px #103d9126}
     #moreSheet::backdrop{background:#09255288}
     .sheet-grip{width:40px;height:4px;border-radius:4px;background:#d5e2f4;margin:2px auto 10px}
@@ -527,6 +550,7 @@
     <main>
       <div class="top-banner" id="topBanner"><picture><img id="topBannerImg" src="top-banner.webp" srcset="top-banner-1000.webp 1000w, top-banner.webp 2000w" sizes="(max-width:1640px) 100vw, 1548px" width="2000" height="400" alt="M0NEY FL0W · 내 돈의 흐름을 한번에 — MZ들의 수기형 가계부" decoding="async"></picture></div>
       <section class="intro"><div><div class="eyebrow">MONTHLY OVERVIEW</div><h1 class="intro-title"><span id="introTitle">적어야 산다💵✍️</span><button type="button" id="titleEdit" class="title-edit" aria-label="제목 수정" title="제목 수정"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button></h1><form id="titleForm" class="title-form" hidden><input id="titleInput" type="text" maxlength="30" autocomplete="off" aria-label="제목" placeholder="적어야 산다💵✍️"><button type="submit" class="tf-save">저장</button><button type="button" id="titleCancel" class="tf-cancel">취소</button></form><p>지난 소비부터 앞으로 나갈 돈까지, 내 돈의 흐름을 일정표로 관리해요.</p><p class="sync" id="syncStatus" role="status"></p></div><div class="month-control" aria-label="표시 월 선택"><button id="previous" type="button" aria-label="이전 달">‹</button><strong id="monthTitle" aria-live="polite"></strong><button id="next" type="button" aria-label="다음 달">›</button></div></section>
+      <section class="today-card" id="todayCard" aria-labelledby="todayLabel" aria-live="polite"></section>
       <section class="dash" id="dash" aria-label="한눈에 보기">
         <div class="dash-hero" id="dashHero"><img class="dash-bg" id="dashBg" alt="" hidden><img class="dash-deco" src="welcome-party.webp" alt="" aria-hidden="true">
           <div class="dash-tools" id="dashTools"><button type="button" class="dash-tool" id="dashBgBtn"><span class="dt-ic" aria-hidden="true">🖼️ </span>배경 바꾸기</button><button type="button" class="dash-tool" id="dashBgMove" hidden><span class="dt-ic" aria-hidden="true">✋ </span>위치 조정</button><button type="button" class="dash-tool" id="dashBgReset" disabled>기본으로</button><button type="button" class="dash-info" id="dashInfo" aria-expanded="false" aria-controls="dashTools" aria-label="배경 설정 보기" title="배경 설정">i</button><input type="file" id="dashBgInput" accept="image/*" hidden></div><div class="dash-adj-tip" id="dashAdjTip" hidden>사진을 끌어서 위치를 옮겨요</div><div class="dash-adj" id="dashAdj"><p class="adj-mode" id="dashAdjMode"></p><label>확대<input type="range" id="dashAdjZoom" min="100" max="300" step="1" value="100" aria-label="확대"></label><div class="adj-btns"><button type="button" id="dashAdjCenter">가운데로</button><button type="button" id="dashAdjCancel">취소</button><button type="button" class="solid" id="dashAdjSave">저장</button></div></div>
@@ -737,6 +761,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=86acb1e071"></script>
+  <script src="app.js?v=61dca89e02"></script>
 </body>
 </html>

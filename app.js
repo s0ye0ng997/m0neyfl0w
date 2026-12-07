@@ -650,7 +650,7 @@
       return `<div class="category" data-cat="${escapeHtml(name)}"><span class="name"><button type="button" class="cat-handle" aria-label="${escapeHtml(name)} 순서 바꾸기 (위·아래 화살표)" title="끌어서 순서 바꾸기"><i></i><i></i><i></i></button><i class="swatch" aria-hidden="true"></i><span class="cat-nm">${escapeHtml(name)}</span></span>${isLoanCat(name) ? '<span></span>' : `<button type="button" class="cat-del" data-cat="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 분류 삭제" title="분류 삭제">×</button>`}</div>`;
     }).join('');
     renderDonut(expenses, pm);
-    renderDash(); applyDashBg();
+    renderDash(); applyDashBg(); renderToday();
     // 월별 총 사용금액: 월간 일정표의 지출을 달마다 자동으로 더해요(대출이자는 '제외하기'를 켰을 때만 빼요).
     const sA = startOf('annual'), cardByMonth = pm.map(ym => { const r = rangeOf(ym, sA); return itemsBetween(r.from, r.to); }).map(list => list.filter(item => item.kind === 'expense' && !item.noSum && !(data.loan.exclude && isLoanCat(item.category))).reduce((t, item) => t + Number(item.amount), 0));
     const cardTop = Math.max(...cardByMonth, 1), cardYear = cardByMonth.reduce((a, b) => a + b, 0);
@@ -922,6 +922,42 @@
     if (al.low) { const c = al.cause(al.low.k); return { tone: 'warn', title: `${dayLabel(al.low.k)}${c ? ` ${entryLabel(c)} 뒤` : ''} 잔액이 빠듯해요`, html: `남겨 둘 돈 <b class="amt-in">${escapeHtml(money(al.buffer))}</b>보다 적은 <b class="amt-in">${escapeHtml(signedMoney(al.low.v))}</b>까지 줄어요` }; }
     return { tone: 'ok', title: `${dayLabel(al.hz.to)}까지 잔액이 부족한 날이 없어요`, html: '예정된 지출을 모두 내도 괜찮아요' };
   }
+  // ── 오늘 쓸 수 있는 돈 ─────────────────────────
+  // 다음 월급날 전까지 날짜별 예상 잔액 중 가장 적은 날을 기준으로, 남겨 둘 돈(비상금)을 빼고 남은 날수로 나눠요.
+  // 오늘 쓴 돈은 잔액에 이미 빠져 있으니 되돌려 더한 뒤 나누고(이중 차감 방지), ‘오늘 남은 돈 = 하루 권장 − 오늘 쓴 돈’으로 보여 줘요.
+  function todayBudget() {
+    if (!data || !hasBasis()) return null;
+    const t = todayKey(), end = cycleRange(cycleOf(t)).to, days = daysBetween(t, end) + 1, buffer = bufferOf();
+    const spent = itemsBetween(t, t).filter(it => it.kind === 'expense' && !it.sim).reduce((a, it) => a + Math.max(0, -netOf(it)), 0);
+    const bals = balancesBetween(t, end); let minK = t, min = Infinity; bals.forEach((v, k) => { if (v < min) { min = v; minK = k; } });
+    const minEx = min + spent, perDay = Math.max(0, Math.floor((minEx - buffer) / days / 100) * 100);
+    return { t, end, days, buffer, spent, minK, minEx, perDay, left: perDay - spent, start: balanceAt(addDays(t, -1)), nextPay: addDays(end, 1), paySet: !!(data.plan && data.plan.payday) };
+  }
+  function renderToday() {
+    const box = $d('todayCard'); if (!box) return;
+    const b = todayBudget(), am = v => `<span class="amt" tabindex="0" role="button" title="눌러서 금액 가리기/보이기">${escapeHtml(v)}</span>`;
+    if (!b) {
+      box.className = 'today-card need';
+      box.innerHTML = `<div class="tc-top"><p class="tc-label" id="todayLabel">💡 오늘 쓸 수 있는 돈</p></div><p>수입을 기록하거나 자금 계획에서 <b>‘지금 잔액 맞추기’</b>를 하면, 다음 월급날까지 하루에 얼마씩 써도 되는지 알려 드려요.</p><button type="button" class="tc-go" data-go-plan>자금 계획 열기</button>`;
+      return;
+    }
+    const dd = daysBetween(b.t, b.nextPay), ddTxt = `${b.paySet ? '월급날까지' : `${Number(b.nextPay.slice(5, 7))}월 1일까지`} ${dd <= 0 ? 'D-DAY' : 'D-' + dd}`;
+    const tight = b.perDay <= 0;
+    box.className = 'today-card' + (tight ? ' tight' : '');
+    const big = tight ? '0원' : money(Math.max(0, b.left));
+    const sub = tight ? `${dayLabel(b.minK)}에 잔액이 가장 적어져요${b.buffer ? ' (남겨 둘 돈 포함)' : ''}` : `하루 권장 <b>${am(money(b.perDay))}</b> · 오늘 쓴 돈 <b>${am(money(b.spent))}</b>`;
+    const over = tight ? `<p class="tc-over">월급날 전까지 여유가 없어요. 꼭 필요한 지출만 해 주세요.</p>` : b.left < 0 ? `<p class="tc-over">오늘 권장액보다 ${am(money(-b.left))} 더 썼어요. 내일부터 하루 권장액이 조금 줄어요.</p>` : '';
+    box.innerHTML = `<div class="tc-top"><p class="tc-label" id="todayLabel">${tight ? '🟡 ' : ''}오늘 쓸 수 있는 돈</p><span class="tc-dday">${escapeHtml(ddTxt)}</span></div>
+      <b class="tc-big">${am(big)}</b><p class="tc-sub">${sub}</p>${over}
+      <details class="tc-why"><summary>계산 근거 보기</summary><div class="tc-rows">
+        <div class="tc-row"><span>오늘 시작 잔액 (어제 마감)</span><b>${am(signedMoney(b.start))}</b></div>
+        <div class="tc-row"><span>${escapeHtml(dayLabel(b.end))}까지 가장 적을 때 (${escapeHtml(dayLabel(b.minK))})</span><b>${am(signedMoney(b.minEx))}</b></div>
+        <div class="tc-row"><span>남겨 둘 돈 (비상금)</span><b>−${am(money(b.buffer))}</b></div>
+        <div class="tc-row"><span>남은 날 (오늘 포함)</span><b>${b.days}일</b></div>
+        <div class="tc-row eq"><span>하루 권장액</span><b>${am(money(b.perDay))}</b></div>
+      </div><p class="tc-note">예정된 지출·고정 지출을 모두 낸 뒤 잔액이 가장 적은 날을 기준으로 나눠요. 오늘 쓴 돈은 따로 빼서 보여 줘요. 입력한 내역으로 계산한 추정이에요.${b.paySet ? '' : ' 자금 계획에서 월급일을 정하면 월급날 기준으로 계산해요.'}</p>${b.paySet ? '' : '<button type="button" class="tc-go" data-go-plan>월급일 정하기</button>'}</details>`;
+  }
+  $d('todayCard').addEventListener('click', e => { if (e.target.closest('[data-go-plan]')) { const t = document.getElementById('tab-plan'); t.click(); } });
   function renderPlanToday() {
     const al = planAlerts();
     if (!al) { $d('planAlert').innerHTML = '<div class="alert-card ok"><i aria-hidden="true">💡</i><div><b>잔액 부족 미리 알림</b><p>수입을 기록하거나 ‘지금 잔액 맞추기’를 하면 앞으로 잔액이 부족해지는 날을 미리 알려 드려요.</p></div></div>'; return; }
