@@ -955,7 +955,7 @@
         <div class="tc-row"><span>남겨 둘 돈 (비상금)</span><b>−${am(money(b.buffer))}</b></div>
         <div class="tc-row"><span>남은 날 (오늘 포함)</span><b>${b.days}일</b></div>
         <div class="tc-row eq"><span>하루 권장액</span><b>${am(money(b.perDay))}</b></div>
-      </div><p class="tc-note">예정된 지출·고정 지출을 모두 낸 뒤 잔액이 가장 적은 날을 기준으로 나눠요. 오늘 쓴 돈은 따로 빼서 보여 줘요. 입력한 내역으로 계산한 추정이에요.${b.paySet ? '' : ' 자금 계획에서 월급일을 정하면 월급날 기준으로 계산해요.'}</p>${b.paySet ? '' : '<button type="button" class="tc-go" data-go-plan>월급일 정하기</button>'}</details>`;
+      </div><p class="tc-note">입력한 내역으로 계산한 추정이에요.${b.paySet ? '' : ' 월급일을 정하면 월급날 기준으로 계산해요.'}</p>${b.paySet ? '' : '<button type="button" class="tc-go" data-go-plan>월급일 정하기</button>'}</details>`;
   }
   $d('todayCard').addEventListener('click', e => { if (e.target.closest('[data-go-plan]')) { const t = document.getElementById('tab-plan'); t.click(); } });
   function renderPlanToday() {
