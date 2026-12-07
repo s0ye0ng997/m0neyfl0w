@@ -3,7 +3,7 @@
   const now = new Date();
   let year = now.getFullYear(), month = now.getMonth();
   // 맨 위 제목: 사람마다 바꿀 수 있어요(비우면 기본 제목으로 돌아가요).
-  const DEFAULT_TITLE = '적어야 산다💵✍️';
+  const DEFAULT_TITLE = '적어야 산다🖋️💗';
   function openTitleEdit(on) {
     const h = document.querySelector('.intro-title'), f = document.getElementById('titleForm'), inp = document.getElementById('titleInput');
     h.hidden = on; f.hidden = !on;
