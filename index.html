@@ -443,6 +443,15 @@
     .tc-note{margin:6px 0 0;font-size:12px;line-height:1.55;opacity:.85}
     .today-card.need p{margin:6px 0 0;font-size:13.5px;color:#4c6489;line-height:1.55}
     .tc-go{margin-top:12px;min-height:42px;padding:0 16px;border:0;border-radius:12px;background:#1975ff;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+    .tc-acts{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .tc-buy{min-height:36px;padding:0 13px;border:0;border-radius:99px;background:#ffffff2e;color:inherit;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+    .today-card.tight .tc-buy{background:#eef4ff;color:#1975ff}
+    .tc-acts .tc-why{margin-top:0}
+    #buySheet{width:100%;max-width:560px;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));color:#142c52;box-shadow:0 -10px 40px #103d9126;max-height:92vh;overflow:auto}
+    #buySheet::backdrop{background:#09255288}
+    #buySheet .plan-help{margin:0 0 12px;font-size:13px;color:#657fa1}
+    #buySheet .sim-form{grid-template-columns:1fr 1fr}
+    @media(min-width:701px){#buySheet{margin:auto;border-radius:24px;padding:18px 22px 22px}#buySheet .sheet-grip{display:none}}
     @media(max-width:700px){.today-card{margin:0 0 14px;padding:18px 18px;border-radius:20px}.tc-big{font-size:31px}}
     .bnav{display:none}
     #moreSheet{width:100%;max-width:520px;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));color:#142c52;box-shadow:0 -10px 40px #103d9126}
@@ -658,6 +667,11 @@
       </div></section>
     </main><footer><button type="button" class="guide-link" id="guideOpen">사용설명서 보기</button><button type="button" class="guide-link fb-open">의견·버그 보내기</button><a class="guide-link" href="/terms.html">이용약관</a><a class="guide-link" href="/privacy.html"><b>개인정보처리방침</b></a>M0NEY FL0W</footer>
   <nav class="bnav" id="bnav" aria-label="빠른 이동" hidden><button type="button" data-go="home"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg><span>홈</span></button><button type="button" data-go="cal"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg><span>달력</span></button><button type="button" class="bn-add" id="bnAdd" aria-label="오늘 내역 기록하기"><i aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></i><span>기록</span></button><button type="button" data-go="plan"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span>자금 계획</span></button><button type="button" data-go="more" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/></svg><span>더보기</span></button></nav>
+  <dialog id="buySheet" class="sheet sim" aria-labelledby="buyTitle"><div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 id="buyTitle">🛒 이거 사도 될까?</h2><button type="button" class="sheet-x" id="buyClose" aria-label="닫기">×</button></div>
+    <p class="plan-help">금액만 넣어 보세요. 사기 전과 후의 ‘오늘 쓸 수 있는 돈’을 비교해 드려요. 실제 내역에는 저장되지 않아요.</p>
+    <div id="buyBody"></div>
+  </dialog>
   <dialog id="quickSheet" class="sheet qs" aria-labelledby="qsTitle"><form id="qsForm" novalidate><div class="sheet-grip" aria-hidden="true"></div>
     <div class="sheet-head"><div><h2 id="qsTitle">빠른 기록</h2><label class="qs-date"><span id="qsDateText"></span><input type="date" id="qsDate" aria-label="날짜 바꾸기"></label></div><button type="button" class="sheet-x" id="qsClose" aria-label="닫기">×</button></div>
     <div class="seg qs-kind" role="radiogroup" aria-label="구분"><button type="button" role="radio" data-qk="expense" aria-checked="true">지출</button><button type="button" role="radio" data-qk="income" aria-checked="false">수입</button><button type="button" role="radio" data-qk="saving" aria-checked="false">적금</button></div>
@@ -759,6 +773,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=10b82ec4d2"></script>
+  <script src="app.js?v=f5f1d2b8ff"></script>
 </body>
 </html>

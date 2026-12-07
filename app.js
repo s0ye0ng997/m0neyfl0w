@@ -949,15 +949,26 @@
     const over = tight ? `<p class="tc-over">월급날 전까지 여유가 없어요. 꼭 필요한 지출만 해 주세요.</p>` : b.left < 0 ? `<p class="tc-over">오늘 권장액보다 ${am(money(-b.left))} 더 썼어요. 내일부터 하루 권장액이 조금 줄어요.</p>` : '';
     box.innerHTML = `<div class="tc-top"><p class="tc-label" id="todayLabel">${tight ? '🟡 ' : ''}오늘 쓸 수 있는 돈</p><span class="tc-dday">${escapeHtml(ddTxt)}</span></div>
       <b class="tc-big">${am(big)}</b><p class="tc-sub">${sub}</p>${over}
-      <details class="tc-why"><summary>계산 근거 보기</summary><div class="tc-rows">
+      <div class="tc-acts"><details class="tc-why"><summary>계산 근거 보기</summary><div class="tc-rows">
         <div class="tc-row"><span>오늘 시작 잔액 (어제 마감)</span><b>${am(signedMoney(b.start))}</b></div>
         <div class="tc-row"><span>${escapeHtml(dayLabel(b.end))}까지 가장 적을 때 (${escapeHtml(dayLabel(b.minK))})</span><b>${am(signedMoney(b.minEx))}</b></div>
         <div class="tc-row"><span>남겨 둘 돈 (비상금)</span><b>−${am(money(b.buffer))}</b></div>
         <div class="tc-row"><span>남은 날 (오늘 포함)</span><b>${b.days}일</b></div>
         <div class="tc-row eq"><span>하루 권장액</span><b>${am(money(b.perDay))}</b></div>
-      </div><p class="tc-note">입력한 내역으로 계산한 추정이에요.${b.paySet ? '' : ' 월급일을 정하면 월급날 기준으로 계산해요.'}</p>${b.paySet ? '' : '<button type="button" class="tc-go" data-go-plan>월급일 정하기</button>'}</details>`;
+      </div><p class="tc-note">입력한 내역으로 계산한 추정이에요.${b.paySet ? '' : ' 월급일을 정하면 월급날 기준으로 계산해요.'}</p>${b.paySet ? '' : '<button type="button" class="tc-go" data-go-plan>월급일 정하기</button>'}</details><button type="button" class="tc-buy" data-buy>🛒 이거 사도 될까?</button></div>`;
   }
-  $d('todayCard').addEventListener('click', e => { if (e.target.closest('[data-go-plan]')) { const t = document.getElementById('tab-plan'); t.click(); } });
+  $d('todayCard').addEventListener('click', e => { if (e.target.closest('[data-go-plan]')) { const t = document.getElementById('tab-plan'); t.click(); } else if (e.target.closest('[data-buy]')) openBuy(); });
+  // 홈에서 여는 ‘이거 사도 될까?’: 자금 계획 탭의 같은 입력칸·결과를 시트로 잠깐 옮겨 와요(닫으면 제자리로).
+  const buySheet = $d('buySheet'), simHome = $d('simResult').parentNode, simFormEl = simHome.querySelector('.sim-form');
+  function openBuy() {
+    if (!data) return;
+    $d('buyBody').append(simFormEl, $d('simResult'));
+    if (!$d('simDate').value || $d('simDate').value < todayKey()) $d('simDate').value = todayKey();
+    renderSim(); buySheet.showModal(); $d('simAmount').focus();
+  }
+  buySheet.addEventListener('close', () => { simHome.append(simFormEl, $d('simResult')); });
+  $d('buyClose').addEventListener('click', () => buySheet.close());
+  buySheet.addEventListener('click', e => { if (e.target === buySheet) buySheet.close(); });
   function renderPlanToday() {
     const al = planAlerts();
     if (!al) { $d('planAlert').innerHTML = '<div class="alert-card ok"><i aria-hidden="true">💡</i><div><b>잔액 부족 미리 알림</b><p>수입을 기록하거나 ‘지금 잔액 맞추기’를 하면 앞으로 잔액이 부족해지는 날을 미리 알려 드려요.</p></div></div>'; return; }
@@ -987,9 +998,8 @@
   function simMeasure(to) {
     const t = todayKey(), end = cycleRange(cycleOf(t)).to, bals = balancesBetween(t, to);
     let minK = t; bals.forEach((v, k) => { if (v < bals.get(minK)) minK = k; });
-    const cycleMin = Math.min(...[...bals].filter(([k]) => k <= end).map(([, v]) => v)), days = daysBetween(t, end) + 1;
     let neg = null; for (const [k, v] of bals) if (v < 0) { neg = { k, v }; break; }
-    return { endBal: bals.get(end), min: bals.get(minK), minK, neg, perDay: Math.max(0, Math.floor((cycleMin - bufferOf()) / days / 100) * 100) };
+    return { endBal: bals.get(end), min: bals.get(minK), minK, neg };
   }
   function renderSim() {
     const box = $d('simResult'), amount = readMoney($d('simAmount')), date = $d('simDate').value, n = Number($d('simPlan').value) || 1;
@@ -1000,15 +1010,16 @@
     const d = date < todayKey() ? todayKey() : date, extra = simItems(amount, d, n, $d('simMemo').value.trim());
     const to = [planHorizon().to, cycleRange(cycleOf(extra[extra.length - 1].date)).to].sort().pop();
     const before = simMeasure(to), after = withSim(extra, () => simMeasure(to)), buffer = bufferOf();
+    const tb = todayBudget(), ta = withSim(extra, todayBudget), todayLeft = b => Math.max(0, b.left);
     let tone, title, why;
     if (after.neg) { tone = 'bad'; title = '지금은 사지 않는 게 좋아요'; why = `${before.neg ? '이미 부족한 잔액이 더 부족해져요' : `${dayLabel(after.neg.k)}에 잔액이 모자라게 돼요`} · 가장 적을 때 <b class="amt-in">${escapeHtml(signedMoney(after.min))}</b> (${dayLabel(after.minK)})`; }
     else if (buffer && after.min < buffer) { tone = 'warn'; title = '살 수는 있지만 빠듯해요'; why = `${dayLabel(after.minK)}에 남겨 둘 돈(<b class="amt-in">${escapeHtml(money(buffer))}</b>)보다 적은 <b class="amt-in">${escapeHtml(money(after.min))}</b>까지 줄어요`; }
-    else if (before.perDay && after.perDay < before.perDay / 2) { tone = 'warn'; title = '사도 되지만 한동안 아껴야 해요'; why = `남은 기간 하루 몫이 절반 아래로 줄어요`; }
+    else if (tb.perDay && ta.perDay < tb.perDay / 2) { tone = 'warn'; title = '사도 되지만 한동안 아껴야 해요'; why = `남은 기간 하루 몫이 절반 아래로 줄어요`; }
     else { tone = 'ok'; title = '사도 괜찮아요!'; why = `예정된 지출을 모두 내도 가장 적을 때 <b class="amt-in">${escapeHtml(money(after.min))}</b>가 남아요`; }
     const row = (label, a, b, fmt = signedMoney) => `<div class="sim-row"><span>${label}</span><b class="amt-in">${escapeHtml(fmt(a))}</b><i aria-hidden="true">→</i><b class="amt-in${b < a ? ' down' : ''}">${escapeHtml(fmt(b))}</b></div>`;
     box.innerHTML = `<div class="alert-card ${tone}"><i aria-hidden="true">${tone === 'ok' ? '✅' : tone === 'warn' ? '🟡' : '⛔'}</i><div><b>${title}</b><p>${why}</p></div></div>
       <div class="sim-rows"><div class="sim-row head"><span></span><span>사기 전</span><i></i><span>사면</span></div>
-      ${row('남은 기간 하루 몫', before.perDay, after.perDay, money)}${row('이번 주기 마감 잔액', before.endBal, after.endBal)}${row('가장 적을 때 잔액', before.min, after.min)}</div>
+      ${row('오늘 쓸 수 있는 돈', todayLeft(tb), todayLeft(ta), money)}${row('하루 권장액', tb.perDay, ta.perDay, money)}${row('가장 적을 때 잔액', before.min, after.min)}${row('이번 주기 마감 잔액', before.endBal, after.endBal)}</div>
       ${n > 1 ? `<p class="sim-note">매달 <b class="amt-in">${escapeHtml(money(extra[0].amount))}</b>씩 ${n}개월 (${dayLabel(extra[0].date)} ~ ${dayLabel(extra[n - 1].date)}) · 할부 수수료는 빠져 있어요</p>` : ''}
       <div class="loan-actions"><button type="button" class="loan-btn ghost" id="simClear">지우기</button><button type="button" class="loan-btn solid" id="simAdd">달력에 추가</button></div>`;
   }
@@ -1019,6 +1030,7 @@
     if (e.target.id !== 'simAdd' || !data) return;
     const amount = readMoney($d('simAmount')), n = Number($d('simPlan').value) || 1, date = $d('simDate').value < todayKey() ? todayKey() : $d('simDate').value, memo = $d('simMemo').value.trim();
     const first = simItems(amount, date, n, memo)[0];
+    if (buySheet.open) buySheet.close();
     openEntry(date, null, n > 1 ? { repeat: true, repeatEnd: addMonths(ymOf(date), n - 1), amount: first.amount, memo: memo ? `${memo} (${n}개월 할부)` : `${n}개월 할부` } : { amount, memo });
   });
   // 월급일: 반복 수입 중 가장 큰 것의 날짜를 추천해요.
