@@ -936,14 +936,15 @@
     const minEx = min + spent, perDay = Math.max(0, Math.floor((minEx - buffer) / days / 100) * 100);
     return { t, end, days, buffer, spent, minK, minEx, perDay, left: perDay - spent, start: balanceAt(addDays(t, -1)), nextPay: addDays(end, 1), paySet: !!(data.plan && data.plan.payday) };
   }
-  // 목표 기준: 월 목표 사용금액에서 어제까지 쓴 돈을 빼고 남은 날(오늘 포함)로 나눠요. 홈의 월 목표 카드와 같은 숫자예요.
+  // 목표 기준: 월 목표 사용금액에서 어제까지 쓴 돈과 남은 예정 지출(고정지출·미리 적은 지출)을 빼고 남은 날(오늘 포함)로 나눠요. 홈의 월 목표 카드와 같은 숫자예요.
   const todayMode = () => data && data.plan && data.plan.todayBasis === 'goal' ? 'goal' : 'balance';
   function goalBudget() {
     const n = data && budgetNow(); if (!n) return null;
-    const t = todayKey(), spent = expensesBetween(t, t).filter(it => !it.sim).reduce((a, it) => a + Number(it.amount), 0);
-    const before = expensesBetween(n.r.from, addDays(t, -1)).filter(it => !it.sim).reduce((a, it) => a + Number(it.amount), 0), days = Math.max(1, n.daysLeft), sim = simExtra.length ? simExtra.filter(it => it.date >= n.r.from && it.date <= n.r.to).reduce((a, it) => a + it.amount, 0) : 0;
-    const perDay = Math.max(0, Math.floor((n.goal - before - sim) / days / 100) * 100);
-    return { t, mode: 'goal', goal: n.goal, before: before + sim, spent, days, perDay, left: perDay - spent, end: n.r.to, label: n.label };
+    const t = todayKey(), sumOf = list => list.reduce((a, it) => a + Number(it.amount), 0);
+    const spent = sumOf(expensesBetween(t, t).filter(it => !it.sim)), simToday = sumOf(expensesBetween(t, t).filter(it => it.sim));
+    const before = sumOf(expensesBetween(n.r.from, addDays(t, -1))), upcoming = (t < n.r.to ? sumOf(expensesBetween(addDays(t, 1), n.r.to)) : 0) + simToday, days = Math.max(1, n.daysLeft);
+    const perDay = Math.max(0, Math.floor((n.goal - before - upcoming) / days / 100) * 100);
+    return { t, mode: 'goal', goal: n.goal, before, upcoming, spent, days, perDay, left: perDay - spent, end: n.r.to, label: n.label };
   }
   const todayView = () => todayMode() === 'goal' ? goalBudget() : todayBudget();
   function renderToday() {
@@ -988,9 +989,10 @@
       <div class="tc-acts"><details class="tc-why"><summary>계산 근거 보기</summary><div class="tc-rows">
         <div class="tc-row"><span>월 목표 사용금액 (${escapeHtml(b.label)})</span><b>${am(money(b.goal))}</b></div>
         <div class="tc-row"><span>어제까지 쓴 돈</span><b>−${am(money(b.before))}</b></div>
+        <div class="tc-row"><span>${escapeHtml(dayLabel(b.end))}까지 예정 지출</span><b>−${am(money(b.upcoming))}</b></div>
         <div class="tc-row"><span>남은 날 (오늘 포함)</span><b>${b.days}일</b></div>
         <div class="tc-row eq"><span>하루 권장액</span><b>${am(money(b.perDay))}</b></div>
-      </div><p class="tc-note">목표 금액으로 계산해요. 통장 잔액 기준은 자금 계획 → 계산 기준에서 고를 수 있어요.</p></details><button type="button" class="tc-buy" data-buy>🛒 이거 사도 될까?</button></div>`;
+      </div><p class="tc-note">예정 지출은 고정 지출과 달력에 미리 적은 지출이에요. 통장 잔액 기준은 자금 계획 → 계산 기준에서 고를 수 있어요.</p></details><button type="button" class="tc-buy" data-buy>🛒 이거 사도 될까?</button></div>`;
   }
   function goGoal() {
     const box = $d('budgetBox'); if (!box) return;
@@ -1125,7 +1127,7 @@
     $d('budgetFill').style.width = Math.min(100, n.pct) + '%';
     document.querySelectorAll('#budgetBox .bg-ticks span').forEach(sp => sp.classList.toggle('on', n.pct >= parseFloat(sp.style.left)));
     $d('budgetNote').innerHTML = n.left >= 0
-      ? `남은 금액 <b class="amt" tabindex="0" role="button">${escapeHtml(money(n.left))}</b> · 남은 ${n.daysLeft}일` + (n.daysLeft > 0 ? ` · 하루 <b class="amt" tabindex="0" role="button">${escapeHtml(money(goalBudget().perDay))}</b>까지 쓸 수 있어요` : '')
+      ? `남은 금액 <b class="amt" tabindex="0" role="button">${escapeHtml(money(n.left))}</b> · 남은 ${n.daysLeft}일` + (n.daysLeft > 0 ? (g => (g.upcoming ? ` · 예정 지출 <b class="amt" tabindex="0" role="button">${escapeHtml(money(g.upcoming))}</b> 빼고 ` : ' · ') + `하루 <b class="amt" tabindex="0" role="button">${escapeHtml(money(g.perDay))}</b>까지 쓸 수 있어요`)(goalBudget()) : '')
       : `<span class="over">목표보다 <b class="amt over" tabindex="0" role="button">${escapeHtml(money(-n.left))}</b> 더 썼어요</span> · 남은 ${n.daysLeft}일`;
   }
   bindMoneyInput($d('budgetInput'), false);
