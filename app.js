@@ -660,6 +660,7 @@
     document.getElementById('annualList').innerHTML = cardByMonth.map((v, i) => `<div class="annual-row loan-row"><b>${rowLabel(pm, i)}</b><div class="bar" aria-hidden="true"><i style="width:${v ? Math.max(4, v / cardTop * 100) : 0}%"></i></div><span class="value amt${v ? '' : ' zero'}" tabindex="0" role="button">${v ? escapeHtml(money(v)) : '—'}</span></div>`).join('')
       + `<div class="annual-row loan-row"><b>합계</b><div></div><span class="value amt" tabindex="0" role="button">${escapeHtml(money(cardYear))}</span></div>`;
     document.getElementById('yearTotal').textContent = money(cardYear);
+    safe('noti', renderNotiDot);
     safe('loan', renderLoan); safe('saving', renderSaving); safe('plan', renderPlan); safe('budget', checkBudget); safe('savegoal', checkSaveGoal);
     if (dayDialog.open) renderDay();
     { const ct = document.getElementById('calToday'), n = new Date(), cur = year === n.getFullYear() && month === n.getMonth(); if (ct) { ct.textContent = `${year}년 ${month + 1}월`; ct.title = cur ? '이번 달' : '눌러서 이번 달로'; ct.setAttribute('aria-label', cur ? `${year}년 ${month + 1}월 (이번 달)` : `${year}년 ${month + 1}월 · 눌러서 이번 달로 이동`); if (cur) ct.setAttribute('aria-current', 'date'); else ct.removeAttribute('aria-current'); } }
@@ -2192,6 +2193,57 @@
   });
 
   const gate = document.getElementById('gate'), shell = document.querySelector('.shell'), gateForm = document.getElementById('gateForm');
+  // ── 알림: 내 알림(잔액·다가오는 지출·월 목표) + M0NEY FL0W 소식 ─────────────
+  // 읽음 표시는 이 기기에만 남겨요(알림 id만 저장, 금액·내역은 저장하지 않음).
+  const NEWS = [
+    { id: 'n-20261208-target', date: '2026-12-08', icon: '🏁', title: '목표 금액, 언제 모을까?', body: '자금 계획에서 목표 금액을 정하면 이번 달처럼 남길 때 언제 닿는지 알려 드려요.', tab: 'tab-plan', box: 'stBox' },
+    { id: 'n-20261208-forecast', date: '2026-12-08', icon: '🔮', title: '다음 달엔 얼마 남을까?', body: '이대로 쓰면, 또는 10·20·30% 아끼면 다음 달 1일에 얼마가 남는지 비교해요.', tab: 'tab-plan', box: 'fcBox' },
+    { id: 'n-20261208-basis', date: '2026-12-08', icon: '🎯', title: '오늘 쓸 수 있는 돈, 기준을 골라요', body: '자금 계획 → 계산 기준에서 잔액 기준과 목표 기준 중 고를 수 있어요.', tab: 'tab-plan', box: 'todayBasisSel' },
+    { id: 'n-20261207-buy', date: '2026-12-07', icon: '🛒', title: '이거 사도 될까?', body: '홈 카드에서 바로 열고, 사기 전과 후의 오늘 쓸 수 있는 돈을 비교해요.' },
+    { id: 'n-20261207-today', date: '2026-12-07', icon: '💡', title: '오늘 쓸 수 있는 돈', body: '다음 월급날까지 하루에 얼마씩 써도 되는지 홈 맨 위에서 알려 드려요.' },
+    { id: 'n-20261206-quick', date: '2026-12-06', icon: '⚡', title: '빠른 기록 · 되돌리기', body: '가운데 ＋ 버튼으로 바로 기록하고, 실수로 지운 내역은 되돌릴 수 있어요.' },
+  ];
+  const notiKey = () => 'money-flow-noti-' + (currentNameKey || 'x');
+  const notiSeen = () => { try { return new Set(JSON.parse(store.get(notiKey()) || '[]')); } catch { return new Set(); } };
+  function myAlerts() {
+    if (!data) return [];
+    const out = [], t = todayKey(), amt = v => `<strong class="amt-in">${escapeHtml(money(v))}</strong>`;
+    const al = hasBasis() ? planAlerts() : null;
+    if (al && (al.neg || al.low)) { const a = alertText(al); out.push({ id: `a-bal-${t}-${al.neg ? 'neg' : 'low'}`, tone: al.neg ? 'bad' : 'warn', icon: al.neg ? '⚠️' : '🟡', title: a.title, html: a.html, tab: 'tab-plan', box: 'planAlert' }); }
+    itemsBetween(t, addDays(t, 3)).filter(it => it.kind === 'expense' && !it.sim && (it.date > t || it.rec)).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 5).forEach(it => {
+      const d = daysBetween(t, it.date);
+      out.push({ id: `a-due-${it.id}-${it.date}`, icon: '📅', title: `${d === 0 ? '오늘' : d === 1 ? '내일' : `${d}일 뒤 (${dayLabel(it.date)})`} ${entryLabel(it)} 예정`, html: `${amt(it.amount)}이 나갈 예정이에요.` });
+    });
+    const n = budgetNow();
+    if (n && n.pct >= 80) out.push({ id: `a-bud-${n.cyc}-${n.pct >= 100 ? 100 : 80}`, tone: n.pct >= 100 ? 'bad' : 'warn', icon: n.pct >= 100 ? '🚨' : '😰', title: n.pct >= 100 ? '이번 달 목표 사용금액을 넘었어요' : `이번 달 목표의 ${Math.floor(n.pct)}%를 썼어요`, html: n.left >= 0 ? `남은 금액 ${amt(n.left)} · 남은 ${n.daysLeft}일` : `목표보다 ${amt(-n.left)} 더 썼어요`, tab: 'tab-plan', box: 'budgetBox' });
+    return out;
+  }
+  function notiItems() { return { mine: safe('noti-mine', myAlerts) || [], news: NEWS }; }
+  function renderNotiDot() {
+    const dot = $d('notiDot'); if (!dot || !data) return;
+    const seen = notiSeen(), { mine, news } = notiItems(), c = [...mine, ...news].filter(x => !seen.has(x.id)).length;
+    dot.hidden = !c; dot.textContent = c > 9 ? '9+' : String(c); $d('notiBtn').setAttribute('aria-label', c ? `알림 ${c}개 새로 있음` : '알림');
+  }
+  function openNoti() {
+    if (!data) return;
+    const seen = notiSeen(), { mine, news } = notiItems();
+    const item = x => `<div class="noti-item ${x.tone || ''}"><i aria-hidden="true">${x.icon}</i><div><b class="noti-t">${escapeHtml(x.title)}${seen.has(x.id) ? '' : '<span class="new">NEW</span>'}</b><p>${x.html || escapeHtml(x.body || '')}</p>${x.date ? `<small>${escapeHtml(dayLabel(x.date))}</small>` : ''}${x.tab ? `<button type="button" class="noti-go" data-tab="${x.tab}" data-box="${x.box || ''}">보러 가기</button>` : ''}</div></div>`;
+    $d('notiBody').innerHTML = `<p class="noti-sec">내 알림</p>${mine.length ? `<div class="noti-list">${mine.map(item).join('')}</div>` : '<p class="noti-empty">지금은 챙길 알림이 없어요 👍</p>'}<p class="noti-sec">M0NEY FL0W 소식</p><div class="noti-list">${news.map(item).join('')}</div>`;
+    const ids = [...mine, ...news].map(x => x.id); store.set(notiKey(), JSON.stringify([...new Set([...ids, ...seen])].slice(0, 80)));
+    $d('notiSheet').showModal(); renderNotiDot();
+  }
+  $d('notiBtn').addEventListener('click', openNoti);
+  // PC에서는 오른쪽 아래에 떠 있는 버튼(맨 위 막대는 잘라 그리는 영역이라 밖으로 옮겨요), 모바일은 이름 칸 왼쪽.
+  { const mq = matchMedia('(min-width:701px)'), btn = $d('notiBtn'), home = btn.parentNode, anchorEl = $d('userName');
+    const place = () => { if (mq.matches) { if (btn.parentNode !== document.body) document.body.appendChild(btn); } else if (btn.parentNode !== home) home.insertBefore(btn, anchorEl); };
+    place(); mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place); }
+  $d('notiClose').addEventListener('click', () => $d('notiSheet').close());
+  $d('notiSheet').addEventListener('click', e => {
+    if (e.target === $d('notiSheet')) { $d('notiSheet').close(); return; }
+    const b = e.target.closest('.noti-go'); if (!b) return;
+    $d('notiSheet').close(); const box = b.dataset.box && document.getElementById(b.dataset.box);
+    openTab(b.dataset.tab, box || undefined);
+  });
   // ── 모바일 하단 메뉴: 홈 · 달력 · ＋기록 · 자금 계획 · 더보기(월별 사용금액·적금·대출·설정 등). PC에서는 CSS로 숨겨요. ──
   const bnav = document.getElementById('bnav'), moreSheet = document.getElementById('moreSheet');
   const scrollToEl = el => { const y = Math.max(0, el.getBoundingClientRect().top + scrollY - 12 - stuckTopbarH()); scrollTo({ top: y, behavior: 'smooth' }); };
@@ -2501,7 +2553,7 @@
   }
   function lock(reason) {
     keyMeta = { it: KDF_OLD, sk: 0 }; pinStrong = false; currentNameKey = null; $d('pwForm').hidden = true; ['pwOld', 'pwNew', 'pwNew2'].forEach(id => { $d(id).value = ''; });
-    document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; stEditing = false; ['stName', 'stAmount', 'stBase'].forEach(id => { $d(id).value = ''; }); $d('setTitle').value = '';
+    document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; stEditing = false; if ($d('notiSheet').open) $d('notiSheet').close(); ['stName', 'stAmount', 'stBase'].forEach(id => { $d(id).value = ''; }); $d('setTitle').value = '';
     closeGuide();
     if (dialog.open) dialog.close();
     if (dayDialog.open) dayDialog.close();
