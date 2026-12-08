@@ -1061,7 +1061,7 @@
     const busy = shell.hidden || !$d('guide').hidden || !$d('welcome').hidden || !$d('budgetPop').hidden || document.querySelector('dialog[open]');
     if (busy) { if (tries < 240) stTimer = setTimeout(() => checkSaveTarget(tries + 1), 500); return; }
     g.celebrated = true; save();
-    showConfetti('🎉 목표 달성!', `${n.name ? n.name + ' ' : '목표 금액 '}${money(n.goal)}을 모두 모았어요`);
+    showConfetti('🎉 목표 달성!', `${n.name ? n.name + ' ' : '목표 금액 '}${money(n.goal)}을 모두 모았어요`, 'goal-party.webp');
   }
   function renderSaveTarget() {
     const n = saveTargetNow(), editing = stEditing || !n;
@@ -2236,7 +2236,7 @@
     const n = budgetNow(), bs = n && step(n.pct);
     if (bs) out.push({ id: `a-bud-${n.cyc}-${bs}`, tone: bs >= 80 ? 'bad' : 'warn', icon: { 30: '🙂', 50: '😮', 80: '😰', 100: '🚨' }[bs], title: bs >= 100 ? '이번 달 지출 목표를 넘었어요' : `이번 달 지출 목표의 ${bs}%를 넘었어요`, html: n.left >= 0 ? `목표 ${amt(n.goal)} 중 ${amt(n.spent)} 사용 · 남은 금액 ${amt(n.left)} · 남은 ${n.daysLeft}일` : `목표보다 ${amt(-n.left)} 더 썼어요`, tab: 'tab-plan', box: 'budgetBox' });
     const st = saveTargetNow(), ss = st && step(st.pct);
-    if (ss) out.push({ id: `a-st-${st.goal}-${ss}`, tone: 'good', img: 'welcome-party.webp', icon: '🎉', title: { 30: '목표 금액의 30%를 모았어요!', 50: '벌써 절반을 모았어요!', 80: '80% 달성! 거의 다 왔어요', 100: '목표 금액을 다 모았어요! 축하해요' }[ss], html: `${st.name ? escapeHtml(st.name) + ' · ' : ''}${amt(st.saved)} / ${amt(st.goal)}`, tab: 'tab-plan', box: 'stBox' });
+    if (ss) out.push({ id: `a-st-${st.goal}-${ss}`, tone: 'good', icon: { 30: '🌱', 50: '🙌', 80: '🔥', 100: '🎉' }[ss], title: { 30: '목표 금액의 30%를 모았어요!', 50: '벌써 절반을 모았어요!', 80: '80% 달성! 거의 다 왔어요', 100: '목표 금액을 다 모았어요! 축하해요' }[ss], html: `${st.name ? escapeHtml(st.name) + ' · ' : ''}${amt(st.saved)} / ${amt(st.goal)}`, tab: 'tab-plan', box: 'stBox' });
     return out;
   }
   function notiItems() { return { mine: safe('noti-mine', myAlerts) || [], news: NEWS }; }
@@ -2248,7 +2248,7 @@
   function openNoti() {
     if (!data) return;
     const seen = notiSeen(), { mine, news } = notiItems();
-    const item = x => `<div class="noti-item ${x.tone || ''}"><i aria-hidden="true">${x.img ? `<img src="${x.img}" alt="" width="34" height="32">` : x.icon}</i><div><b class="noti-t">${escapeHtml(x.title)}${seen.has(x.id) ? '' : '<span class="new">NEW</span>'}</b><p>${x.html || escapeHtml(x.body || '')}</p>${x.date ? `<small>${escapeHtml(dayLabel(x.date))}</small>` : ''}${x.tab ? `<button type="button" class="noti-go" data-tab="${x.tab}" data-box="${x.box || ''}">보러 가기</button>` : ''}</div></div>`;
+    const item = x => `<div class="noti-item ${x.tone || ''}"><i aria-hidden="true">${x.icon}</i><div><b class="noti-t">${escapeHtml(x.title)}${seen.has(x.id) ? '' : '<span class="new">NEW</span>'}</b><p>${x.html || escapeHtml(x.body || '')}</p>${x.date ? `<small>${escapeHtml(dayLabel(x.date))}</small>` : ''}${x.tab ? `<button type="button" class="noti-go" data-tab="${x.tab}" data-box="${x.box || ''}">보러 가기</button>` : ''}</div></div>`;
     $d('notiBody').innerHTML = `<p class="noti-sec">내 알림</p>${mine.length ? `<div class="noti-list">${mine.map(item).join('')}</div>` : '<p class="noti-empty">지금은 챙길 알림이 없어요 👍</p>'}<p class="noti-sec">M0NEY FL0W 소식</p><div class="noti-list">${news.map(item).join('')}</div>`;
     const ids = [...mine, ...news].map(x => x.id); store.set(notiKey(), JSON.stringify([...new Set([...ids, ...seen])].slice(0, 80)));
     $d('notiSheet').showModal(); renderNotiDot();
@@ -2523,11 +2523,12 @@
     if (seen[name] === today) return;
     seen = Object.fromEntries(Object.entries(seen).filter(([, v]) => v === today)); seen[name] = today;
     try { localStorage.setItem('money-flow-welcome', JSON.stringify(seen)); } catch {}
-    showConfetti(`${name}님, 환영해요!`, WELCOME_SUB);
+    showConfetti(`${name}님, 환영해요!`, WELCOME_SUB, WELCOME_IMG);
   }
-  const WELCOME_SUB = (document.querySelector('#welcome .welcome-sub') || {}).textContent || '';
-  function showConfetti(title, sub) {
+  const WELCOME_SUB = (document.querySelector('#welcome .welcome-sub') || {}).textContent || '', WELCOME_IMG = 'welcome-party.webp';
+  function showConfetti(title, sub, img) {
     const w = $('welcome'); if (!w) return;
+    w.querySelectorAll('.welcome-emoji').forEach(im => { if (im.getAttribute('src') !== img) im.setAttribute('src', img); });
     clearTimeout(welcomeTimer); document.querySelectorAll('.confetti-stage').forEach(c => c.remove());
     w.querySelectorAll('.welcome-title').forEach(t => { t.textContent = title; });
     w.querySelectorAll('.welcome-sub').forEach(t => { t.textContent = sub; });
