@@ -2280,6 +2280,7 @@
   // ── 알림: 내 알림(잔액·다가오는 지출·월 목표) + M0NEY FL0W 소식 ─────────────
   // 읽음 표시는 이 기기에만 남겨요(알림 id만 저장, 금액·내역은 저장하지 않음).
   const NEWS = [
+    { id: 'n-20261208-theme', date: '2026-12-08', icon: '🎨', title: '포인트 색을 골라요', body: '설정 → 화면에서 기본 파랑이나 빨주노초파남보 파스텔 중 마음에 드는 색으로 앱을 꾸밀 수 있어요.', tab: 'tab-settings', box: 'themeSw' },
     { id: 'n-20261208-steps', date: '2026-12-08', icon: '🔔', title: '목표 알림 · 달성 축하포', body: '지출 목표 30·50·80%를 넘으면 경고, 목표 금액을 30·50·80% 모으면 축하 알림을 드려요. 100% 모으면 축하포가 터져요!', tab: 'tab-plan', box: 'stBox' },
     { id: 'n-20261208-target', date: '2026-12-08', icon: '🏁', title: '목표 금액, 언제 모을까?', body: '자금 계획에서 목표 금액을 정하면 이번 달처럼 남길 때 언제 닿는지 알려 드려요.', tab: 'tab-plan', box: 'stBox' },
     { id: 'n-20261208-forecast', date: '2026-12-08', icon: '🔮', title: '다음 달엔 얼마 남을까?', body: '이대로 쓰면, 또는 10·20·30% 아끼면 다음 달 1일에 얼마가 남는지 비교해요.', tab: 'tab-plan', box: 'fcBox' },
@@ -2347,6 +2348,10 @@
     const go = sel === 'tab-plan' ? 'plan' : sel === 'tab-calendar' ? (bnavPick === 'cal' || (cal && cal.getBoundingClientRect().top < innerHeight * 0.45) ? 'cal' : 'home') : 'more';
     bnav.querySelectorAll('[data-go]').forEach(b => b.dataset.go === go ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   }
+  // 맨 위 로고(M0NEY FL0W)를 누르면 홈(월간 일정표 맨 위)으로 가요.
+  { const brand = document.querySelector('.topbar .brand-home');
+    const goHome = () => { if (!data || shell.hidden) return; document.querySelectorAll('dialog[open]').forEach(d => d.close()); bnavPick = null; openTab('tab-calendar', 'top'); setTimeout(syncBnav, 400); };
+    if (brand) { brand.addEventListener('click', goHome); brand.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } }); } }
   bnav.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !data) return;
     if (b.id === 'bnAdd') { openQuick(todayKey()); return; }
