@@ -589,6 +589,9 @@
   ['periodFrom', 'periodTo'].forEach(id => document.getElementById(id).addEventListener('change', event => { if (!ymRe.test(event.target.value)) return; period[id === 'periodFrom' ? 'from' : 'to'] = event.target.value; savePeriod(); }));
   syncPeriodUI();
   const BAL_KEY = 'money-flow-show-bal';
+  // 화면 한 부분이 오류가 나도 나머지는 그려지게 하고, 오류 종류·위치만 서버에 남겨요(내역·금액은 보내지 않음).
+  function errText(e) { const st = String((e && e.stack) || '').split('\n').find(l => /app\.js/.test(l)) || ''; return `${(e && e.name) || 'Error'}: ${String((e && e.message) || e).slice(0, 120)} @ ${(st.match(/:(\d+):(\d+)/) || []).slice(1).join(':')}`; }
+  function safe(tag, fn) { try { return fn(); } catch (e) { console.error(tag, e); try { reportSync('render_' + tag, errText(e)); } catch {} } }
   function render() {
     if (!data) return;
     schedulePushSync();
@@ -649,15 +652,15 @@
     document.getElementById('categories').innerHTML = categories.map(name => {
       return `<div class="category" data-cat="${escapeHtml(name)}"><span class="name"><button type="button" class="cat-handle" aria-label="${escapeHtml(name)} 순서 바꾸기 (위·아래 화살표)" title="끌어서 순서 바꾸기"><i></i><i></i><i></i></button><i class="swatch" aria-hidden="true"></i><span class="cat-nm">${escapeHtml(name)}</span></span>${isLoanCat(name) ? '<span></span>' : `<button type="button" class="cat-del" data-cat="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 분류 삭제" title="분류 삭제">×</button>`}</div>`;
     }).join('');
-    renderDonut(expenses, pm);
-    renderDash(); applyDashBg(); renderToday();
+    safe('donut', () => renderDonut(expenses, pm));
+    safe('dash', () => { renderDash(); applyDashBg(); }); safe('today', renderToday);
     // 월별 총 사용금액: 월간 일정표의 지출을 달마다 자동으로 더해요(대출이자는 '제외하기'를 켰을 때만 빼요).
     const sA = startOf('annual'), cardByMonth = pm.map(ym => { const r = rangeOf(ym, sA); return itemsBetween(r.from, r.to); }).map(list => list.filter(item => item.kind === 'expense' && !item.noSum && !(data.loan.exclude && isLoanCat(item.category))).reduce((t, item) => t + Number(item.amount), 0));
     const cardTop = Math.max(...cardByMonth, 1), cardYear = cardByMonth.reduce((a, b) => a + b, 0);
     document.getElementById('annualList').innerHTML = cardByMonth.map((v, i) => `<div class="annual-row loan-row"><b>${rowLabel(pm, i)}</b><div class="bar" aria-hidden="true"><i style="width:${v ? Math.max(4, v / cardTop * 100) : 0}%"></i></div><span class="value amt${v ? '' : ' zero'}" tabindex="0" role="button">${v ? escapeHtml(money(v)) : '—'}</span></div>`).join('')
       + `<div class="annual-row loan-row"><b>합계</b><div></div><span class="value amt" tabindex="0" role="button">${escapeHtml(money(cardYear))}</span></div>`;
     document.getElementById('yearTotal').textContent = money(cardYear);
-    renderLoan(); renderSaving(); renderPlan(); checkBudget(); checkSaveGoal();
+    safe('loan', renderLoan); safe('saving', renderSaving); safe('plan', renderPlan); safe('budget', checkBudget); safe('savegoal', checkSaveGoal);
     if (dayDialog.open) renderDay();
     { const ct = document.getElementById('calToday'), n = new Date(), cur = year === n.getFullYear() && month === n.getMonth(); if (ct) { ct.textContent = `${year}년 ${month + 1}월`; ct.title = cur ? '이번 달' : '눌러서 이번 달로'; ct.setAttribute('aria-label', cur ? `${year}년 ${month + 1}월 (이번 달)` : `${year}년 ${month + 1}월 · 눌러서 이번 달로 이동`); if (cur) ct.setAttribute('aria-current', 'date'); else ct.removeAttribute('aria-current'); } }
   }
@@ -1403,9 +1406,9 @@
   });
   function renderPlan() {
     if (!data) return;
-    renderPayday();
-    renderSim();
-    renderAnchor(); renderRecList(); renderPlanToday(); renderBudget(); renderSaveGoal(); renderSettings();
+    safe('payday', renderPayday);
+    safe('sim', renderSim);
+    safe('anchor', renderAnchor); safe('rec', renderRecList); safe('alert', renderPlanToday); safe('budgetcard', renderBudget); safe('sgcard', renderSaveGoal); safe('settings', renderSettings);
     if (document.activeElement !== $d('todayBasisSel')) $d('todayBasisSel').value = todayMode();
     if (document.activeElement !== $d('bufferAmount')) $d('bufferAmount').value = bufferOf() ? bufferOf().toLocaleString('ko-KR') : '';
   }
@@ -2397,8 +2400,8 @@
     categories = data.categories;
     $('userName').textContent = `${name}님`;
     store.set(lastNameKey, name);
-    renderCategoryOptions(); render();
-    gateForm.reset(); gate.hidden = true; shell.hidden = false; celebrate(name); maybeGuide(name);
+    safe('cats', renderCategoryOptions); safe('render', render);
+    gateForm.reset(); gate.hidden = true; shell.hidden = false; safe("celebrate", () => celebrate(name)); safe("guide", () => maybeGuide(name));
     lastActive = Date.now();
     if (remoteRef && !unsubscribe) {
       unsubscribe = remoteRef.onSnapshot(snap => {
@@ -2535,9 +2538,10 @@
       stat('login', { mode: ref ? 'kakao' : 'local' });
       unlock(name);
       upgradeKey(name, pin, remoteOk);
-    } catch {
-      key = null; data = null;
-      showError('저장 공간을 사용할 수 없어 시작하지 못했습니다. 브라우저 설정을 확인해 주세요.');
+    } catch (e) {
+      key = null; data = null; console.error(e);
+      const et = errText(e); try { reportSync('login_error', et); } catch {}
+      showError(`시작하는 중 문제가 생겼어요. 새로고침한 뒤 다시 시도해 주세요.\n(오류 내용: ${et})`);
     } finally {
       if (mode !== 'loading') {
         if (!lockoutLeft()) $('gateSubmit').disabled = false;
