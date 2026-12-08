@@ -661,7 +661,7 @@
       + `<div class="annual-row loan-row"><b>합계</b><div></div><span class="value amt" tabindex="0" role="button">${escapeHtml(money(cardYear))}</span></div>`;
     document.getElementById('yearTotal').textContent = money(cardYear);
     safe('noti', renderNotiDot);
-    safe('loan', renderLoan); safe('saving', renderSaving); safe('plan', renderPlan); safe('budget', checkBudget); safe('savegoal', checkSaveGoal);
+    safe('loan', renderLoan); safe('saving', renderSaving); safe('plan', renderPlan); safe('budget', checkBudget); safe('savegoal', checkSaveGoal); safe('savetarget', checkSaveTarget);
     if (dayDialog.open) renderDay();
     { const ct = document.getElementById('calToday'), n = new Date(), cur = year === n.getFullYear() && month === n.getMonth(); if (ct) { ct.textContent = `${year}년 ${month + 1}월`; ct.title = cur ? '이번 달' : '눌러서 이번 달로'; ct.setAttribute('aria-label', cur ? `${year}년 ${month + 1}월 (이번 달)` : `${year}년 ${month + 1}월 · 눌러서 이번 달로 이동`); if (cur) ct.setAttribute('aria-current', 'date'); else ct.removeAttribute('aria-current'); } }
   }
@@ -1042,12 +1042,27 @@
     const pFrom = [addDays(t, -30), first].sort().pop(), n = Math.max(1, daysBetween(pFrom, t));
     const pace = outOf(itemsBetween(pFrom, addDays(t, -1))) / n, spentSoFar = outOf(itemsBetween(from, t)), todaySpent = outOf(itemsBetween(t, t));
     const restSpend = Math.max(0, pace - todaySpent) + pace * daysBetween(t, end), spend = spentSoFar + restSpend;
-    const monthly = Math.round((income - spend) / 1000) * 1000, base = Number(g.base) || 0, left = goal - base;
+    // 모아 둔 돈 = 입력한 금액 + 목표를 정한 달부터 지난달까지 달마다 남긴 돈(수입 − 지출, 적금 제외). 이번 달은 끝나야 더해요.
+    const since = /^\d{4}-\d{2}$/.test(g.since || '') ? g.since : ym; let kept = 0;
+    for (let m = since, i = 0; m < ym && i < 600; m = addMonths(m, 1), i++) { const list = monthItems(m); kept += list.filter(it => it.kind === 'income' && !it.sim).reduce((a, it) => a + Number(it.amount), 0) - outOf(list); }
+    const base = Number(g.base) || 0, saved = Math.max(0, base + kept), monthly = Math.round((income - spend) / 1000) * 1000, left = goal - saved;
     let when = null, months = 0;
     if (left > 0 && monthly > 0) { months = Math.ceil(left / monthly); when = addMonths(ym, months - 1); }
-    return { goal, name: (g.name || '').trim(), base, saved: base, income, spend: Math.round(spend / 1000) * 1000, monthly, left, when, months, pct: base / goal * 100 };
+    return { goal, name: (g.name || '').trim(), base, kept, since, saved, income, spend: Math.round(spend / 1000) * 1000, monthly, left, when, months, pct: saved / goal * 100 };
   }
-  let stEditing = false;
+  let stEditing = false, stTimer = null;
+  // 목표 금액을 다 모으면 입장할 때처럼 축하포를 한 번 터뜨려요(같은 목표 금액은 한 번만, 기기 간에도 동기화).
+  function checkSaveTarget(tries = 0) {
+    clearTimeout(stTimer);
+    const g = data && data.saveTarget, n = saveTargetNow(); if (!n) return;
+    if (!g.since) { g.since = todayKey().slice(0, 7); save(); }
+    if (n.pct < 100) { if (g.celebrated) { delete g.celebrated; save(); } return; }
+    if (g.celebrated) return;
+    const busy = shell.hidden || !$d('guide').hidden || !$d('welcome').hidden || !$d('budgetPop').hidden || document.querySelector('dialog[open]');
+    if (busy) { if (tries < 240) stTimer = setTimeout(() => checkSaveTarget(tries + 1), 500); return; }
+    g.celebrated = true; save();
+    showConfetti('🎉 목표 달성!', `${n.name ? n.name + ' ' : '목표 금액 '}${money(n.goal)}을 모두 모았어요`);
+  }
   function renderSaveTarget() {
     const n = saveTargetNow(), editing = stEditing || !n;
     $d('stView').hidden = !n || stEditing; $d('stForm').hidden = !editing; $d('stEdit').hidden = !n || stEditing;
@@ -1059,8 +1074,8 @@
     $d('stSaved').textContent = money(n.saved); $d('stGoal').textContent = money(n.goal);
     const bar = $d('stBar'); bar.classList.toggle('done', done); bar.setAttribute('aria-label', `목표의 ${Math.floor(n.pct)}% 모음`); $d('stFill').style.width = Math.min(100, n.pct) + '%';
     const basis = `<span class="st-why">이번 달 수입 ${escapeHtml(money(n.income))} − 지출 예상 ${escapeHtml(money(n.spend))}</span>`;
-    $d('stNote').innerHTML = done ? `<span class="done">🎉 목표 달성!</span>` + (n.base > n.goal ? ` 목표보다 ${amt(n.base - n.goal)} 더 모았어요` : ' 목표만큼 모았어요')
-      : n.when ? `이번 달처럼 매달 약 ${amt(n.monthly)}씩 남기면 <b>${ymTxt(n.when)}</b>${n.months === 1 ? ' 말' : ''}에 목표에 닿아요 (앞으로 ${n.months}개월)<br>${basis}`
+    $d('stNote').innerHTML = done ? `<span class="done">🎉 목표 달성!</span>` + (n.saved > n.goal ? ` 목표보다 ${amt(n.saved - n.goal)} 더 모았어요` : ' 목표만큼 모았어요')
+      : n.when ? (n.kept ? `${escapeHtml(n.since.replace('-', '년 '))}월부터 남긴 돈 ${amt(n.kept)} 포함 · ` : '') + `이번 달처럼 매달 약 ${amt(n.monthly)}씩 남기면 <b>${ymTxt(n.when)}</b>${n.months === 1 ? ' 말' : ''}에 목표에 닿아요 (앞으로 ${n.months}개월)<br>${basis}`
       : `이번 달은 남는 돈이 없어요 (약 ${amt(n.monthly)}). 지출을 줄이거나 수입을 기록하면 도달 시기를 알려 드려요.<br>${basis}`;
   }
   bindMoneyInput($d('stAmount'), false); bindMoneyInput($d('stBase'), false);
@@ -1071,7 +1086,9 @@
     e.preventDefault(); if (!data) return;
     const v = readMoney($d('stAmount')); if (!v || v <= 0) { $d('stAmount').focus(); return; }
     const base = readMoney($d('stBase')) || 0, name = $d('stName').value.trim().slice(0, 20);
-    data.saveTarget = { amount: v, ...(name ? { name } : {}), ...(base > 0 ? { base } : {}) };
+    const prev = data.saveTarget || {}, since = prev.since || todayKey().slice(0, 7);
+    data.saveTarget = { amount: v, since, ...(name ? { name } : {}), ...(base > 0 ? { base } : {}) }; // 금액을 바꾸면 축하도 다시 할 수 있게 해요
+    if (prev.celebrated && prev.amount === v) data.saveTarget.celebrated = true;
     stEditing = false; document.activeElement && document.activeElement.blur(); save(); renderSaveTarget();
   });
   // ── 다음 달 1일 예상 잔액 ─────────────────────────
@@ -2196,6 +2213,7 @@
   // ── 알림: 내 알림(잔액·다가오는 지출·월 목표) + M0NEY FL0W 소식 ─────────────
   // 읽음 표시는 이 기기에만 남겨요(알림 id만 저장, 금액·내역은 저장하지 않음).
   const NEWS = [
+    { id: 'n-20261208-steps', date: '2026-12-08', icon: '🔔', title: '목표 알림 · 달성 축하포', body: '지출 목표 30·50·80%를 넘으면 경고, 목표 금액을 30·50·80% 모으면 축하 알림을 드려요. 100% 모으면 축하포가 터져요!', tab: 'tab-plan', box: 'stBox' },
     { id: 'n-20261208-target', date: '2026-12-08', icon: '🏁', title: '목표 금액, 언제 모을까?', body: '자금 계획에서 목표 금액을 정하면 이번 달처럼 남길 때 언제 닿는지 알려 드려요.', tab: 'tab-plan', box: 'stBox' },
     { id: 'n-20261208-forecast', date: '2026-12-08', icon: '🔮', title: '다음 달엔 얼마 남을까?', body: '이대로 쓰면, 또는 10·20·30% 아끼면 다음 달 1일에 얼마가 남는지 비교해요.', tab: 'tab-plan', box: 'fcBox' },
     { id: 'n-20261208-basis', date: '2026-12-08', icon: '🎯', title: '오늘 쓸 수 있는 돈, 기준을 골라요', body: '자금 계획 → 계산 기준에서 잔액 기준과 목표 기준 중 고를 수 있어요.', tab: 'tab-plan', box: 'todayBasisSel' },
@@ -2214,8 +2232,11 @@
       const d = daysBetween(t, it.date);
       out.push({ id: `a-due-${it.id}-${it.date}`, icon: '📅', title: `${d === 0 ? '오늘' : d === 1 ? '내일' : `${d}일 뒤 (${dayLabel(it.date)})`} ${entryLabel(it)} 예정`, html: `${amt(it.amount)}이 나갈 예정이에요.` });
     });
-    const n = budgetNow();
-    if (n && n.pct >= 80) out.push({ id: `a-bud-${n.cyc}-${n.pct >= 100 ? 100 : 80}`, tone: n.pct >= 100 ? 'bad' : 'warn', icon: n.pct >= 100 ? '🚨' : '😰', title: n.pct >= 100 ? '이번 달 목표 사용금액을 넘었어요' : `이번 달 목표의 ${Math.floor(n.pct)}%를 썼어요`, html: n.left >= 0 ? `남은 금액 ${amt(n.left)} · 남은 ${n.daysLeft}일` : `목표보다 ${amt(-n.left)} 더 썼어요`, tab: 'tab-plan', box: 'budgetBox' });
+    const step = pct => [100, 80, 50, 30].find(x => pct >= x);
+    const n = budgetNow(), bs = n && step(n.pct);
+    if (bs) out.push({ id: `a-bud-${n.cyc}-${bs}`, tone: bs >= 80 ? 'bad' : 'warn', icon: { 30: '🙂', 50: '😮', 80: '😰', 100: '🚨' }[bs], title: bs >= 100 ? '이번 달 지출 목표를 넘었어요' : `이번 달 지출 목표의 ${bs}%를 넘었어요`, html: n.left >= 0 ? `목표 ${amt(n.goal)} 중 ${amt(n.spent)} 사용 · 남은 금액 ${amt(n.left)} · 남은 ${n.daysLeft}일` : `목표보다 ${amt(-n.left)} 더 썼어요`, tab: 'tab-plan', box: 'budgetBox' });
+    const st = saveTargetNow(), ss = st && step(st.pct);
+    if (ss) out.push({ id: `a-st-${st.goal}-${ss}`, tone: 'good', icon: { 30: '🌱', 50: '🙌', 80: '🔥', 100: '🎉' }[ss], title: { 30: '목표 금액의 30%를 모았어요!', 50: '벌써 절반을 모았어요!', 80: '80% 달성! 거의 다 왔어요', 100: '목표 금액을 다 모았어요! 축하해요' }[ss], html: `${st.name ? escapeHtml(st.name) + ' · ' : ''}${amt(st.saved)} / ${amt(st.goal)}`, tab: 'tab-plan', box: 'stBox' });
     return out;
   }
   function notiItems() { return { mine: safe('noti-mine', myAlerts) || [], news: NEWS }; }
@@ -2502,8 +2523,14 @@
     if (seen[name] === today) return;
     seen = Object.fromEntries(Object.entries(seen).filter(([, v]) => v === today)); seen[name] = today;
     try { localStorage.setItem('money-flow-welcome', JSON.stringify(seen)); } catch {}
+    showConfetti(`${name}님, 환영해요!`, WELCOME_SUB);
+  }
+  const WELCOME_SUB = (document.querySelector('#welcome .welcome-sub') || {}).textContent || '';
+  function showConfetti(title, sub) {
+    const w = $('welcome'); if (!w) return;
     clearTimeout(welcomeTimer); document.querySelectorAll('.confetti-stage').forEach(c => c.remove());
-    w.querySelectorAll('.welcome-title').forEach(t => { t.textContent = `${name}님, 환영해요!`; });
+    w.querySelectorAll('.welcome-title').forEach(t => { t.textContent = title; });
+    w.querySelectorAll('.welcome-sub').forEach(t => { t.textContent = sub; });
     w.classList.remove('out'); w.hidden = false;
     const colors = ['#7fa9ee', '#f5a98a', '#c9a8ef', '#7fcfb6', '#f1c86e', '#f39bb8'];
     const stage = document.createElement('div'); stage.className = 'confetti-stage'; stage.setAttribute('aria-hidden', 'true');
