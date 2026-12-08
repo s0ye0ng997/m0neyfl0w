@@ -2,7 +2,7 @@
 // - 페이지(HTML)는 항상 최신을 먼저 받아오고, 실패할 때만 저장해 둔 화면을 씁니다.
 // - 글꼴·이미지 같은 파일은 저장해 둔 것을 바로 쓰고, 뒤에서 새로 받아 둡니다.
 // - Supabase·카카오 같은 다른 주소, 영수증 인식(ocr/) 파일은 건드리지 않습니다.
-const CACHE = 'm0neyfl0w-v7';
+const CACHE = 'm0neyfl0w-v8';
 const SHELL = ['/', '/privacy.html', '/terms.html', '/legal.css', '/supabase-2.118.0.js', '/site.webmanifest', '/favicon.svg', '/icon-192.png',
   '/Pretendard-Regular.subset.woff2', '/Pretendard-Medium.subset.woff2', '/Pretendard-SemiBold.subset.woff2',
   '/Pretendard-Bold.subset.woff2', '/Pretendard-ExtraBold.subset.woff2',
