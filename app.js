@@ -1029,11 +1029,12 @@
   $d('bufferAmount').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $d('planSetSave').click(); } });
   // ── 다음 월급날 예상 잔액 ─────────────────────────
   // 기간 끝 예상 잔액(고정지출·미리 적은 내역 반영)에서, 요즘 하루 평균 변동 지출(고정지출·합계 제외·대출 제외)로 남은 날을 지낼 때 더 나갈 돈을 빼요.
-  // 평균은 이번 기간이 7일 이상 지났으면 이번 기간, 아니면 최근 30일로 계산해요. 아끼기는 그 평균을 10·20·30% 줄였을 때예요.
+  // 평균은 이번 달이 7일 이상 지났으면 이번 달, 아니면 최근 30일로 계산해요. 아끼기는 그 평균을 10·20·30% 줄였을 때예요.
   let fcPct = 10;
   function forecast(pct) {
     if (!data || !hasBasis()) return null;
-    const t = todayKey(), cyc = cycleRange(cycleOf(t)), elapsed = daysBetween(cyc.from, t);
+    // 기간: 이번 달 1일 ~ 말일(달력 기준). 결과는 다음 달 1일에 시작하는 잔액이에요.
+    const t = todayKey(), ym = t.slice(0, 7), cyc = { from: `${ym}-01`, to: `${ym}-${pad(lastDayOf(ym))}` }, elapsed = daysBetween(cyc.from, t);
     const from = elapsed >= 7 ? cyc.from : addDays(t, -30), n = daysBetween(from, t);
     const variable = it => it.kind === 'expense' && !it.rec && !it.noSum && !it.sim && !isLoanCat(it.category);
     const past = itemsBetween(from, addDays(t, -1)).filter(variable).reduce((a, it) => a + Math.max(0, -netOf(it)), 0);
@@ -1042,19 +1043,19 @@
     const more = p => Math.max(0, pace * (1 - p / 100) - todaySpent) + pace * (1 - p / 100) * restDays;
     const round = v => Math.round(v / 1000) * 1000;
     return { end: cyc.to, endBal, pace: Math.round(pace / 100) * 100, savePace: Math.round(pace * (1 - pct / 100) / 100) * 100, days: n, recent: elapsed < 7, restDays: restDays + 1,
-      keep: round(endBal - more(0)), save: round(endBal - more(pct)), payday: !!(data.plan && data.plan.payday), nextPay: addDays(cyc.to, 1) };
+      keep: round(endBal - more(0)), save: round(endBal - more(pct)), next: addDays(cyc.to, 1) };
   }
   function renderForecast() {
     const box = $d('fcResult'); if (!box) return;
     document.querySelectorAll('#fcBox [data-fc]').forEach(b => b.setAttribute('aria-checked', String(Number(b.dataset.fc) === fcPct)));
     const f = forecast(fcPct);
     if (!f) { box.innerHTML = '<p class="sim-need">먼저 수입을 기록하거나 ‘지금 잔액 맞추기’를 해 주세요. 그래야 남는 돈을 예상할 수 있어요.</p>'; return; }
-    const when = `${dayLabel(f.end)}${f.payday ? ' 월급 전날' : ' 말일'} 잔액`, amt = v => `<b class="amt${v < 0 ? ' neg' : ''}" tabindex="0" role="button">${v < 0 ? '−' : '약 '}${escapeHtml(money(Math.abs(v)))}</b>`;
+    const when = `다음 달 ${dayLabel(f.next)} 시작 잔액`, amt = v => `<b class="amt${v < 0 ? ' neg' : ''}" tabindex="0" role="button">${v < 0 ? '−' : '약 '}${escapeHtml(money(Math.abs(v)))}</b>`;
     box.innerHTML = `<div class="fc-rows">
         <div class="fc-row"><span>이대로 쓰면<small>하루 평균 ${escapeHtml(money(f.pace))} · ${when}</small></span>${amt(f.keep)}</div>
         <div class="fc-row save"><span>${fcPct}% 아끼면<small>하루 ${escapeHtml(money(f.savePace))}씩 쓰면</small></span><div>${amt(f.save)}${f.save > f.keep ? `<small class="fc-plus">+${escapeHtml(money(f.save - f.keep))} 더 남아요</small>` : ''}</div></div>
       </div>
-      <p class="fc-meta">${f.keep < 0 ? '⚠️ 이대로면 기간 끝에 잔액이 모자라요. ' : ''}하루 평균은 ${f.recent ? '최근 30일' : '이번 기간'} 변동 지출(고정 지출·대출 제외)로 계산했어요. 고정 지출과 달력에 미리 적은 내역은 날짜에 맞춰 이미 반영돼 있어요. 남은 ${f.restDays}일(오늘 포함) 기준 추정이에요.</p>`;
+      <p class="fc-meta">${f.keep < 0 ? '⚠️ 이대로면 기간 끝에 잔액이 모자라요. ' : ''}하루 평균은 ${f.recent ? '최근 30일' : '이번 달'} 변동 지출(고정 지출·대출 제외)로 계산했어요. 이달 말일까지의 고정 지출·수입과 달력에 미리 적은 내역은 날짜에 맞춰 이미 반영돼 있어요. 남은 ${f.restDays}일(오늘 포함) 기준 추정이에요.</p>`;
   }
   $d('fcBox').addEventListener('click', e => { const b = e.target.closest('[data-fc]'); if (!b) return; fcPct = Number(b.dataset.fc); renderForecast(); });
   // ── 가상 지출 시뮬레이션 ─────────────────────────────────────
