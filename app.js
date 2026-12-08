@@ -933,8 +933,19 @@
     const minEx = min + spent, perDay = Math.max(0, Math.floor((minEx - buffer) / days / 100) * 100);
     return { t, end, days, buffer, spent, minK, minEx, perDay, left: perDay - spent, start: balanceAt(addDays(t, -1)), nextPay: addDays(end, 1), paySet: !!(data.plan && data.plan.payday) };
   }
+  // 목표 기준: 월 목표 사용금액에서 어제까지 쓴 돈을 빼고 남은 날(오늘 포함)로 나눠요. 홈의 월 목표 카드와 같은 숫자예요.
+  const todayMode = () => data && data.plan && data.plan.todayBasis === 'goal' ? 'goal' : 'balance';
+  function goalBudget() {
+    const n = data && budgetNow(); if (!n) return null;
+    const t = todayKey(), spent = expensesBetween(t, t).filter(it => !it.sim).reduce((a, it) => a + Number(it.amount), 0);
+    const before = expensesBetween(n.r.from, addDays(t, -1)).filter(it => !it.sim).reduce((a, it) => a + Number(it.amount), 0), days = Math.max(1, n.daysLeft), sim = simExtra.length ? simExtra.filter(it => it.date >= n.r.from && it.date <= n.r.to).reduce((a, it) => a + it.amount, 0) : 0;
+    const perDay = Math.max(0, Math.floor((n.goal - before - sim) / days / 100) * 100);
+    return { t, mode: 'goal', goal: n.goal, before: before + sim, spent, days, perDay, left: perDay - spent, end: n.r.to, label: n.label };
+  }
+  const todayView = () => todayMode() === 'goal' ? goalBudget() : todayBudget();
   function renderToday() {
     const box = $d('todayCard'); if (!box) return;
+    if (todayMode() === 'goal') return renderTodayGoal(box);
     const b = todayBudget(), am = v => `<span class="amt" tabindex="0" role="button" title="눌러서 금액 가리기/보이기">${escapeHtml(v)}</span>`;
     if (!b) {
       box.className = 'today-card need';
@@ -947,7 +958,7 @@
     const big = tight ? '0원' : money(Math.max(0, b.left));
     const sub = tight ? `${dayLabel(b.minK)}에 잔액이 가장 적어져요${b.buffer ? ' (남겨 둘 돈 포함)' : ''}` : `하루 권장 <b>${am(money(b.perDay))}</b> · 오늘 쓴 돈 <b>${am(money(b.spent))}</b>`;
     const over = tight ? `<p class="tc-over">월급날 전까지 여유가 없어요. 꼭 필요한 지출만 해 주세요.</p>` : b.left < 0 ? `<p class="tc-over">오늘 권장액보다 ${am(money(-b.left))} 더 썼어요. 내일부터 하루 권장액이 조금 줄어요.</p>` : '';
-    box.innerHTML = `<div class="tc-top"><p class="tc-label" id="todayLabel">${tight ? '🟡 ' : ''}오늘 쓸 수 있는 돈</p><span class="tc-dday">${escapeHtml(ddTxt)}</span></div>
+    box.innerHTML = `<div class="tc-top"><p class="tc-label" id="todayLabel">${tight ? '🟡 ' : ''}오늘 쓸 수 있는 돈 · 잔액 기준</p><span class="tc-dday">${escapeHtml(ddTxt)}</span></div>
       <b class="tc-big">${am(big)}</b><p class="tc-sub">${sub}</p>${over}
       <div class="tc-acts"><details class="tc-why"><summary>계산 근거 보기</summary><div class="tc-rows">
         <div class="tc-row"><span>오늘 시작 잔액 (어제 마감)</span><b>${am(signedMoney(b.start))}</b></div>
@@ -955,9 +966,35 @@
         <div class="tc-row"><span>남겨 둘 돈 (비상금)</span><b>−${am(money(b.buffer))}</b></div>
         <div class="tc-row"><span>남은 날 (오늘 포함)</span><b>${b.days}일</b></div>
         <div class="tc-row eq"><span>하루 권장액</span><b>${am(money(b.perDay))}</b></div>
-      </div><p class="tc-note">입력한 내역으로 계산한 추정이에요.${b.paySet ? '' : ' 월급일을 정하면 월급날 기준으로 계산해요.'}</p>${b.paySet ? '' : '<button type="button" class="tc-go" data-go-plan>월급일 정하기</button>'}</details><button type="button" class="tc-buy" data-buy>🛒 이거 사도 될까?</button></div>`;
+      </div><p class="tc-note">입력한 내역으로 계산한 추정이에요. 목표 기준은 자금 계획 → 계산 기준에서 고를 수 있어요.${b.paySet ? '' : ' 월급일을 정하면 월급날 기준으로 계산해요.'}</p>${b.paySet ? '' : '<button type="button" class="tc-go" data-go-plan>월급일 정하기</button>'}</details><button type="button" class="tc-buy" data-buy>🛒 이거 사도 될까?</button></div>`;
   }
-  $d('todayCard').addEventListener('click', e => { if (e.target.closest('[data-go-plan]')) { const t = document.getElementById('tab-plan'); t.click(); } else if (e.target.closest('[data-buy]')) openBuy(); });
+  function renderTodayGoal(box) {
+    const b = goalBudget(), am = v => `<span class="amt" tabindex="0" role="button" title="눌러서 금액 가리기/보이기">${escapeHtml(v)}</span>`;
+    if (!b) {
+      box.className = 'today-card need';
+      box.innerHTML = `<div class="tc-top"><p class="tc-label" id="todayLabel">💡 오늘 쓸 수 있는 돈 · 목표 기준</p></div><p>아래 <b>‘월 목표 사용금액’</b>을 정하면, 목표를 지키려면 하루에 얼마씩 써도 되는지 알려 드려요.</p><button type="button" class="tc-go" data-go-goal>목표 정하기</button>`;
+      return;
+    }
+    const tight = b.perDay <= 0;
+    box.className = 'today-card' + (tight ? ' tight' : '');
+    const big = tight ? '0원' : money(Math.max(0, b.left));
+    const sub = tight ? `이번 목표(${escapeHtml(money(b.goal))})를 이미 다 썼어요` : `하루 권장 <b>${am(money(b.perDay))}</b> · 오늘 쓴 돈 <b>${am(money(b.spent))}</b>`;
+    const over = tight ? `<p class="tc-over">목표를 넘었어요. 남은 기간은 꼭 필요한 지출만 해 주세요.</p>` : b.left < 0 ? `<p class="tc-over">오늘 권장액보다 ${am(money(-b.left))} 더 썼어요. 내일부터 하루 권장액이 조금 줄어요.</p>` : '';
+    box.innerHTML = `<div class="tc-top"><p class="tc-label" id="todayLabel">${tight ? '🟡 ' : ''}오늘 쓸 수 있는 돈 · 목표 기준</p><span class="tc-dday">${escapeHtml(`${dayLabel(b.end)}까지 ${b.days}일`)}</span></div>
+      <b class="tc-big">${am(big)}</b><p class="tc-sub">${sub}</p>${over}
+      <div class="tc-acts"><details class="tc-why"><summary>계산 근거 보기</summary><div class="tc-rows">
+        <div class="tc-row"><span>월 목표 사용금액 (${escapeHtml(b.label)})</span><b>${am(money(b.goal))}</b></div>
+        <div class="tc-row"><span>어제까지 쓴 돈</span><b>−${am(money(b.before))}</b></div>
+        <div class="tc-row"><span>남은 날 (오늘 포함)</span><b>${b.days}일</b></div>
+        <div class="tc-row eq"><span>하루 권장액</span><b>${am(money(b.perDay))}</b></div>
+      </div><p class="tc-note">목표 금액으로 계산해요. 통장 잔액 기준은 자금 계획 → 계산 기준에서 고를 수 있어요.</p></details><button type="button" class="tc-buy" data-buy>🛒 이거 사도 될까?</button></div>`;
+  }
+  function goGoal() {
+    const box = $d('budgetBox'); if (!box) return;
+    document.getElementById('tab-plan').click();
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' }); const inp = $d('budgetInput'); if (inp && !inp.closest('[hidden]')) setTimeout(() => inp.focus({ preventScroll: true }), 300);
+  }
+  $d('todayCard').addEventListener('click', e => { if (e.target.closest('[data-go-goal]')) goGoal(); else if (e.target.closest('[data-go-plan]')) { const t = document.getElementById('tab-plan'); t.click(); } else if (e.target.closest('[data-buy]')) openBuy(); });
   // 홈에서 여는 ‘이거 사도 될까?’: 자금 계획 탭의 같은 입력칸·결과를 시트로 잠깐 옮겨 와요(닫으면 제자리로).
   const buySheet = $d('buySheet'), simHome = $d('simResult').parentNode, simFormEl = simHome.querySelector('.sim-form');
   function openBuy() {
@@ -981,6 +1018,7 @@
     if (!data) return; const v = readMoney($d('bufferAmount'));
     if (v) data.plan.buffer = v; else delete data.plan.buffer;
     const pd = Number($d('paydaySel').value) || 1; if (pd > 1) data.plan.payday = pd; else delete data.plan.payday;
+    if ($d('todayBasisSel').value === 'goal') data.plan.todayBasis = 'goal'; else delete data.plan.todayBasis;
     save(); render(); $d('planSetSaved').hidden = false; clearTimeout(planSetTimer); planSetTimer = setTimeout(() => { $d('planSetSaved').hidden = true; }, 2200);
   });
   $d('bufferAmount').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $d('planSetSave').click(); } });
@@ -1010,7 +1048,7 @@
     const d = date < todayKey() ? todayKey() : date, extra = simItems(amount, d, n, $d('simMemo').value.trim());
     const to = [planHorizon().to, cycleRange(cycleOf(extra[extra.length - 1].date)).to].sort().pop();
     const before = simMeasure(to), after = withSim(extra, () => simMeasure(to)), buffer = bufferOf();
-    const tb = todayBudget(), ta = withSim(extra, todayBudget), todayLeft = b => Math.max(0, b.left);
+    const tb = todayView() || todayBudget(), ta = withSim(extra, () => todayView() || todayBudget()), todayLeft = b => Math.max(0, b.left);
     let tone, title, why;
     if (after.neg) { tone = 'bad'; title = '지금은 사지 않는 게 좋아요'; why = `${before.neg ? '이미 부족한 잔액이 더 부족해져요' : `${dayLabel(after.neg.k)}에 잔액이 모자라게 돼요`} · 가장 적을 때 <b class="amt-in">${escapeHtml(signedMoney(after.min))}</b> (${dayLabel(after.minK)})`; }
     else if (buffer && after.min < buffer) { tone = 'warn'; title = '살 수는 있지만 빠듯해요'; why = `${dayLabel(after.minK)}에 남겨 둘 돈(<b class="amt-in">${escapeHtml(money(buffer))}</b>)보다 적은 <b class="amt-in">${escapeHtml(money(after.min))}</b>까지 줄어요`; }
@@ -1084,7 +1122,7 @@
     $d('budgetFill').style.width = Math.min(100, n.pct) + '%';
     document.querySelectorAll('#budgetBox .bg-ticks span').forEach(sp => sp.classList.toggle('on', n.pct >= parseFloat(sp.style.left)));
     $d('budgetNote').innerHTML = n.left >= 0
-      ? `남은 금액 <b class="amt" tabindex="0" role="button">${escapeHtml(money(n.left))}</b> · 남은 ${n.daysLeft}일` + (n.daysLeft > 0 ? ` · 하루 <b class="amt" tabindex="0" role="button">${escapeHtml(money(Math.floor(n.left / n.daysLeft / 100) * 100))}</b>까지 쓸 수 있어요` : '')
+      ? `남은 금액 <b class="amt" tabindex="0" role="button">${escapeHtml(money(n.left))}</b> · 남은 ${n.daysLeft}일` + (n.daysLeft > 0 ? ` · 하루 <b class="amt" tabindex="0" role="button">${escapeHtml(money(goalBudget().perDay))}</b>까지 쓸 수 있어요` : '')
       : `<span class="over">목표보다 <b class="amt over" tabindex="0" role="button">${escapeHtml(money(-n.left))}</b> 더 썼어요</span> · 남은 ${n.daysLeft}일`;
   }
   bindMoneyInput($d('budgetInput'), false);
@@ -1368,6 +1406,7 @@
     renderPayday();
     renderSim();
     renderAnchor(); renderRecList(); renderPlanToday(); renderBudget(); renderSaveGoal(); renderSettings();
+    if (document.activeElement !== $d('todayBasisSel')) $d('todayBasisSel').value = todayMode();
     if (document.activeElement !== $d('bufferAmount')) $d('bufferAmount').value = bufferOf() ? bufferOf().toLocaleString('ko-KR') : '';
   }
   // 소비분류 도넛: 이번 달 지출을 큰 순서로 5개 + 그 외로 묶어 보여 줍니다.
