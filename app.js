@@ -591,7 +591,7 @@
   const BAL_KEY = 'money-flow-show-bal';
   // 화면 한 부분이 오류가 나도 나머지는 그려지게 하고, 오류 종류·위치만 서버에 남겨요(내역·금액은 보내지 않음).
   function errText(e) { const st = String((e && e.stack) || '').split('\n').find(l => /app\.js/.test(l)) || ''; return `${(e && e.name) || 'Error'}: ${String((e && e.message) || e).slice(0, 120)} @ ${(st.match(/:(\d+):(\d+)/) || []).slice(1).join(':')}`; }
-  function safe(tag, fn) { try { return fn(); } catch (e) { console.error(tag, e); try { reportSync('render_' + tag, errText(e)); } catch {} } }
+  function safe(tag, fn) { try { return fn(); } catch (e) { console.error(tag, e); try { reportSync('save_fail', '[화면 ' + tag + '] ' + errText(e)); } catch {} } }
   function render() {
     if (!data) return;
     schedulePushSync();
@@ -2540,7 +2540,7 @@
       upgradeKey(name, pin, remoteOk);
     } catch (e) {
       key = null; data = null; console.error(e);
-      const et = errText(e); try { reportSync('login_error', et); } catch {}
+      const et = errText(e); try { reportSync('save_fail', '[로그인] ' + et); } catch {}
       showError(`시작하는 중 문제가 생겼어요. 새로고침한 뒤 다시 시도해 주세요.\n(오류 내용: ${et})`);
     } finally {
       if (mode !== 'loading') {
