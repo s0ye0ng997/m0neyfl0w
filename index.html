@@ -269,6 +269,14 @@
     .alert-card i{font-style:normal;font-size:20px;line-height:1.2}
     .alert-card b{font-size:15px}.alert-card p{margin:4px 0 0;font-size:13px;color:#657fa1;word-break:keep-all}.alert-card p b{font-size:13px;color:#142c52}
     .plan-alert:empty{display:none}
+    .fc-seg{grid-template-columns:repeat(3,1fr)!important;margin:4px 0 14px}
+    .fc-rows{display:grid;gap:10px}
+    .fc-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:#f7faff}
+    .fc-row span{font-size:13.5px;font-weight:600;color:#4c6489;line-height:1.45}.fc-row span small{display:block;font-size:12px;font-weight:500;color:#8aa0bf}
+    .fc-row b{font-size:20px;font-weight:800;color:#142c52;white-space:nowrap}.fc-row b.neg{color:#d1344b}
+    .fc-row.save{background:#eaf7f0}.fc-row.save b{color:#1f8a55}.fc-row.save b.neg{color:#d1344b}
+    .fc-plus{display:block;text-align:right;font-size:12.5px;font-weight:700;color:#1f8a55}
+    .fc-meta{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:#657fa1}
     .sim-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
     .sim-form select{width:100%;box-sizing:border-box;border:1px solid #cfdcf0;border-radius:12px;padding:12px 10px;font:inherit;font-size:15px;color:#142c52;background:#f7faff;min-width:0}
     .sim-form input{min-width:0}.sim-form input[type=date]{font-size:15px;padding:11px 10px}
@@ -599,6 +607,10 @@
             <form class="bg-form" id="sgForm"><label class="loan-input"><span>한 달 목표 저축 금액</span><input id="sgInput" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 500,000" aria-label="한 달 목표 저축 금액"></label><div class="loan-actions"><button type="button" class="loan-btn" id="sgClear" hidden>목표 지우기</button><button type="button" class="loan-btn" id="sgCancel" hidden>취소</button><button type="submit" class="loan-btn solid">저장</button></div></form>
             <p class="sg-foot">구분을 ‘적금’으로 기록한 내역·적금 자동이체와, 소비분류를 ‘저축’·‘적금’으로 고른 지출만 더해요.</p>
           </section>
+          <section class="card plan-box fc" id="fcBox"><h2>🔮 다음 월급날엔 얼마 남을까?</h2><p class="plan-help">요즘 쓰는 속도 그대로 지내면 기간이 끝날 때 잔액이 얼마나 남는지 예상해요. 아끼는 정도를 골라 비교해 보세요.</p>
+            <div class="seg fc-seg" role="radiogroup" aria-label="아끼는 정도"><button type="button" role="radio" data-fc="10" aria-checked="true">10% 아끼기</button><button type="button" role="radio" data-fc="20" aria-checked="false">20% 아끼기</button><button type="button" role="radio" data-fc="30" aria-checked="false">30% 아끼기</button></div>
+            <div class="fc-result" id="fcResult" aria-live="polite"></div>
+          </section>
           <section class="card plan-box sim"><h2>🛒 이거 사도 될까?</h2><p class="plan-help">사고 싶은 것의 금액을 넣어 보세요. 예정된 지출·고정지출까지 따져서 생활비가 충분한지 알려 드려요. 실제 내역에는 저장되지 않아요.</p>
             <div class="sim-form">
               <label class="loan-input"><span>금액</span><input id="simAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 350,000" aria-label="살 물건 금액"></label>
@@ -775,6 +787,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=afa78b3460"></script>
+  <script src="app.js?v=4bfba98120"></script>
 </body>
 </html>
