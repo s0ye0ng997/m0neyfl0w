@@ -1027,6 +1027,51 @@
     save(); render(); $d('planSetSaved').hidden = false; clearTimeout(planSetTimer); planSetTimer = setTimeout(() => { $d('planSetSaved').hidden = true; }, 2200);
   });
   $d('bufferAmount').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $d('planSetSave').click(); } });
+  // ── 목표 저축 달성 예상 ─────────────────────────
+  // data.saveTarget = { amount, name?, base? }. 모은 돈 = 기록 전에 모아 둔 돈 + 오늘까지의 저축(isSavingItem) 합계.
+  // 매달 모으는 돈 = 최근 3개월(이번 달 제외) 평균. 다음 달 자동이체·반복 저축 예정이 더 크면 그 금액. 이번 달 남은 예정 저축은 이번 달에 더해요.
+  function saveTargetNow() {
+    const g = data && data.saveTarget, goal = g && Number(g.amount) > 0 ? Number(g.amount) : 0; if (!goal) return null;
+    const t = todayKey(), ym = t.slice(0, 7), sum = list => list.filter(isSavingItem).reduce((a, it) => a + Number(it.amount), 0);
+    const starts = [...data.entries.map(e => e.date), ...data.savingAccts.filter(a => a.start).map(a => a.start + '-01'), ...data.recurring.filter(r => r.start).map(r => r.start + '-01')];
+    const first = starts.length ? starts.reduce((m, d) => (d < m ? d : m)) : t;
+    const base = Number(g.base) || 0, saved = base + (first <= t ? sum(itemsBetween(first, t)) : 0);
+    const plannedNow = t < `${ym}-${pad(lastDayOf(ym))}` ? sum(itemsBetween(addDays(t, 1), `${ym}-${pad(lastDayOf(ym))}`)) : 0;
+    const last3 = [1, 2, 3].map(i => sum(monthItems(addMonths(ym, -i)))), avg = last3.reduce((a, b) => a + b, 0) / 3, nextPlan = sum(monthItems(addMonths(ym, 1)));
+    const monthly = Math.max(avg, nextPlan), left = goal - saved, after = left - plannedNow;
+    let when = null, months = 0;
+    if (left > 0 && after <= 0) when = ym;
+    else if (left > 0 && monthly > 0) { months = Math.ceil(after / monthly); when = addMonths(ym, months); }
+    return { goal, name: (g.name || '').trim(), base, saved, plannedNow, avg, nextPlan, monthly: Math.round(monthly / 1000) * 1000, left, when, months, pct: saved / goal * 100 };
+  }
+  let stEditing = false;
+  function renderSaveTarget() {
+    const n = saveTargetNow(), editing = stEditing || !n;
+    $d('stView').hidden = !n || stEditing; $d('stForm').hidden = !editing; $d('stEdit').hidden = !n || stEditing;
+    $d('stCancel').hidden = !n; $d('stClear').hidden = !n; $d('stHelp').hidden = !!n && !stEditing;
+    if (editing && !$d('stForm').contains(document.activeElement)) { const g = data.saveTarget || {}; $d('stName').value = g.name || ''; $d('stAmount').value = g.amount ? Number(g.amount).toLocaleString('ko-KR') : ''; $d('stBase').value = g.base ? Number(g.base).toLocaleString('ko-KR') : ''; }
+    if (!n) return;
+    const amt = v => `<b class="amt" tabindex="0" role="button">${escapeHtml(money(v))}</b>`, ymTxt = ym => `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`, done = n.left <= 0;
+    $d('stSavedLabel').textContent = `지금까지 모은 돈 · ${Math.floor(n.pct)}%`; $d('stGoalLabel').textContent = n.name ? `목표 · ${n.name}` : '목표';
+    $d('stSaved').textContent = money(n.saved); $d('stGoal').textContent = money(n.goal);
+    const bar = $d('stBar'); bar.classList.toggle('done', done); bar.setAttribute('aria-label', `목표의 ${Math.floor(n.pct)}% 모음`); $d('stFill').style.width = Math.min(100, n.pct) + '%';
+    const why = n.monthly ? ` <span class="st-why">· ${n.nextPlan > n.avg ? '다음 달 예정 저축 기준' : '최근 3개월 평균 기준'}</span>` : '';
+    $d('stNote').innerHTML = done ? `<span class="done">🎉 목표 달성!</span>` + (n.saved > n.goal ? ` 목표보다 ${amt(n.saved - n.goal)} 더 모았어요` : ' 목표만큼 모았어요')
+      : n.when && n.months === 0 ? `이번 달 예정 저축 ${amt(n.plannedNow)}까지 넣으면 <b>${ymTxt(n.when)}</b>에 달성해요 🎉`
+      : n.when ? `남은 ${amt(n.left)} · 매달 약 ${amt(n.monthly)}씩 모으면 <b>${ymTxt(n.when)}</b>에 달성해요 (앞으로 ${n.months}개월)${why}`
+      : `남은 ${amt(n.left)} · 최근 3개월 저축 기록이 없어서 달성 시기를 계산할 수 없어요. ‘적금’ 내역이나 적금 자동이체를 기록해 보세요.`;
+  }
+  bindMoneyInput($d('stAmount'), false); bindMoneyInput($d('stBase'), false);
+  $d('stEdit').onclick = () => { stEditing = true; renderSaveTarget(); $d('stAmount').focus(); };
+  $d('stCancel').onclick = () => { stEditing = false; renderSaveTarget(); };
+  $d('stClear').onclick = () => { if (!data || !confirm('목표 저축 금액을 지울까요?')) return; delete data.saveTarget; stEditing = false; save(); renderSaveTarget(); };
+  $d('stForm').addEventListener('submit', e => {
+    e.preventDefault(); if (!data) return;
+    const v = readMoney($d('stAmount')); if (!v || v <= 0) { $d('stAmount').focus(); return; }
+    const base = readMoney($d('stBase')) || 0, name = $d('stName').value.trim().slice(0, 20);
+    data.saveTarget = { amount: v, ...(name ? { name } : {}), ...(base > 0 ? { base } : {}) };
+    stEditing = false; document.activeElement && document.activeElement.blur(); save(); renderSaveTarget();
+  });
   // ── 다음 달 1일 예상 잔액 ─────────────────────────
   // 오늘 마감 잔액 + 말일까지 예정된 수입·적금(날짜대로) − 하루 평균 지출 × 남은 날.
   // 하루 평균은 최근 30일(기록이 그보다 짧으면 첫 기록부터) 동안의 모든 지출(고정 지출·대출 포함, 합계 제외 내역만 빼요)이에요.
@@ -1442,7 +1487,7 @@
     if (!data) return;
     safe('payday', renderPayday);
     safe('sim', renderSim); safe('forecast', renderForecast);
-    safe('anchor', renderAnchor); safe('rec', renderRecList); safe('alert', renderPlanToday); safe('budgetcard', renderBudget); safe('sgcard', renderSaveGoal); safe('settings', renderSettings);
+    safe('anchor', renderAnchor); safe('rec', renderRecList); safe('alert', renderPlanToday); safe('budgetcard', renderBudget); safe('sgcard', renderSaveGoal); safe('stcard', renderSaveTarget); safe('settings', renderSettings);
     if (document.activeElement !== $d('todayBasisSel')) $d('todayBasisSel').value = todayMode();
     if (document.activeElement !== $d('bufferAmount')) $d('bufferAmount').value = bufferOf() ? bufferOf().toLocaleString('ko-KR') : '';
   }
@@ -2455,7 +2500,7 @@
   }
   function lock(reason) {
     keyMeta = { it: KDF_OLD, sk: 0 }; pinStrong = false; currentNameKey = null; $d('pwForm').hidden = true; ['pwOld', 'pwNew', 'pwNew2'].forEach(id => { $d(id).value = ''; });
-    document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; $d('setTitle').value = '';
+    document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; stEditing = false; ['stName', 'stAmount', 'stBase'].forEach(id => { $d(id).value = ''; }); $d('setTitle').value = '';
     closeGuide();
     if (dialog.open) dialog.close();
     if (dayDialog.open) dayDialog.close();
