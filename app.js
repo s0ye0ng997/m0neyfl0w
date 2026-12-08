@@ -661,6 +661,7 @@
       + `<div class="annual-row loan-row"><b>합계</b><div></div><span class="value amt" tabindex="0" role="button">${escapeHtml(money(cardYear))}</span></div>`;
     document.getElementById('yearTotal').textContent = money(cardYear);
     safe('noti', renderNotiDot);
+    safe('theme', () => { const want = (data.settings && data.settings.theme) || 'blue'; if (document.documentElement.dataset.theme !== want) applyTheme(want); renderThemeSw(); });
     safe('loan', renderLoan); safe('saving', renderSaving); safe('plan', renderPlan); safe('budget', checkBudget); safe('savegoal', checkSaveGoal); safe('savetarget', checkSaveTarget);
     if (dayDialog.open) renderDay();
     { const ct = document.getElementById('calToday'), n = new Date(), cur = year === n.getFullYear() && month === n.getMonth(); if (ct) { ct.textContent = `${year}년 ${month + 1}월`; ct.title = cur ? '이번 달' : '눌러서 이번 달로'; ct.setAttribute('aria-label', cur ? `${year}년 ${month + 1}월 (이번 달)` : `${year}년 ${month + 1}월 · 눌러서 이번 달로 이동`); if (cur) ct.setAttribute('aria-current', 'date'); else ct.removeAttribute('aria-current'); } }
@@ -2212,6 +2213,48 @@
   });
 
   const gate = document.getElementById('gate'), shell = document.querySelector('.shell'), gateForm = document.getElementById('gateForm');
+  // ── 포인트 색(테마) ─────────────────────────
+  // 화면의 강조 파랑 계열(채도 높은 파랑·하늘색)만 골라 색상(hue)을 바꿔요. 글자 남색·배경·빨강/초록 같은 의미 색은 그대로예요.
+  // sat·dark: 밝은 색(초록·민트·주황)은 흰 글씨가 잘 보이게 채도와 진하기를 조금 낮춰요(연한 배경 톤은 그대로).
+  // 빨주노초파남보 파스텔 톤. 기본 파랑은 그대로예요. 흰 글씨가 읽히도록 진한 부분은 살짝 어둡게, 연한 배경 톤은 부드럽게 바꿔요.
+  const THEMES = [{ id: 'red', name: '빨강', h: 352, sat: .62, dark: .98 }, { id: 'orange', name: '주황', h: 24, sat: .72, dark: .92 }, { id: 'yellow', name: '노랑', h: 42, sat: .78, dark: .82 },
+    { id: 'green', name: '초록', h: 145, sat: .48, dark: .82 }, { id: 'blue', name: '파랑', h: null }, { id: 'indigo', name: '남색', h: 232, sat: .55, dark: .9 }, { id: 'violet', name: '보라', h: 272, sat: .55, dark: .98 }];
+  const themeHex = (t, hex) => { const [, s0, l] = hexToHsl(hex); return hslToHex(t.h, Math.min(1, s0 * t.sat), l < .8 ? l * t.dark : l); };
+  const themeStyle = document.querySelector('head style'), THEME_ORIG = themeStyle ? themeStyle.textContent : '';
+  const themeMeta = document.querySelector('meta[name="theme-color"]'), THEME_META_ORIG = themeMeta ? themeMeta.getAttribute('content') : '';
+  function hexToHsl(h) {
+    const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); let hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; if (hh < 0) hh += 360; return [hh, s, l];
+  }
+  function hslToHex(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+    const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return '#' + [r, g, b].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+  }
+  const isAccent = ([h, s, l]) => h >= 200 && h <= 232 && s >= 0.7 && l >= 0.3 && l <= 0.965;
+  function applyTheme(id) {
+    const t = THEMES.find(x => x.id === id) || THEMES[0];
+    document.documentElement.dataset.theme = t.id;
+    if (!themeStyle) return;
+    if (t.h == null) { if (themeStyle.textContent !== THEME_ORIG) themeStyle.textContent = THEME_ORIG; if (themeMeta) themeMeta.setAttribute('content', THEME_META_ORIG); return; }
+    const map = new Map();
+    themeStyle.textContent = THEME_ORIG.replace(/#([0-9a-fA-F]{6})(?![0-9a-fA-F])/g, (m, hex) => {
+      const k = hex.toLowerCase(); if (map.has(k)) return map.get(k);
+      const hsl = hexToHsl('#' + k), out = isAccent(hsl) ? themeHex(t, '#' + k) : m; map.set(k, out); return out;
+    });
+    if (themeMeta) themeMeta.setAttribute('content', themeHex(t, '#1975ff'));
+  }
+  function renderThemeSw() {
+    const box = $d('themeSw'); if (!box) return;
+    const cur = (data && data.settings && data.settings.theme) || 'blue';
+    if (!box.childElementCount) box.innerHTML = THEMES.map(t => `<button type="button" role="radio" data-theme="${t.id}" aria-checked="false"><i style="background:${t.h == null ? '#1975ff' : themeHex(t, '#1975ff')}" aria-hidden="true"></i>${t.name}</button>`).join('');
+    box.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.theme === cur)));
+  }
+  $d('themeSw').addEventListener('click', e => {
+    const b = e.target.closest('[data-theme]'); if (!b || !data) return;
+    if (b.dataset.theme === 'blue') delete data.settings.theme; else data.settings.theme = b.dataset.theme;
+    applyTheme(b.dataset.theme); save(); renderThemeSw();
+  });
   // ── 알림: 내 알림(잔액·다가오는 지출·월 목표) + M0NEY FL0W 소식 ─────────────
   // 읽음 표시는 이 기기에만 남겨요(알림 id만 저장, 금액·내역은 저장하지 않음).
   const NEWS = [
@@ -2583,7 +2626,7 @@
   }
   function lock(reason) {
     keyMeta = { it: KDF_OLD, sk: 0 }; pinStrong = false; currentNameKey = null; $d('pwForm').hidden = true; ['pwOld', 'pwNew', 'pwNew2'].forEach(id => { $d(id).value = ''; });
-    document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; stEditing = false; if ($d('notiSheet').open) $d('notiSheet').close(); ['stName', 'stAmount', 'stBase'].forEach(id => { $d(id).value = ''; }); $d('setTitle').value = '';
+    document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; stEditing = false; applyTheme('blue'); if ($d('notiSheet').open) $d('notiSheet').close(); ['stName', 'stAmount', 'stBase'].forEach(id => { $d(id).value = ''; }); $d('setTitle').value = '';
     closeGuide();
     if (dialog.open) dialog.close();
     if (dayDialog.open) dayDialog.close();

@@ -279,6 +279,12 @@
     .fc-plus{display:block;text-align:right;font-size:12.5px;font-weight:700;color:#1f8a55}
     .fc-meta{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:#657fa1}
     .cat-del.cat-lock{font-size:12px;opacity:.75;filter:grayscale(.3)}.cat-del.cat-lock:hover{opacity:1}
+    .set-theme{display:grid;gap:10px;padding:14px 0;border-top:1px solid #eef3fb}.set-theme>span b{display:block;font-size:14px}.set-theme>span small{display:block;margin-top:3px;font-size:12.5px;color:#7d93b2;line-height:1.5}
+    .theme-sw{display:flex;flex-wrap:wrap;gap:10px}
+    .theme-sw button{display:grid;justify-items:center;gap:4px;border:0;background:none;padding:0;font:inherit;font-size:11.5px;font-weight:600;color:#657fa1;cursor:pointer;min-width:44px}
+    .theme-sw i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7);display:grid;place-items:center;color:#fff;font-style:normal;font-size:16px;font-weight:800}
+    .theme-sw button[aria-checked=true] i{outline:3px solid currentColor;outline-offset:2px}
+    .theme-sw button[aria-checked=true]{color:#142c52}
     .noti-btn{position:relative;flex:none;width:40px;height:40px;padding:4px;border:1px solid #d5e2f4;border-radius:50%;background:#fff;cursor:pointer;display:grid;place-items:center}
     .noti-btn img{width:28px;height:28px;display:block;object-fit:contain}
     .noti-btn:hover img{animation:bellRing .6s ease}
@@ -441,7 +447,7 @@
     .bpop h2{margin:10px 0 8px;font-size:20px;letter-spacing:-.04em;color:#142c52}.bpop p{margin:0;font-size:14px;line-height:1.7;color:#4c6489;word-break:keep-all}.bpop p b{color:#142c52}
     .bpop-bar{height:10px;border-radius:99px;background:#edf3fc;margin:16px 0 18px;overflow:hidden}.bpop-bar i{display:block;height:100%;border-radius:99px;background:#8fb8f5}.bpop.lgreen .bpop-bar i{background:#8fd6a8}.bpop.l60 .bpop-bar i{background:#f7c97e}.bpop.l80 .bpop-bar i{background:#f5a280}.bpop.l100 .bpop-bar i{background:#f08c8f}.bpop.lgreen .bpop-icon{background:#e6f7ec}.bpop.lgreen .bpop-pct{background:#e6f7ec;color:#2e8a52}
     .bpop-nav{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
-    .sg-bar i{background:repeating-linear-gradient(135deg,#f8e27a 0 6px,#fcefb0 6px 12px)}.sg-bar i.sg-plan{background:#fff7d1}.sg-bar.done i{background:#FAE100}.bpop.sgdone .bpop-bar i{background:#FAE100}.bpop.sgdone .bpop-icon{background:#fff9cc}.bpop.sgdone .bpop-pct{background:#fff6b8;color:#8a6d00}.sg-bar.done i.sg-plan{display:none}
+    .sg-bar i{background:repeating-linear-gradient(135deg,#7fb0ff 0 6px,#b5d1ff 6px 12px)}.sg-bar i.sg-plan{background:#e3eeff}.sg-bar.done i{background:#1975ff}.bpop.sgdone .bpop-bar i{background:#FAE100}.bpop.sgdone .bpop-icon{background:#fff9cc}.bpop.sgdone .bpop-pct{background:#fff6b8;color:#8a6d00}.sg-bar.done i.sg-plan{display:none}
     .bg-note .done{color:#8a6d00;font-weight:700}.sg-foot{margin:12px 0 0;font-size:12px;line-height:1.6;color:#8aa0bf;word-break:keep-all}
     .cat-card .category-list{border-top:1px solid #e5edf9}.cat-card .category,.cat-card .category-head{grid-template-columns:minmax(0,1fr) 24px!important}.cat-card .category{cursor:default}.cat-card .category:hover .name{color:inherit}
     .settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}.set-card{padding:24px 26px}.set-card h2{margin:0 0 12px;font-size:18px;letter-spacing:-.04em}.set-wide{grid-column:1/-1}.set-h .plan-help{margin:0 0 14px}
@@ -721,6 +727,8 @@
         </section>
         <section class="card set-card"><h2>✨ 화면</h2>
           <form class="set-title" id="setTitleForm"><label class="loan-input"><span>맨 위 제목</span><input id="setTitle" type="text" maxlength="30" autocomplete="off" aria-label="맨 위 제목"></label><div class="loan-actions"><button type="button" class="loan-btn" id="setTitleReset">기본으로</button><button type="submit" class="loan-btn solid">저장</button></div><p class="loan-saved" id="setTitleSaved" role="status" hidden>저장했어요 ✓</p></form>
+          <div class="set-theme"><span><b>🎨 포인트 색</b><small>버튼·카드·막대그래프 등 앱의 강조 색을 바꿔요. 이 이름의 모든 기기에 같이 적용돼요.</small></span>
+            <div class="theme-sw" id="themeSw" role="radiogroup" aria-label="포인트 색"></div></div>
           <div class="set-row"><span><b>사용설명서</b><small>처음 안내를 다시 볼 수 있어요.</small></span><button type="button" class="loan-btn" id="setGuide">다시 보기</button></div>
         </section>
       </div></section>
@@ -836,6 +844,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=7a6c2cb3f0"></script>
+  <script src="app.js?v=a4a50de8ea"></script>
 </body>
 </html>
