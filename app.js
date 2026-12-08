@@ -1027,22 +1027,24 @@
     save(); render(); $d('planSetSaved').hidden = false; clearTimeout(planSetTimer); planSetTimer = setTimeout(() => { $d('planSetSaved').hidden = true; }, 2200);
   });
   $d('bufferAmount').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $d('planSetSave').click(); } });
-  // ── 목표 저축 달성 예상 ─────────────────────────
-  // data.saveTarget = { amount, name?, base? }. 모은 돈 = 기록 전에 모아 둔 돈 + 오늘까지의 저축(isSavingItem) 합계.
-  // 매달 모으는 돈 = 최근 3개월(이번 달 제외) 평균. 다음 달 자동이체·반복 저축 예정이 더 크면 그 금액. 이번 달 남은 예정 저축은 이번 달에 더해요.
+  // ── 목표 금액 도달 예상 ─────────────────────────
+  // data.saveTarget = { amount, name?, base? }. base = 지금 모아 둔 돈(직접 입력).
+  // 이번 달 남는 돈 = 이번 달 수입(예정 포함) − 이번 달 지출(오늘까지 쓴 돈 + 남은 날 예상). 적금 입금·소비분류 ‘저축’·‘적금’·합계 제외 내역은 빼요.
+  // 남은 날 예상은 ‘다음 달엔 얼마 남을까?’와 같은 최근 30일 하루 평균(고정 지출·대출 포함)이에요. 이 금액이 매달 그대로 남는다고 보고 도달 시기를 계산해요.
   function saveTargetNow() {
     const g = data && data.saveTarget, goal = g && Number(g.amount) > 0 ? Number(g.amount) : 0; if (!goal) return null;
-    const t = todayKey(), ym = t.slice(0, 7), sum = list => list.filter(isSavingItem).reduce((a, it) => a + Number(it.amount), 0);
-    const starts = [...data.entries.map(e => e.date), ...data.savingAccts.filter(a => a.start).map(a => a.start + '-01'), ...data.recurring.filter(r => r.start).map(r => r.start + '-01')];
-    const first = starts.length ? starts.reduce((m, d) => (d < m ? d : m)) : t;
-    const base = Number(g.base) || 0, saved = base + (first <= t ? sum(itemsBetween(first, t)) : 0);
-    const plannedNow = t < `${ym}-${pad(lastDayOf(ym))}` ? sum(itemsBetween(addDays(t, 1), `${ym}-${pad(lastDayOf(ym))}`)) : 0;
-    const last3 = [1, 2, 3].map(i => sum(monthItems(addMonths(ym, -i)))), avg = last3.reduce((a, b) => a + b, 0) / 3, nextPlan = sum(monthItems(addMonths(ym, 1)));
-    const monthly = Math.max(avg, nextPlan), left = goal - saved, after = left - plannedNow;
+    const t = todayKey(), ym = t.slice(0, 7), from = `${ym}-01`, end = `${ym}-${pad(lastDayOf(ym))}`;
+    const isSpend = it => it.kind === 'expense' && !it.noSum && !it.sim && !isSavingItem(it);
+    const outOf = list => list.filter(isSpend).reduce((a, it) => a + Math.max(0, -netOf(it)), 0);
+    const income = itemsBetween(from, end).filter(it => it.kind === 'income' && !it.sim).reduce((a, it) => a + Number(it.amount), 0);
+    const first = data.entries.reduce((m, e) => (!m || e.date < m ? e.date : m), null) || t;
+    const pFrom = [addDays(t, -30), first].sort().pop(), n = Math.max(1, daysBetween(pFrom, t));
+    const pace = outOf(itemsBetween(pFrom, addDays(t, -1))) / n, spentSoFar = outOf(itemsBetween(from, t)), todaySpent = outOf(itemsBetween(t, t));
+    const restSpend = Math.max(0, pace - todaySpent) + pace * daysBetween(t, end), spend = spentSoFar + restSpend;
+    const monthly = Math.round((income - spend) / 1000) * 1000, base = Number(g.base) || 0, left = goal - base;
     let when = null, months = 0;
-    if (left > 0 && after <= 0) when = ym;
-    else if (left > 0 && monthly > 0) { months = Math.ceil(after / monthly); when = addMonths(ym, months); }
-    return { goal, name: (g.name || '').trim(), base, saved, plannedNow, avg, nextPlan, monthly: Math.round(monthly / 1000) * 1000, left, when, months, pct: saved / goal * 100 };
+    if (left > 0 && monthly > 0) { months = Math.ceil(left / monthly); when = addMonths(ym, months - 1); }
+    return { goal, name: (g.name || '').trim(), base, saved: base, income, spend: Math.round(spend / 1000) * 1000, monthly, left, when, months, pct: base / goal * 100 };
   }
   let stEditing = false;
   function renderSaveTarget() {
@@ -1052,14 +1054,13 @@
     if (editing && !$d('stForm').contains(document.activeElement)) { const g = data.saveTarget || {}; $d('stName').value = g.name || ''; $d('stAmount').value = g.amount ? Number(g.amount).toLocaleString('ko-KR') : ''; $d('stBase').value = g.base ? Number(g.base).toLocaleString('ko-KR') : ''; }
     if (!n) return;
     const amt = v => `<b class="amt" tabindex="0" role="button">${escapeHtml(money(v))}</b>`, ymTxt = ym => `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`, done = n.left <= 0;
-    $d('stSavedLabel').textContent = `지금까지 모은 돈 · ${Math.floor(n.pct)}%`; $d('stGoalLabel').textContent = n.name ? `목표 · ${n.name}` : '목표';
+    $d('stSavedLabel').textContent = `지금 모아 둔 돈 · ${Math.floor(n.pct)}%`; $d('stGoalLabel').textContent = n.name ? `목표 · ${n.name}` : '목표';
     $d('stSaved').textContent = money(n.saved); $d('stGoal').textContent = money(n.goal);
     const bar = $d('stBar'); bar.classList.toggle('done', done); bar.setAttribute('aria-label', `목표의 ${Math.floor(n.pct)}% 모음`); $d('stFill').style.width = Math.min(100, n.pct) + '%';
-    const why = n.monthly ? ` <span class="st-why">· ${n.nextPlan > n.avg ? '다음 달 예정 저축 기준' : '최근 3개월 평균 기준'}</span>` : '';
-    $d('stNote').innerHTML = done ? `<span class="done">🎉 목표 달성!</span>` + (n.saved > n.goal ? ` 목표보다 ${amt(n.saved - n.goal)} 더 모았어요` : ' 목표만큼 모았어요')
-      : n.when && n.months === 0 ? `이번 달 예정 저축 ${amt(n.plannedNow)}까지 넣으면 <b>${ymTxt(n.when)}</b>에 달성해요 🎉`
-      : n.when ? `남은 ${amt(n.left)} · 매달 약 ${amt(n.monthly)}씩 모으면 <b>${ymTxt(n.when)}</b>에 달성해요 (앞으로 ${n.months}개월)${why}`
-      : `남은 ${amt(n.left)} · 최근 3개월 저축 기록이 없어서 달성 시기를 계산할 수 없어요. ‘적금’ 내역이나 적금 자동이체를 기록해 보세요.`;
+    const basis = `<span class="st-why">이번 달 수입 ${escapeHtml(money(n.income))} − 지출 예상 ${escapeHtml(money(n.spend))}</span>`;
+    $d('stNote').innerHTML = done ? `<span class="done">🎉 목표 달성!</span>` + (n.base > n.goal ? ` 목표보다 ${amt(n.base - n.goal)} 더 모았어요` : ' 목표만큼 모았어요')
+      : n.when ? `이번 달처럼 매달 약 ${amt(n.monthly)}씩 남기면 <b>${ymTxt(n.when)}</b>${n.months === 1 ? ' 말' : ''}에 목표에 닿아요 (앞으로 ${n.months}개월)<br>${basis}`
+      : `이번 달은 남는 돈이 없어요 (약 ${amt(n.monthly)}). 지출을 줄이거나 수입을 기록하면 도달 시기를 알려 드려요.<br>${basis}`;
   }
   bindMoneyInput($d('stAmount'), false); bindMoneyInput($d('stBase'), false);
   $d('stEdit').onclick = () => { stEditing = true; renderSaveTarget(); $d('stAmount').focus(); };
