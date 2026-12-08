@@ -2214,12 +2214,11 @@
 
   const gate = document.getElementById('gate'), shell = document.querySelector('.shell'), gateForm = document.getElementById('gateForm');
   // ── 포인트 색(테마) ─────────────────────────
-  // 화면의 강조 파랑 계열(채도 높은 파랑·하늘색)만 골라 색상(hue)을 바꿔요. 글자 남색·배경·빨강/초록 같은 의미 색은 그대로예요.
-  // sat·dark: 밝은 색(초록·민트·주황)은 흰 글씨가 잘 보이게 채도와 진하기를 조금 낮춰요(연한 배경 톤은 그대로).
-  // 빨주노초파남보 파스텔 톤. 기본 파랑은 그대로예요. 흰 글씨가 읽히도록 진한 부분은 살짝 어둡게, 연한 배경 톤은 부드럽게 바꿔요.
-  const THEMES = [{ id: 'red', name: '빨강', h: 352, sat: .62, dark: .98 }, { id: 'orange', name: '주황', h: 24, sat: .72, dark: .92 }, { id: 'yellow', name: '노랑', h: 42, sat: .78, dark: .82 },
-    { id: 'green', name: '초록', h: 145, sat: .48, dark: .82 }, { id: 'blue', name: '파랑', h: null }, { id: 'indigo', name: '남색', h: 232, sat: .55, dark: .9 }, { id: 'violet', name: '보라', h: 272, sat: .55, dark: .98 }];
-  const themeHex = (t, hex) => { const [, s0, l] = hexToHsl(hex); return hslToHex(t.h, Math.min(1, s0 * t.sat), l < .8 ? l * t.dark : l); };
+  // 기본(지금의 파랑) + 빨주노초파남보 파스텔 7가지. CSS의 강조 파랑(채도 높은 파랑 계열)만 골라 바꿔요.
+  // 배경·테두리·그림자 → 파스텔 색(원래가 연한 톤이면 더 연하게), 글자색 → 같은 색 계열의 진한 색(읽히도록),
+  // 강조 배경 위의 흰 글씨 → 남색 글씨(파스텔 위에서 잘 보이게). 남색 글자·배경·빨강/초록 같은 의미 색은 그대로예요.
+  const THEMES = [{ id: 'blue', name: '기본', p: '#1975ff', base: true }, { id: 'red', name: '빨강', p: '#ffc4dc' }, { id: 'orange', name: '주황', p: '#ffc79b' },
+    { id: 'yellow', name: '노랑', p: '#ffe98a' }, { id: 'green', name: '초록', p: '#c8f59a' }, { id: 'sky', name: '파랑', p: '#b4d0ff' }, { id: 'indigo', name: '남색', p: '#91a3ff' }, { id: 'violet', name: '보라', p: '#a97fcb' }];
   const themeStyle = document.querySelector('head style'), THEME_ORIG = themeStyle ? themeStyle.textContent : '';
   const themeMeta = document.querySelector('meta[name="theme-color"]'), THEME_META_ORIG = themeMeta ? themeMeta.getAttribute('content') : '';
   function hexToHsl(h) {
@@ -2227,27 +2226,50 @@
     if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); let hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; if (hh < 0) hh += 360; return [hh, s, l];
   }
   function hslToHex(h, s, l) {
+    s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l));
     const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
     const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
     return '#' + [r, g, b].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
   }
   const isAccent = ([h, s, l]) => h >= 200 && h <= 232 && s >= 0.7 && l >= 0.3 && l <= 0.965;
+  // 배경용: 원래 밝기 0.55(기본 파랑)를 파스텔 색에 맞추고, 더 연한 톤은 흰색 쪽으로, 더 진한 톤은 살짝 진하게.
+  function pastelBg(t, l0) {
+    const [h, s, pl] = hexToHsl(t.p);
+    const l = l0 >= 0.55 ? pl + (l0 - 0.55) / (0.97 - 0.55) * (0.975 - pl) : pl - (0.55 - l0) * 0.7;
+    return hslToHex(h, s, l);
+  }
+  const pastelInk = t => { const [h, s] = hexToHsl(t.p); return hslToHex(h, Math.min(0.62, s), 0.36); };
+  const TEXT_PROPS = /^(color|fill|stroke|caret-color|text-decoration-color|-webkit-text-fill-color|accent-color)$/;
+  function themedCss(t) {
+    const ink = pastelInk(t), cache = new Map();
+    const swap = (val, text) => val.replace(/#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?(?![0-9a-fA-F])/g, (m, hex, alpha) => {
+      const k = hex.toLowerCase(), hsl = hexToHsl('#' + k); if (!isAccent(hsl)) return m;
+      const key = (text ? 't' : 'b') + k; if (!cache.has(key)) cache.set(key, text ? (hsl[2] > 0.8 ? pastelBg(t, hsl[2]) : ink) : pastelBg(t, hsl[2]));
+      return cache.get(key) + (alpha || '');
+    });
+    return THEME_ORIG.replace(/([^{}]+)\{([^{}]*)\}/g, (all, sel, body) => {
+      let accentBg = false;
+      const decls = body.replace(/(^|;)(\s*)([a-zA-Z-]+)(\s*:)([^;]*)/g, (m, sep, sp, prop, colon, val) => {
+        const text = TEXT_PROPS.test(prop.trim().toLowerCase()), nv = swap(val, text);
+        if (!text && nv !== val && /^background/i.test(prop.trim())) accentBg = true;
+        return sep + sp + prop + colon + nv;
+      });
+      const out = accentBg ? decls.replace(/(^|;)(\s*color\s*:\s*)(#fff(?:fff)?|white)\b/gi, '$1$2#142c52') : decls;
+      return sel + '{' + out + '}';
+    });
+  }
   function applyTheme(id) {
     const t = THEMES.find(x => x.id === id) || THEMES[0];
     document.documentElement.dataset.theme = t.id;
     if (!themeStyle) return;
-    if (t.h == null) { if (themeStyle.textContent !== THEME_ORIG) themeStyle.textContent = THEME_ORIG; if (themeMeta) themeMeta.setAttribute('content', THEME_META_ORIG); return; }
-    const map = new Map();
-    themeStyle.textContent = THEME_ORIG.replace(/#([0-9a-fA-F]{6})(?![0-9a-fA-F])/g, (m, hex) => {
-      const k = hex.toLowerCase(); if (map.has(k)) return map.get(k);
-      const hsl = hexToHsl('#' + k), out = isAccent(hsl) ? themeHex(t, '#' + k) : m; map.set(k, out); return out;
-    });
-    if (themeMeta) themeMeta.setAttribute('content', themeHex(t, '#1975ff'));
+    if (t.base) { if (themeStyle.textContent !== THEME_ORIG) themeStyle.textContent = THEME_ORIG; if (themeMeta) themeMeta.setAttribute('content', THEME_META_ORIG); return; }
+    themeStyle.textContent = themedCss(t);
+    if (themeMeta) themeMeta.setAttribute('content', t.p);
   }
   function renderThemeSw() {
     const box = $d('themeSw'); if (!box) return;
     const cur = (data && data.settings && data.settings.theme) || 'blue';
-    if (!box.childElementCount) box.innerHTML = THEMES.map(t => `<button type="button" role="radio" data-theme="${t.id}" aria-checked="false"><i style="background:${t.h == null ? '#1975ff' : themeHex(t, '#1975ff')}" aria-hidden="true"></i>${t.name}</button>`).join('');
+    if (!box.childElementCount) box.innerHTML = THEMES.map(t => `<button type="button" role="radio" data-theme="${t.id}" aria-checked="false"><i style="background:${t.p}" aria-hidden="true"></i>${t.name}</button>`).join('');
     box.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.theme === cur)));
   }
   $d('themeSw').addEventListener('click', e => {
