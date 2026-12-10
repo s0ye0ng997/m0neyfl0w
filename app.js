@@ -933,20 +933,22 @@
   function todayBudget() {
     if (!data || !hasBasis()) return null;
     const t = todayKey(), end = cycleRange(cycleOf(t)).to, days = daysBetween(t, end) + 1, buffer = bufferOf();
-    const spent = itemsBetween(t, t).filter(it => it.kind === 'expense' && !it.sim).reduce((a, it) => a + Math.max(0, -netOf(it)), 0);
+    // 오늘 나간 고정 지출(매달 반복)은 ‘오늘 쓴 돈’이 아니라 이미 정해진 돈으로 봐요: 잔액에서 빠진 채로 두고 하루 몫에서도 빼지 않아요.
+    const todayEx = itemsBetween(t, t).filter(it => it.kind === 'expense' && !it.sim), outOf = list => list.reduce((a, it) => a + Math.max(0, -netOf(it)), 0);
+    const spent = outOf(todayEx.filter(it => !it.rec)), fixedToday = outOf(todayEx.filter(it => it.rec));
     const bals = balancesBetween(t, end); let minK = t, min = Infinity; bals.forEach((v, k) => { if (v < min) { min = v; minK = k; } });
     const minEx = min + spent, perDay = Math.max(0, Math.floor((minEx - buffer) / days / 100) * 100);
-    return { t, end, days, buffer, spent, minK, minEx, perDay, left: perDay - spent, start: balanceAt(addDays(t, -1)), nextPay: addDays(end, 1), paySet: !!(data.plan && data.plan.payday) };
+    return { t, end, days, buffer, spent, fixedToday, minK, minEx, perDay, left: perDay - spent, start: balanceAt(addDays(t, -1)), nextPay: addDays(end, 1), paySet: !!(data.plan && data.plan.payday) };
   }
   // 목표 기준: 월 목표 사용금액에서 어제까지 쓴 돈과 남은 예정 지출(고정지출·미리 적은 지출)을 빼고 남은 날(오늘 포함)로 나눠요. 홈의 월 목표 카드와 같은 숫자예요.
   const todayMode = () => data && data.plan && data.plan.todayBasis === 'goal' ? 'goal' : 'balance';
   function goalBudget() {
     const n = data && budgetNow(); if (!n) return null;
     const t = todayKey(), sumOf = list => list.reduce((a, it) => a + Number(it.amount), 0);
-    const spent = sumOf(expensesBetween(t, t).filter(it => !it.sim)), simToday = sumOf(expensesBetween(t, t).filter(it => it.sim));
-    const before = sumOf(expensesBetween(n.r.from, addDays(t, -1))), upcoming = (t < n.r.to ? sumOf(expensesBetween(addDays(t, 1), n.r.to)) : 0) + simToday, days = Math.max(1, n.daysLeft);
+    const todayEx = expensesBetween(t, t), spent = sumOf(todayEx.filter(it => !it.sim && !it.rec)), fixedToday = sumOf(todayEx.filter(it => !it.sim && it.rec)), simToday = sumOf(todayEx.filter(it => it.sim));
+    const before = sumOf(expensesBetween(n.r.from, addDays(t, -1))), upcoming = (t < n.r.to ? sumOf(expensesBetween(addDays(t, 1), n.r.to)) : 0) + simToday + fixedToday, days = Math.max(1, n.daysLeft);
     const perDay = Math.max(0, Math.floor((n.goal - before - upcoming) / days / 100) * 100);
-    return { t, mode: 'goal', goal: n.goal, before, upcoming, spent, days, perDay, left: perDay - spent, end: n.r.to, label: n.label };
+    return { t, mode: 'goal', goal: n.goal, before, upcoming, spent, fixedToday, days, perDay, left: perDay - spent, end: n.r.to, label: n.label };
   }
   const todayView = () => todayMode() === 'goal' ? goalBudget() : todayBudget();
   function renderToday() {
@@ -962,7 +964,7 @@
     const tight = b.perDay <= 0;
     box.className = 'today-card' + (tight ? ' tight' : '');
     const big = tight ? '0원' : money(Math.max(0, b.left));
-    const sub = tight ? `${dayLabel(b.minK)}에 잔액이 가장 적어져요${b.buffer ? ' (남겨 둘 돈 포함)' : ''}` : `하루 권장 <b>${am(money(b.perDay))}</b> · 오늘 쓴 돈 <b>${am(money(b.spent))}</b>`;
+    const sub = tight ? `${dayLabel(b.minK)}에 잔액이 가장 적어져요${b.buffer ? ' (남겨 둘 돈 포함)' : ''}` : `하루 권장 <b>${am(money(b.perDay))}</b> · 오늘 쓴 돈 <b>${am(money(b.spent))}</b>${b.fixedToday ? ` · 오늘 고정 지출 ${am(money(b.fixedToday))}은 따로 빼 뒀어요` : ''}`;
     const over = tight ? `<p class="tc-over">월급날 전까지 여유가 없어요. 꼭 필요한 지출만 해 주세요.</p>` : b.left < 0 ? `<p class="tc-over">오늘 권장액보다 ${am(money(-b.left))} 더 썼어요. 내일부터 하루 권장액이 조금 줄어요.</p>` : '';
     box.innerHTML = `<div class="tc-top"><p class="tc-label" id="todayLabel">${tight ? '🟡 ' : ''}오늘 쓸 수 있는 돈 · 잔액 기준</p><span class="tc-dday">${escapeHtml(ddTxt)}</span></div>
       <b class="tc-big">${am(big)}</b><p class="tc-sub">${sub}</p>${over}
@@ -984,14 +986,14 @@
     const tight = b.perDay <= 0;
     box.className = 'today-card' + (tight ? ' tight' : '');
     const big = tight ? '0원' : money(Math.max(0, b.left));
-    const sub = tight ? `이번 목표(${escapeHtml(money(b.goal))})를 이미 다 썼어요` : `하루 권장 <b>${am(money(b.perDay))}</b> · 오늘 쓴 돈 <b>${am(money(b.spent))}</b>`;
+    const sub = tight ? `이번 목표(${escapeHtml(money(b.goal))})를 이미 다 썼어요` : `하루 권장 <b>${am(money(b.perDay))}</b> · 오늘 쓴 돈 <b>${am(money(b.spent))}</b>${b.fixedToday ? ` · 오늘 고정 지출 ${am(money(b.fixedToday))}은 따로 빼 뒀어요` : ''}`;
     const over = tight ? `<p class="tc-over">목표를 넘었어요. 남은 기간은 꼭 필요한 지출만 해 주세요.</p>` : b.left < 0 ? `<p class="tc-over">오늘 권장액보다 ${am(money(-b.left))} 더 썼어요. 내일부터 하루 권장액이 조금 줄어요.</p>` : '';
     box.innerHTML = `<div class="tc-top"><p class="tc-label" id="todayLabel">${tight ? '🟡 ' : ''}오늘 쓸 수 있는 돈 · 목표 기준</p><span class="tc-dday">${escapeHtml(`${dayLabel(b.end)}까지 ${b.days}일`)}</span></div>
       <b class="tc-big">${am(big)}</b><p class="tc-sub">${sub}</p>${over}
       <div class="tc-acts"><details class="tc-why"><summary>계산 근거 보기</summary><div class="tc-rows">
         <div class="tc-row"><span>월 목표 사용금액 (${escapeHtml(b.label)})</span><b>${am(money(b.goal))}</b></div>
         <div class="tc-row"><span>어제까지 쓴 돈</span><b>−${am(money(b.before))}</b></div>
-        <div class="tc-row"><span>${escapeHtml(dayLabel(b.end))}까지 예정 지출</span><b>−${am(money(b.upcoming))}</b></div>
+        <div class="tc-row"><span>${b.fixedToday ? '오늘 고정 지출 + ' : ''}${escapeHtml(dayLabel(b.end))}까지 예정 지출</span><b>−${am(money(b.upcoming))}</b></div>
         <div class="tc-row"><span>남은 날 (오늘 포함)</span><b>${b.days}일</b></div>
         <div class="tc-row eq"><span>하루 권장액</span><b>${am(money(b.perDay))}</b></div>
       </div><p class="tc-note">예정 지출은 고정 지출과 달력에 미리 적은 지출이에요. 통장 잔액 기준은 자금 계획 → 계산 기준에서 고를 수 있어요.</p></details><button type="button" class="tc-buy" data-buy>🛒 이거 사도 될까?</button></div>`;
