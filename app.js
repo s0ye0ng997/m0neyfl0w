@@ -1372,7 +1372,7 @@
     if (v && v !== DEFAULT_TITLE) data.title = v; else delete data.title; save(); render(); flashSaved('setTitleSaved');
   });
   $d('setTitleReset').addEventListener('click', () => { if (!data) return; delete data.title; $d('setTitle').value = ''; save(); render(); flashSaved('setTitleSaved'); });
-  $d('setGuide').addEventListener('click', () => $d('guideOpen').click());
+  $d('setGuide').addEventListener('click', () => startTour(($('userName').textContent || '').replace(/님$/, ''), true));
   // ── 🔔 푸시 알림: 기록 리마인더·월급날·결제일 (서버: supabase/push.sql, 보내기: supabase/functions/send-push) ──
   // 서버에는 내역을 보내지 않아요. 이 기기에서 앞으로 90일 안의 월급날·결제일 ‘날짜’만 계산해 보내고,
   // 기기마다 무작위 토큰을 만들어 이 기기에만 둬요(서버에는 해시만). 그래서 카카오 계정과 묶이지 않아요.
@@ -2282,6 +2282,7 @@
   // ── 알림: 내 알림(잔액·다가오는 지출·월 목표) + M0NEY FL0W 소식 ─────────────
   // 읽음 표시는 이 기기에만 남겨요(알림 id만 저장, 금액·내역은 저장하지 않음).
   const NEWS = [
+    { id: 'n-20261211-tour', date: '2026-12-11', icon: '💙', title: '뮤숭이와 둘러보기', body: '뮤숭이가 화면을 하나씩 짚으며 M0NEY FL0W를 소개해 드려요. 설정 → 사용설명서에서 다시 볼 수 있어요.', tab: 'tab-settings', box: 'setGuide' },
     { id: 'n-20261208-theme', date: '2026-12-08', icon: '🎨', title: '포인트 색을 골라요', body: '설정 → 화면에서 기본 파랑이나 빨주노초파남보 파스텔 중 마음에 드는 색으로 앱을 꾸밀 수 있어요.', tab: 'tab-settings', box: 'themeSw' },
     { id: 'n-20261208-steps', date: '2026-12-08', icon: '🔔', title: '목표 알림 · 달성 축하포', body: '지출 목표 30·50·80%를 넘으면 경고, 목표 금액을 30·50·80% 모으면 축하 알림을 드려요. 100% 모으면 축하포가 터져요!', tab: 'tab-plan', box: 'stBox' },
     { id: 'n-20261208-target', date: '2026-12-08', icon: '🏁', title: '목표 금액, 언제 모을까?', body: '자금 계획에서 목표 금액을 정하면 이번 달처럼 남길 때 언제 닿는지 알려 드려요.', tab: 'tab-plan', box: 'stBox' },
@@ -2564,11 +2565,85 @@
   }
   function closeGuide() { guide.el.hidden = true; clearTimeout(guide.timer); }
   function maybeGuide(name) {
+    // 처음 로그인(이 이름으로 아직 둘러보기를 안 했으면): 뮤숭이와 함께 둘러보기. 예전 사용설명서는 띄우지 않아요.
+    if (data && !data.tourDone) { try { const g = JSON.parse(localStorage.getItem('money-flow-guide') || '{}') || {}; g[name] = 1; localStorage.setItem('money-flow-guide', JSON.stringify(g)); } catch {} startTour(name, false); return; }
     let seen = {}; try { seen = JSON.parse(localStorage.getItem('money-flow-guide') || '{}') || {}; } catch {}
     if (seen[name]) return;
     seen[name] = 1; try { localStorage.setItem('money-flow-guide', JSON.stringify(seen)); } catch {}
     const go = () => { if (shell.hidden) return; if (!$('welcome').hidden) { guide.timer = setTimeout(go, 250); return; } openGuide(name); };
     clearTimeout(guide.timer); guide.timer = setTimeout(go, 300);
+  }
+  // ── 뮤숭이와 함께 둘러보기 ─────────────────────────
+  // 실제 화면 위에서 한 곳씩 밝게 비추고(스포트라이트) 뮤숭이가 말풍선으로 설명해요. 내역은 건드리지 않아요.
+  // 끝까지 보거나 건너뛰면 data.tourDone(기기 간 동기화). ‘나중에’는 이번 접속에서만 닫아요.
+  const tour = { el: null, i: 0, steps: [], name: '', timer: null };
+  const tourMobile = () => matchMedia('(max-width:700px)').matches;
+  function tourSteps(name) {
+    const m = tourMobile();
+    return [
+      { intro: true, html: `<b>${escapeHtml(name)}님 안녕하세요!</b><br>저는 뮤숭이에요.<br>M0NEY FL0W를 소개해 드릴게요💙` },
+      { sel: '#todayCard', html: '<b>오늘 쓸 수 있는 돈</b>이에요. 월급날까지 하루에 얼마씩 써도 괜찮은지 알려 드려요. ‘이거 사도 될까?’로 사기 전에 미리 따져 볼 수도 있어요.' },
+      m ? { sel: '#bnAdd', html: '<b>＋ 기록</b> 버튼이에요. 금액과 분류만 고르면 바로 기록돼요. 영수증 사진으로 채울 수도 있어요.' }
+        : { sel: '.calendar-card .day.today', html: '날짜 칸을 누르면 <b>내역을 바로 기록</b>할 수 있어요. 영수증 사진으로 채울 수도 있어요.' },
+      { sel: '.calendar-card .card-heading', html: '<b>달력</b>이에요. 날짜를 누르면 그날 내역이 보이고, 위의 ‹ › 로 달을 바꿀 수 있어요. 앞으로 나갈 돈도 미리 적어 두면 잔액을 예상해 드려요.' },
+      { sel: '#notiBtn', html: '<b>알림</b>이에요. 잔액이 부족해지거나 목표에 가까워지면, 그리고 새 소식이 생기면 여기로 알려 드려요.' },
+      { sel: m ? '[data-go=plan]' : '#tab-plan', html: '<b>자금 계획</b>에서 월급일·목표 금액을 정해 두면 계산이 더 정확해져요. 다음 달에 얼마나 남을지도 볼 수 있어요.' },
+      { sel: m ? '[data-go=more]' : '#tab-settings', html: m ? '<b>더보기</b>에서 적금·대출·설정을 열 수 있어요. 설정에서 포인트 색도 바꿀 수 있어요🎨' : '<b>설정</b>에서 포인트 색·알림·보안을 바꿀 수 있어요🎨' },
+      { outro: true, html: `준비 끝! 이제 첫 기록을 남겨 볼까요?<br><small>설정 → 사용설명서에서 언제든 다시 볼 수 있어요.</small>` },
+    ];
+  }
+  function startTour(name, now) {
+    clearTimeout(tour.timer);
+    const go = (tries = 0) => {
+      if (!data || shell.hidden || (!now && data.tourDone)) return;
+      const busy = !$('welcome').hidden || !$d('budgetPop').hidden || !$('guide').hidden || document.querySelector('dialog[open]');
+      if (busy) { if (tries < 240) tour.timer = setTimeout(() => go(tries + 1), 400); return; }
+      tour.name = name; tour.steps = tourSteps(name); tour.i = 0;
+      if (!tour.el) {
+        tour.el = document.createElement('div'); tour.el.className = 'tour'; tour.el.setAttribute('role', 'dialog'); tour.el.setAttribute('aria-modal', 'true'); tour.el.setAttribute('aria-label', '뮤숭이와 둘러보기');
+        tour.el.innerHTML = '<div class="tour-dim"></div><div class="tour-spot" aria-hidden="true"></div><div class="tour-card"><img class="tour-mascot" src="mascot.webp" alt="뮤숭이" width="96" height="95"><div class="tour-bubble"><p class="tour-text" aria-live="polite"></p><div class="tour-foot"><span class="tour-step"></span><button type="button" class="tour-skip"></button><button type="button" class="tour-next"></button></div></div></div>';
+        document.body.appendChild(tour.el);
+        tour.el.querySelector('.tour-skip').onclick = () => endTour(tour.steps[tour.i].intro ? 'later' : 'done');
+        tour.el.querySelector('.tour-next').onclick = () => tourGo(tour.i + 1);
+        tour.el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); endTour(tour.steps[tour.i].intro ? 'later' : 'done'); } });
+        let raf = 0; const re = () => { if (tour.el && !tour.el.hidden && !raf) raf = requestAnimationFrame(() => { raf = 0; tourPlace(); }); };
+        addEventListener('resize', re); addEventListener('scroll', re, { passive: true });
+      }
+      tour.el.hidden = false; document.body.classList.add('touring'); tourGo(0);
+    };
+    tour.timer = setTimeout(go, now ? 0 : 500);
+  }
+  function tourTarget(st) { if (!st.sel) return null; const el = document.querySelector(st.sel); return el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' ? el : null; }
+  function tourGo(i) {
+    if (tour.steps[tour.i] && tour.steps[tour.i].outro && i > tour.i) return endTour('finish');
+    while (i < tour.steps.length && !tour.steps[i].intro && !tour.steps[i].outro && !tourTarget(tour.steps[i])) i++; // 지금 화면에 없는 곳은 건너뛰어요
+    if (i >= tour.steps.length) return endTour('done');
+    tour.i = i; const st = tour.steps[i], el = tourTarget(st), real = tour.steps.filter(x => !x.intro && !x.outro).length, n = tour.steps.slice(0, i + 1).filter(x => !x.intro && !x.outro).length;
+    tour.el.querySelector('.tour-text').innerHTML = st.html;
+    tour.el.querySelector('.tour-step').textContent = st.intro || st.outro ? '' : `${n} / ${real}`;
+    tour.el.querySelector('.tour-skip').textContent = st.intro ? '나중에' : st.outro ? '' : '건너뛰기'; tour.el.querySelector('.tour-skip').hidden = !!st.outro;
+    tour.el.querySelector('.tour-next').textContent = st.intro ? '같이 둘러보기' : st.outro ? '시작하기' : '다음';
+    tour.el.classList.toggle('center', !el);
+    if (el) { const r = el.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 110) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    tourPlace(); setTimeout(tourPlace, 380);
+    const card = tour.el.querySelector('.tour-card'); card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+    tour.el.querySelector('.tour-next').focus({ preventScroll: true });
+  }
+  function tourPlace() {
+    const st = tour.steps[tour.i], el = st && tourTarget(st), spot = tour.el.querySelector('.tour-spot'), card = tour.el.querySelector('.tour-card');
+    if (!el) { spot.style.display = 'none'; card.style.left = card.style.top = ''; return; }
+    const r = el.getBoundingClientRect(), pad = 8, rad = Math.min(24, Math.max(12, parseFloat(getComputedStyle(el).borderRadius) || 12));
+    Object.assign(spot.style, { display: 'block', left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px`, borderRadius: `${rad + pad / 2}px` });
+    const cw = Math.min(360, innerWidth - 24), ch = card.offsetHeight || 170, below = innerHeight - r.bottom, above = r.top;
+    let top = below >= ch + 24 ? r.bottom + 14 : above >= ch + 24 ? r.top - ch - 14 : Math.max(12, innerHeight - ch - 12);
+    let left = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), innerWidth - cw - 12);
+    Object.assign(card.style, { left: `${left}px`, top: `${top}px`, width: `${cw}px` });
+  }
+  function endTour(how) {
+    if (!tour.el) return;
+    tour.el.hidden = true; document.body.classList.remove('touring');
+    if (how !== 'later' && data) { data.tourDone = 1; save(); }
+    if (how === 'finish') { showConfetti('준비 완료!', '뮤숭이와 함께 차곡차곡 기록해요 💙', 'mascot.webp'); const add = tourMobile() ? $d('bnAdd') : null; if (add) { add.classList.add('tour-pulse'); setTimeout(() => add.classList.remove('tour-pulse'), 6000); } }
   }
   $('guideSkip').onclick = closeGuide;
   $('guidePrev').onclick = () => guideGo(guide.i - 1);

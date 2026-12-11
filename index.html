@@ -286,6 +286,28 @@
     .theme-sw button[aria-checked=true] i{box-shadow:0 0 0 2px #fff,0 0 0 4px #142c52}
     .theme-sw button[aria-checked=true]{color:#142c52}
     .brand-home{cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}.brand-home:focus-visible{outline:2px solid #1975ff;outline-offset:4px}
+    .tour{position:fixed;inset:0;z-index:95}.tour[hidden]{display:none}
+    .tour-dim{position:absolute;inset:0;background:rgba(9,37,82,.55)}.tour:not(.center) .tour-dim{background:transparent}
+    .tour-spot{position:fixed;display:none;box-shadow:0 0 0 200vmax rgba(9,37,82,.55),0 0 0 3px rgba(255,255,255,.9);pointer-events:none;transition:left .3s ease,top .3s ease,width .3s ease,height .3s ease}
+    .tour-card{position:fixed;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:end;width:min(360px,calc(100vw - 24px));transition:left .3s ease,top .3s ease}
+    .tour.center .tour-card{left:50%!important;top:50%!important;transform:translate(-50%,-50%);grid-template-columns:1fr;justify-items:center;text-align:center;width:min(340px,calc(100vw - 32px))!important}
+    .tour-mascot{width:72px;height:auto;filter:drop-shadow(0 8px 14px rgba(9,37,82,.3))}
+    .tour.center .tour-mascot{width:132px}
+    .tour-bubble{position:relative;padding:14px 16px 12px;border-radius:18px;background:#fff;color:#142c52;box-shadow:0 14px 36px rgba(9,37,82,.3)}
+    .tour:not(.center) .tour-bubble::before{content:"";position:absolute;left:-7px;bottom:22px;width:14px;height:14px;background:#fff;transform:rotate(45deg);border-radius:3px}
+    .tour.center .tour-bubble{width:100%}
+    .tour-text{margin:0;font-size:14.5px;line-height:1.6;word-break:keep-all}.tour-text b{color:#1975ff}.tour-text small{display:block;margin-top:6px;font-size:12px;color:#7d93b2}
+    .tour.center .tour-text{font-size:16px}
+    .tour-foot{display:flex;align-items:center;gap:8px;margin-top:12px}.tour-step{margin-right:auto;font-size:12px;font-weight:700;color:#8aa0bf}
+    .tour.center .tour-foot{justify-content:center}.tour.center .tour-step{display:none}
+    .tour-skip{border:0;background:none;padding:8px 6px;font:inherit;font-size:13px;font-weight:600;color:#7d93b2;cursor:pointer}.tour-skip[hidden]{display:none}
+    .tour-next{border:0;border-radius:11px;padding:9px 16px;background:#1975ff;color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+    .tour-card.pop .tour-mascot{animation:tourHop .5s cubic-bezier(.3,1.6,.5,1) both}.tour-card.pop .tour-bubble{animation:tourIn .3s ease both}
+    @keyframes tourHop{0%{transform:translateY(16px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+    @keyframes tourIn{0%{transform:translateY(6px);opacity:0}100%{transform:none;opacity:1}}
+    .tour-pulse{animation:tourPulse 1.2s ease-in-out 4}
+    @keyframes tourPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+    @media(prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}.tour-card.pop .tour-mascot,.tour-card.pop .tour-bubble,.tour-pulse{animation:none}}
     .noti-btn{position:relative;flex:none;width:40px;height:40px;padding:4px;border:1px solid #d5e2f4;border-radius:50%;background:#fff;cursor:pointer;display:grid;place-items:center}
     .noti-btn img{width:28px;height:28px;display:block;object-fit:contain}
     .noti-btn:hover img{animation:bellRing .6s ease}
@@ -730,7 +752,7 @@
           <form class="set-title" id="setTitleForm"><label class="loan-input"><span>맨 위 제목</span><input id="setTitle" type="text" maxlength="30" autocomplete="off" aria-label="맨 위 제목"></label><div class="loan-actions"><button type="button" class="loan-btn" id="setTitleReset">기본으로</button><button type="submit" class="loan-btn solid">저장</button></div><p class="loan-saved" id="setTitleSaved" role="status" hidden>저장했어요 ✓</p></form>
           <div class="set-theme"><span><b>🎨 포인트 색</b><small>버튼·카드·막대그래프 등 앱의 강조 색을 바꿔요. 이 이름의 모든 기기에 같이 적용돼요.</small></span>
             <div class="theme-sw" id="themeSw" role="radiogroup" aria-label="포인트 색"></div></div>
-          <div class="set-row"><span><b>사용설명서</b><small>처음 안내를 다시 볼 수 있어요.</small></span><button type="button" class="loan-btn" id="setGuide">다시 보기</button></div>
+          <div class="set-row"><span><b>사용설명서</b><small>뮤숭이와 함께 화면을 다시 둘러볼 수 있어요.</small></span><button type="button" class="loan-btn" id="setGuide">다시 보기</button></div>
         </section>
       </div></section>
     </main><footer><button type="button" class="guide-link" id="guideOpen">사용설명서 보기</button><button type="button" class="guide-link fb-open">의견·버그 보내기</button><a class="guide-link" href="/terms.html">이용약관</a><a class="guide-link" href="/privacy.html"><b>개인정보처리방침</b></a>M0NEY FL0W</footer>
@@ -845,6 +867,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=c3314191de"></script>
+  <script src="app.js?v=c25bc83388"></script>
 </body>
 </html>
