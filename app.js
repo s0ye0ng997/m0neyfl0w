@@ -2566,7 +2566,10 @@
   function closeGuide() { guide.el.hidden = true; clearTimeout(guide.timer); }
   function maybeGuide(name) {
     // 처음 로그인(이 이름으로 아직 둘러보기를 안 했으면): 뮤숭이와 함께 둘러보기. 예전 사용설명서는 띄우지 않아요.
-    if (data && !data.tourDone) { try { const g = JSON.parse(localStorage.getItem('money-flow-guide') || '{}') || {}; g[name] = 1; localStorage.setItem('money-flow-guide', JSON.stringify(g)); } catch {} startTour(name, false); return; }
+    // 예전 그림 설명서는 이제 자동으로 띄우지 않아요(맨 아래 ‘사용설명서 보기’로만). 둘러보기를 이미 봤으면(다른 기기 포함) 아무것도 띄우지 않아요.
+    try { const g = JSON.parse(localStorage.getItem('money-flow-guide') || '{}') || {}; g[name] = 1; localStorage.setItem('money-flow-guide', JSON.stringify(g)); } catch {}
+    if (data && !data.tourDone) startTour(name, false);
+    return;
     let seen = {}; try { seen = JSON.parse(localStorage.getItem('money-flow-guide') || '{}') || {}; } catch {}
     if (seen[name]) return;
     seen[name] = 1; try { localStorage.setItem('money-flow-guide', JSON.stringify(seen)); } catch {}
