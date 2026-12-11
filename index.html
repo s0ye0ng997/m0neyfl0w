@@ -308,6 +308,10 @@
     .tour-pulse{animation:tourPulse 1.2s ease-in-out 4}
     @keyframes tourPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
     @media(prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}.tour-card.pop .tour-mascot,.tour-card.pop .tour-bubble,.tour-pulse{animation:none}}
+    /* 기본 대시보드 배경: 뮤숭이 그림(사용자가 배경을 바꾸면 그 사진이 대신 보여요) */
+    .dash-hero:not(.custom){background:url(dash-default.webp) right center/cover no-repeat,linear-gradient(150deg,#e9e4ff 0%,#dfeaff 55%,#d4f0ff 100%)}
+    .dash-hero:not(.custom) .dash-deco{display:none}
+    @media(max-width:700px){.dash-hero:not(.custom){background-image:url(dash-default-900.webp),linear-gradient(150deg,#e9e4ff 0%,#dfeaff 55%,#d4f0ff 100%);background-position:78% center,0 0}}
     .noti-btn{position:relative;flex:none;width:40px;height:40px;padding:4px;border:1px solid #d5e2f4;border-radius:50%;background:#fff;cursor:pointer;display:grid;place-items:center}
     .noti-btn img{width:28px;height:28px;display:block;object-fit:contain}
     .noti-btn:hover img{animation:bellRing .6s ease}
