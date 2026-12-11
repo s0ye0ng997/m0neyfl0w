@@ -614,7 +614,11 @@
     document.getElementById('netLabel').textContent = multi ? '기간 잔액' : '월 잔액';
     const interestThisMonth = sum(expenses.filter(item => isLoanCat(item.category)));
     document.getElementById('totalExpense').textContent = money(sum(counted));
-    document.getElementById('expenseNote').textContent = (sE > 1 ? rangeTxt(rE) + ' ' : '') + (data.loan.exclude && interestThisMonth ? (multi ? '기간 지출' : '전체 지출') + ' · 대출 납부 제외' : sE > 1 ? '지출' : multi ? `${periodShort(pm)} 전체 지출` : '이달의 전체 지출');
+    // 이번 달처럼 오늘 이후 예정 지출이 섞여 있으면 '오늘까지 · 예정'으로 나눠 보여 줍니다.
+    const doneE = sum(counted.filter(item => item.date <= tKey)), planE = sum(counted) - doneE, noteE = document.getElementById('expenseNote');
+    noteE.classList.toggle('split', planE > 0 && doneE > 0);
+    if (planE > 0 && doneE > 0) noteE.innerHTML = `<span>오늘까지 ${escapeHtml(money(doneE))}</span><span>예정 ${escapeHtml(money(planE))} 포함${data.loan.exclude && interestThisMonth ? ' · 대출 제외' : ''}</span>`;
+    else noteE.textContent = (sE > 1 ? rangeTxt(rE) + ' ' : '') + (data.loan.exclude && interestThisMonth ? (multi ? '기간 지출' : '전체 지출') + ' · 대출 납부 제외' : sE > 1 ? '지출' : multi ? `${periodShort(pm)} 전체 지출` : '이달의 전체 지출');
     document.getElementById('savingSum').textContent = money(savedSoFar());
     const incomeTotal = sum(itemsBetween(rI.from, rI.to).filter(item => item.kind === 'income'));
     document.getElementById('totalIncome').textContent = money(incomeTotal);
