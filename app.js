@@ -1372,7 +1372,7 @@
     if (v && v !== DEFAULT_TITLE) data.title = v; else delete data.title; save(); render(); flashSaved('setTitleSaved');
   });
   $d('setTitleReset').addEventListener('click', () => { if (!data) return; delete data.title; $d('setTitle').value = ''; save(); render(); flashSaved('setTitleSaved'); });
-  $d('setGuide').addEventListener('click', () => startTour(($('userName').textContent || '').replace(/님$/, ''), true));
+  $d('setGuide').addEventListener('click', () => $d('guideOpen').click());
   // ── 🔔 푸시 알림: 기록 리마인더·월급날·결제일 (서버: supabase/push.sql, 보내기: supabase/functions/send-push) ──
   // 서버에는 내역을 보내지 않아요. 이 기기에서 앞으로 90일 안의 월급날·결제일 ‘날짜’만 계산해 보내고,
   // 기기마다 무작위 토큰을 만들어 이 기기에만 둬요(서버에는 해시만). 그래서 카카오 계정과 묶이지 않아요.
@@ -2592,7 +2592,7 @@
       { sel: '#notiBtn', html: '<b>알림</b>이에요. 잔액이 부족해지거나 목표에 가까워지면, 그리고 새 소식이 생기면 여기로 알려 드려요.' },
       { sel: m ? '[data-go=plan]' : '#tab-plan', html: '<b>자금 계획</b>에서 월급일·목표 금액을 정해 두면 계산이 더 정확해져요. 다음 달에 얼마나 남을지도 볼 수 있어요.' },
       { sel: m ? '[data-go=more]' : '#tab-settings', html: m ? '<b>더보기</b>에서 적금·대출·설정을 열 수 있어요. 설정에서 포인트 색도 바꿀 수 있어요🎨' : '<b>설정</b>에서 포인트 색·알림·보안을 바꿀 수 있어요🎨' },
-      { outro: true, html: `준비 끝! 이제 첫 기록을 남겨 볼까요?<br><small>설정 → 사용설명서에서 언제든 다시 볼 수 있어요.</small>` },
+      { outro: true, html: `준비 끝! 이제 첫 기록을 남겨 볼까요?<br><small>맨 아래 ‘사용설명서 보기’에서 언제든 다시 볼 수 있어요.</small>` },
     ];
   }
   function startTour(name, now) {
@@ -2651,7 +2651,8 @@
   $('guideSkip').onclick = closeGuide;
   $('guidePrev').onclick = () => guideGo(guide.i - 1);
   $('guideNext').onclick = () => { if (guide.i === guide.n - 1) closeGuide(); else guideGo(guide.i + 1); };
-  $('guideOpen').onclick = () => openGuide(($('userName').textContent || '').replace(/님$/, ''));
+  // 사용설명서 = 뮤숭이와 둘러보기(맨 아래 링크·더보기·설정 모두 같아요).
+  $('guideOpen').onclick = () => { const n = ($('userName').textContent || '').replace(/님$/, ''); if (data && !shell.hidden) { scrollTo(0, 0); startTour(n, true); } else openGuide(n); };
   guide.el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeGuide(); } else if (e.key === 'ArrowRight') guideGo(guide.i + 1); else if (e.key === 'ArrowLeft') guideGo(guide.i - 1); });
   guide.el.addEventListener('click', e => { if (e.target === guide.el) closeGuide(); });
   (() => {
