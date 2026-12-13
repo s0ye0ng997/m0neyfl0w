@@ -1338,13 +1338,13 @@
   bindMoneyInput($d('budgetInput'), false);
   $d('budgetEdit').onclick = () => { budgetEditing = true; renderBudget(); $d('budgetInput').focus(); $d('budgetInput').select(); };
   $d('budgetCancel').onclick = () => { budgetEditing = false; renderBudget(); };
-  $d('budgetClear').onclick = () => { if (!data || !confirm('월 목표 사용금액을 지울까요? 알림도 더 이상 뜨지 않아요.')) return; delete data.budget; budgetEditing = false; save(); renderBudget(); };
+  $d('budgetClear').onclick = () => { if (!data || !confirm('월 목표 사용금액을 지울까요? 알림도 더 이상 뜨지 않아요.')) return; delete data.budget; budgetEditing = false; save(); render(); };
   $d('budgetForm').addEventListener('submit', e => {
     e.preventDefault(); if (!data) return;
     const v = Number(($d('budgetInput').value || '').replace(/\D/g, ''));
     if (!v) { $d('budgetInput').focus(); return; }
     data.budget = { ...(data.budget || {}), amount: v }; markBudgetSeen(budgetNow());
-    budgetEditing = false; save(); renderBudget();
+    budgetEditing = false; save(); render(); // 홈의 ‘오늘 쓸 수 있는 돈’도 새 목표로 바로 다시 계산해요
   });
   // 알림창: 새로 넘은 단계가 있으면 한 번만(가장 높은 단계) 띄우고, 다른 기기에서도 다시 뜨지 않게 기록해 둬요.
   let budgetTimer = null;
