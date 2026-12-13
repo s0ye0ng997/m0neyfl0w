@@ -673,7 +673,7 @@
       + `<div class="annual-row loan-row"><b>합계</b><div></div><span class="value amt" tabindex="0" role="button">${escapeHtml(money(cardYear))}</span></div>`;
     document.getElementById('yearTotal').textContent = money(cardYear);
     safe('manual', renderManual);
-    safe('noti', renderNotiDot);
+    safe('noti', renderNotiDot); safe('level', renderLvBtn);
     safe('theme', () => { const want = (data.settings && data.settings.theme) || 'blue'; if (document.documentElement.dataset.theme !== want) applyTheme(want); renderThemeSw(); });
     safe('loan', renderLoan); safe('saving', renderSaving); safe('inst', renderInst); safe('plan', renderPlan); safe('budget', checkBudget); safe('savegoal', checkSaveGoal); safe('savetarget', checkSaveTarget);
     if (dayDialog.open) renderDay();
@@ -2527,6 +2527,7 @@
   // ── 알림: 내 알림(잔액·다가오는 지출·월 목표) + M0NEY FL0W 소식 ─────────────
   // 읽음 표시는 이 기기에만 남겨요(알림 id만 저장, 금액·내역은 저장하지 않음).
   const NEWS = [
+    { id: 'n-20261213-level', date: '2026-12-13', icon: '🐷', title: '나는 지금 레벨 몇 단계?', body: '화면 왼쪽 아래 뮤숭이를 눌러 보세요. 기록·목표 지킴·저축으로 점수를 모아 레벨 1~10단계까지 올라가요.' },
     { id: 'n-20261213-manual', date: '2026-12-13', icon: '✍️', title: '지난 지출 직접 입력 · 월급날 리포트', body: '월별 사용금액 탭에서 지난 달 총 지출을 직접 적을 수 있어요. 월급날엔 지난달이 그 전달보다 얼마나 덜(더) 썼는지 알려 드려요.', tab: 'tab-annual', box: 'manualYm' },
     { id: 'n-20261213-inst', date: '2026-12-13', icon: '💳', title: '카드 할부를 적어 둬요', body: '‘내 할부’에 할부를 등록하면 매달 결제일에 회차(예: 3/12)와 함께 달력에 들어가요. 이미 진행 중인 할부도 낸 회차부터 이어서 적을 수 있어요.', tab: 'tab-inst', box: 'instAccts' },
     { id: 'n-20261211-tour', date: '2026-12-11', icon: '💙', title: '뮤숭이와 둘러보기', body: '뮤숭이가 화면을 하나씩 짚으며 M0NEY FL0W를 소개해 드려요. 설정 → 사용설명서에서 다시 볼 수 있어요.', tab: 'tab-settings', box: 'setGuide' },
@@ -2585,6 +2586,47 @@
     $d('notiSheet').close(); const box = b.dataset.box && document.getElementById(b.dataset.box);
     openTab(b.dataset.tab, box || undefined);
   });
+  // ── 뮤숭이 레벨: 기록 습관·목표 지킴·저축을 점수로 합쳐 1~10단계 (저장하지 않고 기록에서 매번 계산해요) ──
+  const LV_MIN = [0, 50, 120, 220, 350, 520, 750, 1050, 1450, 2000];
+  const LV_NAME = ['새싹 기록러', '동전 줍는 뮤숭이', '차곡차곡 저금러', '알뜰 살림꾼', '가계부 습관왕', '절약 마스터', '저축 고수', '재테크 꿈나무', '자산 관리 달인', '들숨에 재력 뮤숭이'];
+  const lvImg = (lv, btn) => { const k = Math.ceil(lv / 2); return btn && k === 4 ? 'lv4-btn.webp' : `lv${k}.webp`; };
+  function levelInfo() {
+    const t = todayKey(), days = new Set(data.entries.filter(e => e.date <= t).map(e => e.date));
+    let streak = 0; for (let d = days.has(t) ? t : addDays(t, -1); days.has(d) && streak < 3660; d = addDays(d, -1)) streak++;
+    const sA = startOf('annual'), cur = curYmOf(sA), goal = data.budget && Number(data.budget.amount) > 0 ? Number(data.budget.amount) : 0;
+    let first = ix().first; Object.keys(data.manualSpend || {}).forEach(ym => { if (!first || ym < first) first = ym; });
+    let kept = 0, saved = 0, saved20 = 0;
+    if (first) for (let ym = first < addMonths(cur, -36) ? addMonths(cur, -36) : first; ym < cur; ym = addMonths(ym, 1)) {
+      const r = rangeOf(ym, sA), spend = monthSpend(ym), income = itemsBetween(r.from, r.to).filter(it => it.kind === 'income').reduce((a, it) => a + Number(it.amount), 0);
+      if (!spend && !income) continue;
+      if (goal && spend > 0 && spend <= goal) kept++;
+      if (income > 0 && income > spend) { saved++; if ((income - spend) / income >= 0.2) saved20++; }
+    }
+    const parts = [['✏️ 기록한 날', `${days.size}일`, days.size * 10], ['🔥 연속 기록', `${streak}일`, streak * 5], ['🎯 지출 목표 지킨 달', `${kept}번`, kept * 50], ['💰 수입보다 덜 쓴 달', `${saved}번`, saved * 40], ['🌟 수입의 20% 이상 남긴 달', `${saved20}번`, saved20 * 30]];
+    const score = parts.reduce((a, p) => a + p[2], 0), lv = LV_MIN.filter(m => score >= m).length;
+    return { score, lv, parts, streak, recToday: days.has(t), goal, next: LV_MIN[lv] ?? null, base: LV_MIN[lv - 1] };
+  }
+  function renderLvBtn() {
+    const b = $d('lvBtn'); if (!b || !data) return;
+    const L = levelInfo(), src = lvImg(L.lv, true);
+    if ($d('lvBtnImg').getAttribute('src') !== src) $d('lvBtnImg').setAttribute('src', src);
+    $d('lvBadge').textContent = `Lv.${L.lv}`; b.setAttribute('aria-label', `나는 지금 레벨 ${L.lv}단계 · ${LV_NAME[L.lv - 1]} · 눌러서 자세히 보기`);
+  }
+  function openLevel() {
+    if (!data) return;
+    const L = levelInfo(), pct = L.next == null ? 100 : Math.round((L.score - L.base) / (L.next - L.base) * 100);
+    const tips = [!L.recToday ? '오늘 하나라도 기록하면 <b>+10점</b>, 연속 기록이 이어지면 하루 <b>+5점</b>씩 더해요' : '오늘 기록 완료! 내일도 기록하면 연속 기록 <b>+5점</b>이에요', L.goal ? '이번 달 <b>월 목표 사용금액</b>을 지키면 다음 달 <b>+50점</b>' : '자금 계획에서 <b>월 목표 사용금액</b>을 정하고 지키면 한 달에 <b>+50점</b>', '수입보다 덜 쓰면 <b>+40점</b>, 수입의 20% 이상 남기면 <b>+30점</b> 더'];
+    $d('lvBody').innerHTML = `<div class="lv-hero"><img src="${lvImg(L.lv)}" alt="레벨 ${L.lv} 뮤숭이"><h3>나는 지금 <b>레벨 ${L.lv}단계!</b></h3><p>${escapeHtml(LV_NAME[L.lv - 1])} · ${L.score.toLocaleString('ko-KR')}점</p>
+      <div class="lv-steps" aria-hidden="true">${LV_MIN.map((_, i) => `<span class="${i < L.lv ? 'on' : ''}"></span>`).join('')}</div></div>
+      <div class="lv-prog" role="img" aria-label="다음 레벨까지 ${pct}%"><i style="width:${Math.max(3, pct)}%"></i></div>
+      <p class="lv-next">${L.next == null ? '최고 레벨이에요! 들숨에 재력이 깃들었어요 👑' : `다음 레벨 <b>${escapeHtml(LV_NAME[L.lv])}</b>까지 <b>${(L.next - L.score).toLocaleString('ko-KR')}점</b> 남았어요`}</p>
+      <p class="lv-sec">내 점수</p><div class="lv-rows">${L.parts.map(p => `<div class="lv-row"><span>${p[0]} · ${p[1]}</span><b>+${p[2].toLocaleString('ko-KR')}점</b></div>`).join('')}</div>
+      <p class="lv-sec">점수 올리는 방법</p><ul class="lv-tips">${tips.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    $d('lvSheet').showModal();
+  }
+  $d('lvBtn').addEventListener('click', openLevel);
+  $d('lvClose').addEventListener('click', () => $d('lvSheet').close());
+  $d('lvSheet').addEventListener('click', e => { if (e.target === $d('lvSheet')) $d('lvSheet').close(); });
   // ── 모바일 하단 메뉴: 홈 · 달력 · ＋기록 · 자금 계획 · 더보기(월별 사용금액·적금·대출·설정 등). PC에서는 CSS로 숨겨요. ──
   const bnav = document.getElementById('bnav'), moreSheet = document.getElementById('moreSheet');
   const scrollToEl = el => { const y = Math.max(0, el.getBoundingClientRect().top + scrollY - 12 - stuckTopbarH()); scrollTo({ top: y, behavior: 'smooth' }); };
@@ -2627,7 +2669,7 @@
   });
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => requestAnimationFrame(syncBnav)));
   let bnavRaf = 0; addEventListener('scroll', () => { if (!bnavRaf) bnavRaf = requestAnimationFrame(() => { bnavRaf = 0; syncBnav(); }); }, { passive: true });
-  const showBnav = () => { bnav.hidden = shell.hidden; document.body.classList.toggle('has-bnav', !shell.hidden); if (shell.hidden && moreSheet.open) moreSheet.close(); syncBnav(); };
+  const showBnav = () => { bnav.hidden = shell.hidden; $d('lvBtn').hidden = shell.hidden; if (shell.hidden && $d('lvSheet').open) $d('lvSheet').close(); document.body.classList.toggle('has-bnav', !shell.hidden); if (shell.hidden && moreSheet.open) moreSheet.close(); syncBnav(); };
   new MutationObserver(showBnav).observe(shell, { attributes: true, attributeFilter: ['hidden'] }); showBnav();
   // ── 빠른 기록(모바일): 금액 → 분류 → 기록하기. 날짜는 오늘(달력에서 열면 그 날짜), 저장은 기존 내역과 같은 방식(save)으로 해요. ──
   const qs = document.getElementById('quickSheet'), qsAmount = document.getElementById('qsAmount'), qsChips = document.getElementById('qsChips');
