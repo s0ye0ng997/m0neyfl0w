@@ -2512,7 +2512,7 @@
   // 배경·테두리·그림자 → 파스텔 색(원래가 연한 톤이면 더 연하게), 글자색 → 같은 색 계열의 진한 색(읽히도록),
   // 강조 배경 위의 흰 글씨 → 남색 글씨(파스텔 위에서 잘 보이게). 남색 글자·배경·빨강/초록 같은 의미 색은 그대로예요.
   const THEMES = [{ id: 'blue', name: '기본', p: '#1975ff', base: true }, { id: 'red', name: '빨강', p: '#ffc4dc' }, { id: 'orange', name: '주황', p: '#ffc79b' },
-    { id: 'yellow', name: '노랑', p: '#ffe98a' }, { id: 'green', name: '초록', p: '#c8f59a' }, { id: 'sky', name: '파랑', p: '#b4d0ff' }, { id: 'indigo', name: '남색', p: '#91a3ff' }, { id: 'violet', name: '보라', p: '#a97fcb' }];
+    { id: 'yellow', name: '노랑', p: '#ffe98a' }, { id: 'green', name: '초록', p: '#c8f59a' }, { id: 'sky', name: '파랑', p: '#b4d0ff' }, { id: 'indigo', name: '남색', p: '#91a3ff' }, { id: 'violet', name: '보라', p: '#ab89f7' }];
   const themeStyle = document.querySelector('head style'), THEME_ORIG = themeStyle ? themeStyle.textContent : '';
   const themeMeta = document.querySelector('meta[name="theme-color"]'), THEME_META_ORIG = themeMeta ? themeMeta.getAttribute('content') : '';
   function hexToHsl(h) {
@@ -2952,6 +2952,8 @@
       if (!data || shell.hidden || (!now && data.tourDone)) return;
       const busy = !$('welcome').hidden || !$d('budgetPop').hidden || !$('guide').hidden || document.querySelector('dialog[open]');
       if (busy) { if (tries < 240) tour.timer = setTimeout(() => go(tries + 1), 400); return; }
+      // 처음 쓰는 사람: 둘러보기 전에 포인트 색부터 골라요(한 번 고르면 다시 묻지 않아요, 기기 간 동기화).
+      if (!now && data.settings && !data.settings.themePicked && !data.settings.theme) { pickFirstTheme(() => go()); return; }
       tour.name = name; tour.steps = tourSteps(name); tour.i = 0;
       if (!tour.el) {
         tour.el = document.createElement('div'); tour.el.className = 'tour'; tour.el.setAttribute('role', 'dialog'); tour.el.setAttribute('aria-modal', 'true'); tour.el.setAttribute('aria-label', '뮤숭이와 둘러보기');
@@ -2966,6 +2968,27 @@
       tour.el.hidden = false; document.body.classList.add('touring'); tourGo(0);
     };
     tour.timer = setTimeout(go, now ? 0 : 500);
+  }
+  function pickFirstTheme(done) {
+    let dlg = $('themePick');
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.id = 'themePick'; dlg.className = 'tpick'; dlg.setAttribute('aria-labelledby', 'tpickTitle');
+      dlg.innerHTML = '<div class="tpick-card"><div class="tpick-emoji" aria-hidden="true">🎨</div><h2 id="tpickTitle">어떤 색으로 시작할까요?</h2><p>앱의 버튼·카드·그래프 색이에요.<br>나중에 설정에서 언제든 바꿀 수 있어요.</p>'
+        + '<div class="theme-sw" role="radiogroup" aria-label="포인트 색">' + THEMES.map(t => `<button type="button" role="radio" data-theme="${t.id}" aria-checked="false"><i style="background:${t.p}" aria-hidden="true"></i>${t.name}</button>`).join('') + '</div>'
+        + '<button type="button" class="tpick-go">이 색으로 시작하기</button></div>';
+      document.body.appendChild(dlg);
+      dlg.addEventListener('cancel', e => e.preventDefault());
+    }
+    let cur = (data.settings && data.settings.theme) || 'blue';
+    const mark = () => dlg.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.theme === cur)));
+    dlg.querySelector('.theme-sw').onclick = e => { const b = e.target.closest('[data-theme]'); if (!b) return; cur = b.dataset.theme; applyTheme(cur); mark(); };
+    dlg.querySelector('.tpick-go').onclick = () => {
+      if (data && data.settings) { if (cur === 'blue') delete data.settings.theme; else data.settings.theme = cur; data.settings.themePicked = 1; save(); }
+      renderThemeSw(); dlg.close(); done();
+    };
+    mark(); applyTheme(cur);
+    if (!dlg.open) dlg.showModal();
+    const sel = dlg.querySelector('[aria-checked=true]'); if (sel) sel.focus();
   }
   function tourTarget(st) { if (!st.sel) return null; const el = document.querySelector(st.sel); return el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' ? el : null; }
   function tourGo(i) {
