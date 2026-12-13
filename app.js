@@ -2437,6 +2437,29 @@
   });
 
   const gate = document.getElementById('gate'), shell = document.querySelector('.shell'), gateForm = document.getElementById('gateForm');
+  // 로그인 화면 첫 등장: 열쇠 든 뮤숭이가 화면 가운데 크게 떠올랐다가, 카드 위 제자리로 작아지며 로그인을 안내해요.
+  // 누르면 바로 건너뛰고, ‘동작 줄이기’ 설정이면 애니메이션 없이 보여 줘요.
+  function gateIntro() {
+    const img = document.getElementById('gateMascot');
+    if (!img || gate.hidden || !img.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gate.classList.add('intro');
+    const r = img.getBoundingClientRect(); if (!r.width) { gate.classList.remove('intro'); return; }
+    const big = Math.min(innerWidth * 0.62, innerHeight * 0.42, 320) / r.width, dx = innerWidth / 2 - (r.left + r.width / 2), dy = innerHeight / 2 - (r.top + r.height / 2), at = s => `translate(${dx}px, ${dy}px) scale(${s})`;
+    const anim = img.animate([
+      { transform: at(big * 0.55), opacity: 0, offset: 0 },
+      { transform: at(big * 1.06), opacity: 1, offset: 0.22, easing: 'ease-out' },
+      { transform: at(big), opacity: 1, offset: 0.32 },
+      { transform: at(big), opacity: 1, offset: 0.68, easing: 'cubic-bezier(.5,0,.2,1)' },
+      { transform: 'none', opacity: 1, offset: 1 }
+    ], { duration: 2100, fill: 'backwards' });
+    let done = false;
+    const finish = () => { if (done) return; done = true; gate.classList.remove('intro'); gate.removeEventListener('pointerdown', skip); };
+    const skip = () => { anim.finish(); finish(); };
+    anim.onfinish = finish; anim.oncancel = finish;
+    setTimeout(() => { if (!done && anim.currentTime > 1700) finish(); }, 1800); // 작아지는 끝무렵부터 카드를 띄워요
+    gate.addEventListener('pointerdown', skip);
+  }
+  requestAnimationFrame(gateIntro);
   // ── 포인트 색(테마) ─────────────────────────
   // 기본(지금의 파랑) + 빨주노초파남보 파스텔 7가지. CSS의 강조 파랑(채도 높은 파랑 계열)만 골라 바꿔요.
   // 배경·테두리·그림자 → 파스텔 색(원래가 연한 톤이면 더 연하게), 글자색 → 같은 색 계열의 진한 색(읽히도록),
