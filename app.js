@@ -662,7 +662,7 @@
     document.getElementById('categories').innerHTML = categories.map(name => {
       return `<div class="category" data-cat="${escapeHtml(name)}"><span class="name"><button type="button" class="cat-handle" aria-label="${escapeHtml(name)} 순서 바꾸기 (위·아래 화살표)" title="끌어서 순서 바꾸기"><i></i><i></i><i></i></button><i class="swatch" aria-hidden="true"></i><span class="cat-nm">${escapeHtml(name)}</span></span>${isLoanCat(name) ? `<button type="button" class="cat-del cat-lock" data-cat="${escapeHtml(name)}" data-lock="1" aria-label="${escapeHtml(name)} 삭제 (대출 계산에 쓰는 분류)" title="대출 계산에 쓰는 분류라 지울 수 없어요">🔒</button>` : `<button type="button" class="cat-del" data-cat="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 분류 삭제" title="분류 삭제">×</button>`}</div>`;
     }).join('');
-    safe('donut', () => renderDonut(expenses, pm));
+    safe('donut', () => renderDonut(expenses, pm)); safe('cuttips', () => renderCutTips(expenses, pm));
     safe('dash', () => { renderDash(); applyDashBg(); }); safe('today', renderToday); safe('cap', renderCap);
     // 월별 총 사용금액: 월간 일정표의 지출을 달마다 자동으로 더해요(대출이자는 '제외하기'를 켰을 때만 빼요).
     const sA = startOf('annual'), cardByMonth = pm.map(ym => { const r = rangeOf(ym, sA); return itemsBetween(r.from, r.to); }).map(list => list.filter(item => item.kind === 'expense' && !item.noSum && !(data.loan.exclude && isLoanCat(item.category))).reduce((t, item) => t + Number(item.amount), 0));
@@ -1809,6 +1809,29 @@
     const set = open => { dash.classList.toggle('side-open', open); btn.setAttribute('aria-expanded', String(open)); };
     set(store.get(KEY) === '1');
     btn.onclick = () => { const open = !dash.classList.contains('side-open'); set(open); store.set(KEY, open ? '1' : '0'); };
+  }
+  // 다음 달에 줄여 볼 항목: 이번 달 ‘변동 지출’(고정 지출·할부·대출·병원비 같은 줄이기 어려운 분류 제외)을
+  // 지난 3개월 평균과 비교해 많이 늘었거나 큰 분류를 최대 3개 골라요. 아낄 금액은 평균만큼(늘었을 때) 또는 20%예요.
+  const HARD_CUT = /대출|병원|의료|약국|보험|세금|월세|관리비|학비|교육|경조사/;
+  function renderCutTips(expenses, pm) {
+    const box = $d('cutTips'); if (!box) return;
+    if (pm.length !== 1) { box.hidden = true; return; }
+    const sE = startOf('expense'), soft = it => !it.rec && !it.sim && !HARD_CUT.test(it.category || '기타');
+    const byCat = list => { const m = new Map(); list.forEach(it => { const n = it.category || '기타'; m.set(n, (m.get(n) || 0) + Number(it.amount)); }); return m; };
+    const cur = byCat(expenses.filter(soft));
+    const prev = [1, 2, 3].map(k => { const r = rangeOf(addMonths(pm[0], -k), sE); return itemsBetween(r.from, r.to).filter(it => it.kind === 'expense' && !it.noSum); }).filter(list => list.length);
+    const avgOf = n => prev.length ? prev.reduce((t, list) => t + list.filter(soft).filter(it => (it.category || '기타') === n).reduce((a, it) => a + Number(it.amount), 0), 0) / prev.length : 0;
+    const picks = [...cur.entries()].filter(([, v]) => v >= 10000).map(([n, v]) => { const avg = avgOf(n), up = avg > 0 && v > avg * 1.15 && v - avg >= 10000; const save = Math.floor((up ? v - avg : v * 0.2) / 1000) * 1000; return { n, v, avg, up, save, score: v + (up ? v - avg : 0) }; })
+      .filter(x => x.save >= 1000).sort((a, b) => b.score - a.score).slice(0, 3);
+    const subs = expenses.filter(it => it.rec && !it.inst && /구독/.test(it.category || '')).reduce((a, it) => a + Number(it.amount), 0);
+    if (!picks.length && !subs) { box.hidden = true; return; }
+    const order = [...cur.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n), rankOf = n => order.indexOf(n) + 1;
+    const am = v => `<span class="amt" tabindex="0" role="button">${escapeHtml(money(v))}</span>`, ICON = ['🥇', '🥈', '🥉'];
+    const rows = picks.map((x, i) => `<div class="cut-row"><i aria-hidden="true">${ICON[i]}</i><span><b>${escapeHtml(x.n)}</b><small>${x.up ? `이번 달 ${am(x.v)} · 지난 ${prev.length}개월 평균보다 ${am(x.v - Math.round(x.avg))} 더 썼어요` : `이번 달 ${am(x.v)} · 줄이기 쉬운 지출 중 ${rankOf(x.n) === 1 ? '가장' : rankOf(x.n) + '번째로'} 커요`}</small></span><span class="cut-save">${x.up ? '평균만큼 쓰면' : '20% 줄이면'}<br>−${am(x.save)}</span></div>`).join('');
+    const total = picks.reduce((a, x) => a + x.save, 0);
+    box.innerHTML = `<h3>💡 다음 달에 줄여 볼 만한 항목</h3><div class="cut-list">${rows}${subs ? `<div class="cut-row"><i aria-hidden="true">↻</i><span><b>구독</b><small>매달 나가는 구독료 ${am(subs)} · 잘 안 쓰는 구독이 있는지 확인해 보세요</small></span><span class="cut-save"></span></div>` : ''}</div>
+      ${total ? `<p class="cut-sum">모두 실천하면 다음 달 약 ${am(total)} 아낄 수 있어요</p>` : ''}<p class="cut-note">대출·병원비·보험·월세 같은 줄이기 어려운 분류와 고정 지출·할부는 빼고 골랐어요.</p>`;
+    box.hidden = false;
   }
   function renderDonut(expenses, pm) {
     document.getElementById('donutHeading').textContent = `${periodShort(pm)} 소비분류별 지출`;
