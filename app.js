@@ -35,7 +35,10 @@
     if (!result.loan || typeof result.loan !== 'object') result.loan = {};
     if (!result.savings || typeof result.savings !== 'object') result.savings = { auto: false, amount: null, day: 25, start: null, exclude: false };
     if (!Array.isArray(result.recurring)) result.recurring = [];
-    if (!result.manualSpend || typeof result.manualSpend !== 'object') result.manualSpend = {}; // 직접 입력한 달별 총 지출 { 'YYYY-MM': 원 }
+    if (!result.manualSpend || typeof result.manualSpend !== 'object') result.manualSpend = {};
+    // 목표 금액이 하나(saveTarget)였던 예전 데이터는 목표 목록의 첫 목표(비율 100%)로 옮겨요.
+    if (!Array.isArray(result.saveTargets)) { result.saveTargets = []; const g = result.saveTarget; if (g && Number(g.amount) > 0) result.saveTargets.push({ id: 'st1', pct: 100, ...g }); }
+    delete result.saveTarget; // 직접 입력한 달별 총 지출 { 'YYYY-MM': 원 }
     // 적금·대출 여러 개: 예전에 하나로 저장하던 값은 ‘적금 1’·‘대출 1’로 옮기고, 기존 내역을 거기에 연결해요.
     if (!Array.isArray(result.savingAccts)) {
       result.savingAccts = []; const sv = result.savings;
@@ -405,7 +408,7 @@
     if (!base.loan.maturity && extra.loan && extra.loan.maturity) base.loan.maturity = extra.loan.maturity;
     if (base.savings.amount == null && extra.savings && extra.savings.amount != null) base.savings = { ...extra.savings };
     if (extra.lvSeen && !(Number(base.lvSeen) >= Number(extra.lvSeen))) base.lvSeen = extra.lvSeen; // 본 최고 레벨은 큰 쪽으로
-    for (const k of ['savingAccts', 'loans']) { const ids = new Set(base[k].map(x => x.id)); (extra[k] || []).forEach(x => { if (!ids.has(x.id)) base[k].push(x); }); }
+    for (const k of ['savingAccts', 'loans', 'saveTargets']) { const ids = new Set(base[k].map(x => x.id)); (extra[k] || []).forEach(x => { if (!ids.has(x.id)) base[k].push(x); }); }
     const recIds = new Set(base.recurring.map(r => r.id)); (extra.recurring || []).forEach(r => { if (!recIds.has(r.id)) base.recurring.push(r); });
     if (extra.plan) Object.entries(extra.plan).forEach(([k, v]) => { if (base.plan[k] == null) base.plan[k] = v; });
     return base;
@@ -1206,12 +1209,13 @@
     save(); render(); $d('planSetSaved').hidden = false; clearTimeout(planSetTimer); planSetTimer = setTimeout(() => { $d('planSetSaved').hidden = true; }, 2200);
   });
   $d('bufferAmount').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $d('planSetSave').click(); } });
-  // ── 목표 금액 도달 예상 ─────────────────────────
-  // data.saveTarget = { amount, name?, base? }. base = 지금 모아 둔 돈(직접 입력).
+  // ── 목표 금액 도달 예상 (여러 목표 · 비율로 나누기) ─────────────────────────
+  // data.saveTargets = [{ id, amount, name?, base?, since, pct, celebrated? }] (최대 5개). base = 지금 모아 둔 돈(직접 입력).
   // 이번 달 남는 돈 = 이번 달 수입(예정 포함) − 이번 달 지출(오늘까지 쓴 돈 + 남은 날 예상). 적금 입금·소비분류 ‘저축’·‘적금’·합계 제외 내역은 빼요.
-  // 남은 날 예상은 ‘다음 달엔 얼마 남을까?’와 같은 최근 30일 하루 평균(고정 지출·대출 포함)이에요. 이 금액이 매달 그대로 남는다고 보고 도달 시기를 계산해요.
-  function saveTargetNow() {
-    const g = data && data.saveTarget, goal = g && Number(g.amount) > 0 ? Number(g.amount) : 0; if (!goal) return null;
+  // 남는 돈을 목표마다 정한 비율(pct)로 나눠요. 비율 합계가 100이 아니면 합계에 맞춰 나눠요(예: 60·60 → 50%·50%).
+  const ST_MAX = 5;
+  const stList = () => (data && Array.isArray(data.saveTargets) ? data.saveTargets : []).filter(g => Number(g.amount) > 0);
+  function savePool() {
     const t = todayKey(), ym = t.slice(0, 7), from = `${ym}-01`, end = `${ym}-${pad(lastDayOf(ym))}`;
     const isSpend = it => it.kind === 'expense' && !it.noSum && !it.sim && !isSavingItem(it);
     const outOf = list => list.filter(isSpend).reduce((a, it) => a + Math.max(0, -netOf(it)), 0);
@@ -1219,55 +1223,97 @@
     const first = data.entries.reduce((m, e) => (!m || e.date < m ? e.date : m), null) || t;
     const pFrom = [addDays(t, -30), first].sort().pop(), n = Math.max(1, daysBetween(pFrom, t));
     const pace = outOf(itemsBetween(pFrom, addDays(t, -1))) / n, spentSoFar = outOf(itemsBetween(from, t)), todaySpent = outOf(itemsBetween(t, t));
-    const restSpend = Math.max(0, pace - todaySpent) + pace * daysBetween(t, end), spend = spentSoFar + restSpend;
-    // 모아 둔 돈 = 입력한 금액 + 목표를 정한 달부터 지난달까지 달마다 남긴 돈(수입 − 지출, 적금 제외). 이번 달은 끝나야 더해요.
-    const since = /^\d{4}-\d{2}$/.test(g.since || '') ? g.since : ym; let kept = 0;
-    for (let m = since, i = 0; m < ym && i < 600; m = addMonths(m, 1), i++) { const list = monthItems(m); kept += list.filter(it => it.kind === 'income' && !it.sim).reduce((a, it) => a + Number(it.amount), 0) - outOf(list); }
-    const base = Number(g.base) || 0, saved = Math.max(0, base + kept), monthly = Math.round((income - spend) / 1000) * 1000, left = goal - saved;
-    let when = null, months = 0;
-    if (left > 0 && monthly > 0) { months = Math.ceil(left / monthly); when = addMonths(ym, months - 1); }
-    return { goal, name: (g.name || '').trim(), base, kept, since, saved, income, spend: Math.round(spend / 1000) * 1000, monthly, left, when, months, pct: saved / goal * 100 };
+    const spend = spentSoFar + Math.max(0, pace - todaySpent) + pace * daysBetween(t, end);
+    const keptCache = new Map(), keptOf = m => { if (!keptCache.has(m)) { const list = monthItems(m); keptCache.set(m, list.filter(it => it.kind === 'income' && !it.sim).reduce((a, it) => a + Number(it.amount), 0) - outOf(list)); } return keptCache.get(m); };
+    return { ym, income, spend: Math.round(spend / 1000) * 1000, monthly: Math.round((income - spend) / 1000) * 1000, keptOf };
   }
-  let stEditing = false, stTimer = null;
-  // 목표 금액을 다 모으면 입장할 때처럼 축하포를 한 번 터뜨려요(같은 목표 금액은 한 번만, 기기 간에도 동기화).
+  function saveTargetsNow() {
+    const list = stList(); if (!list.length) return [];
+    const P = savePool(), total = list.reduce((a, g) => a + (Number(g.pct) > 0 ? Number(g.pct) : 0), 0) || list.length;
+    return list.map(g => {
+      const goal = Number(g.amount), share = (Number(g.pct) > 0 ? Number(g.pct) : (total === list.length ? 1 : 0)) / total;
+      // 모아 둔 돈 = 입력한 금액 + 목표를 정한 달부터 지난달까지 달마다 남긴 돈 × 비율. 이번 달은 끝나야 더해요.
+      const since = /^\d{4}-\d{2}$/.test(g.since || '') ? g.since : P.ym; let kept = 0;
+      for (let m = since, i = 0; m < P.ym && i < 600; m = addMonths(m, 1), i++) kept += P.keptOf(m) * share;
+      kept = Math.round(kept);
+      const base = Number(g.base) || 0, saved = Math.max(0, base + kept), monthly = Math.round(P.monthly * share / 1000) * 1000, left = goal - saved;
+      let when = null, months = 0;
+      if (left > 0 && monthly > 0) { months = Math.ceil(left / monthly); when = addMonths(P.ym, months - 1); }
+      return { id: g.id, g, goal, name: (g.name || '').trim(), pct: Number(g.pct) || 0, share, base, kept, since, saved, income: P.income, spend: P.spend, pool: P.monthly, monthly, left, when, months, progress: saved / goal * 100 };
+    });
+  }
+  let stEditing = null, stTimer = null; // null · 'new' · 목표 id
+  // 목표 금액을 다 모으면 입장할 때처럼 축하포를 한 번 터뜨려요(목표마다 한 번, 기기 간에도 동기화).
   function checkSaveTarget(tries = 0) {
-    clearTimeout(stTimer);
-    const g = data && data.saveTarget, n = saveTargetNow(); if (!n) return;
-    if (!g.since) { g.since = todayKey().slice(0, 7); save(); }
-    if (n.pct < 100) { if (g.celebrated) { delete g.celebrated; save(); } return; }
-    if (g.celebrated) return;
+    clearTimeout(stTimer); if (!data) return;
+    const all = saveTargetsNow(); let changed = false;
+    all.forEach(n => { if (!n.g.since) { n.g.since = todayKey().slice(0, 7); changed = true; } if (n.progress < 100 && n.g.celebrated) { delete n.g.celebrated; changed = true; } });
+    if (changed) save();
+    const n = all.find(x => x.progress >= 100 && !x.g.celebrated); if (!n) return;
     const busy = shell.hidden || !$d('guide').hidden || !$d('welcome').hidden || !$d('budgetPop').hidden || document.querySelector('dialog[open]');
     if (busy) { if (tries < 240) stTimer = setTimeout(() => checkSaveTarget(tries + 1), 500); return; }
-    g.celebrated = true; save();
+    n.g.celebrated = true; save();
     showConfetti('🎉 목표 달성!', `${n.name ? n.name + ' ' : '목표 금액 '}${money(n.goal)}을 모두 모았어요`, 'goal-party.webp');
   }
   function renderSaveTarget() {
-    const n = saveTargetNow(), editing = stEditing || !n;
-    $d('stView').hidden = !n || stEditing; $d('stForm').hidden = !editing; $d('stEdit').hidden = !n || stEditing;
-    $d('stCancel').hidden = !n; $d('stClear').hidden = !n; $d('stHelp').hidden = !!n && !stEditing;
-    if (editing && !$d('stForm').contains(document.activeElement)) { const g = data.saveTarget || {}; $d('stName').value = g.name || ''; $d('stAmount').value = g.amount ? Number(g.amount).toLocaleString('ko-KR') : ''; $d('stBase').value = g.base ? Number(g.base).toLocaleString('ko-KR') : ''; }
-    if (!n) return;
-    const amt = v => `<b class="amt" tabindex="0" role="button">${escapeHtml(money(v))}</b>`, ymTxt = ym => `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`, done = n.left <= 0;
-    $d('stSavedLabel').textContent = `지금 모아 둔 돈 · ${Math.floor(n.pct)}%`; $d('stGoalLabel').textContent = n.name ? `목표 · ${n.name}` : '목표';
-    $d('stSaved').textContent = money(n.saved); $d('stGoal').textContent = money(n.goal);
-    const bar = $d('stBar'); bar.classList.toggle('done', done); bar.setAttribute('aria-label', `목표의 ${Math.floor(n.pct)}% 모음`); $d('stFill').style.width = Math.min(100, n.pct) + '%';
-    const basis = `<span class="st-why">이번 달 수입 ${escapeHtml(money(n.income))} − 지출 예상 ${escapeHtml(money(n.spend))}</span>`;
-    $d('stNote').innerHTML = done ? `<span class="done">🎉 목표 달성!</span>` + (n.saved > n.goal ? ` 목표보다 ${amt(n.saved - n.goal)} 더 모았어요` : ' 목표만큼 모았어요')
-      : n.when ? (n.kept ? `${escapeHtml(n.since.replace('-', '년 '))}월부터 남긴 돈 ${amt(n.kept)} 포함 · ` : '') + `이번 달처럼 매달 약 ${amt(n.monthly)}씩 남기면 <b>${ymTxt(n.when)}</b>${n.months === 1 ? ' 말' : ''}에 목표에 닿아요 (앞으로 ${n.months}개월)<br>${basis}`
-      : `이번 달은 남는 돈이 없어요 (약 ${amt(n.monthly)}). 지출을 줄이거나 수입을 기록하면 도달 시기를 알려 드려요.<br>${basis}`;
+    if (!data) return;
+    const all = saveTargetsNow(), form = $d('stForm'), listEl = $d('stList');
+    const amt = v => `<b class="amt" tabindex="0" role="button">${escapeHtml(money(v))}</b>`, ymTxt = ym => `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`;
+    $d('stHelp').hidden = !!all.length && !stEditing;
+    $d('stAdd').hidden = !all.length || !!stEditing || all.length >= ST_MAX;
+    // 매달 남는 돈을 어떻게 나누는지 한 줄로 보여 줘요.
+    const sum = all.reduce((a, n) => a + n.pct, 0);
+    $d('stSplit').hidden = all.length < 2;
+    if (all.length >= 2) $d('stSplit').innerHTML = `이번 달처럼 매달 약 ${amt(all[0].pool)} 남기면 ${all.map(n => `${escapeHtml(n.name || '목표')} <b>${Math.round(n.share * 100)}%</b>`).join(' · ')}로 나눠 모아요${sum !== 100 ? ` <span class="warn">(정한 비율 합계 ${sum}% → 비율에 맞춰 나눴어요)</span>` : ''}`;
+    // 고치던 칸은 다시 그려도 지켜요.
+    if (form.parentNode !== $d('stBox')) $d('stBox').insertBefore(form, $d('stBox').querySelector('.sg-foot'));
+    listEl.innerHTML = all.map(n => {
+      const done = n.left <= 0, basis = `<span class="st-why">이번 달 수입 ${escapeHtml(money(n.income))} − 지출 예상 ${escapeHtml(money(n.spend))}${all.length > 1 ? ` · 그중 ${Math.round(n.share * 100)}%` : ''}</span>`;
+      const note = done ? `<span class="done">🎉 목표 달성!</span>` + (n.saved > n.goal ? ` 목표보다 ${amt(n.saved - n.goal)} 더 모았어요` : ' 목표만큼 모았어요')
+        : n.when ? (n.kept ? `${escapeHtml(n.since.replace('-', '년 '))}월부터 남긴 돈 ${amt(n.kept)} 포함 · ` : '') + `매달 약 ${amt(n.monthly)}씩 모으면 <b>${ymTxt(n.when)}</b>${n.months === 1 ? ' 말' : ''}에 목표에 닿아요 (앞으로 ${n.months}개월)<br>${basis}`
+        : `이번 달은 남는 돈이 없어요 (약 ${amt(n.monthly)}). 지출을 줄이거나 수입을 기록하면 도달 시기를 알려 드려요.<br>${basis}`;
+      return `<div class="st-item" data-st="${escapeHtml(n.id)}"${stEditing === n.id ? ' hidden' : ''}><div class="st-item-head"><span><b>${escapeHtml(n.name || '목표')}</b>${all.length > 1 ? `<span class="st-share">${Math.round(n.share * 100)}%</span>` : ''}</span><button type="button" class="loan-btn" data-st-edit="${escapeHtml(n.id)}">수정</button></div>
+        <div class="bg-nums"><div><small>지금 모아 둔 돈 · ${Math.floor(n.progress)}%</small>${amt(n.saved)}</div><div class="bg-goal"><small>목표</small>${amt(n.goal)}</div></div>
+        <div class="bg-bar sg-bar${done ? ' done' : ''}" role="img" aria-label="목표의 ${Math.floor(n.progress)}% 모음"><i style="width:${Math.min(100, n.progress)}%"></i></div><p class="bg-note">${note}</p></div>`;
+    }).join('');
+    const editing = stEditing || (!all.length ? 'new' : null);
+    form.hidden = !editing;
+    if (!editing) return;
+    const cur = editing === 'new' ? null : (data.saveTargets || []).find(g => g.id === editing);
+    const item = cur && listEl.querySelector(`[data-st="${CSS.escape(cur.id)}"]`);
+    if (item) listEl.insertBefore(form, item.nextSibling); else $d('stBox').insertBefore(form, $d('stBox').querySelector('.sg-foot'));
+    $d('stFormTitle').textContent = cur ? `‘${cur.name || '목표'}’ 고치기` : all.length ? '새 목표' : '목표 정하기';
+    $d('stClear').hidden = !cur; $d('stCancel').hidden = !all.length;
+    if (!form.contains(document.activeElement) && form.dataset.for !== editing) {
+      form.dataset.for = editing; const g = cur || {}, others = all.filter(n => n.id !== editing).reduce((a, n) => a + n.pct, 0);
+      $d('stName').value = g.name || ''; $d('stAmount').value = g.amount ? Number(g.amount).toLocaleString('ko-KR') : ''; $d('stBase').value = g.base ? Number(g.base).toLocaleString('ko-KR') : '';
+      $d('stPct').value = g.pct || (others < 100 ? 100 - others : 50);
+    }
+    const others = all.filter(n => n.id !== editing).reduce((a, n) => a + n.pct, 0), mine = Number($d('stPct').value) || 0;
+    $d('stPctNote').textContent = all.filter(n => n.id !== editing).length ? `다른 목표 ${others}% + 이 목표 ${mine}% = ${others + mine}%${others + mine !== 100 ? ' (100%가 아니면 비율에 맞춰 나눠요)' : ''}` : '목표가 하나면 남는 돈을 모두 이 목표에 써요';
   }
   bindMoneyInput($d('stAmount'), false); bindMoneyInput($d('stBase'), false);
-  $d('stEdit').onclick = () => { stEditing = true; renderSaveTarget(); $d('stAmount').focus(); };
-  $d('stCancel').onclick = () => { stEditing = false; renderSaveTarget(); };
-  $d('stClear').onclick = () => { if (!data || !confirm('목표 저축 금액을 지울까요?')) return; delete data.saveTarget; stEditing = false; save(); renderSaveTarget(); };
+  $d('stPct').addEventListener('input', () => renderSaveTarget());
+  $d('stAdd').onclick = () => { if (!data) return; stEditing = 'new'; delete $d('stForm').dataset.for; renderSaveTarget(); $d('stName').focus(); };
+  $d('stList').addEventListener('click', e => { const b = e.target.closest('[data-st-edit]'); if (!b || !data) return; stEditing = b.dataset.stEdit; delete $d('stForm').dataset.for; renderSaveTarget(); $d('stAmount').focus(); });
+  $d('stCancel').onclick = () => { stEditing = null; delete $d('stForm').dataset.for; renderSaveTarget(); };
+  $d('stClear').onclick = () => {
+    if (!data) return; const g = (data.saveTargets || []).find(x => x.id === stEditing); if (!g || !confirm(`‘${g.name || '목표'}’ 목표를 지울까요?`)) return;
+    data.saveTargets = data.saveTargets.filter(x => x !== g); stEditing = null; delete $d('stForm').dataset.for; save(); render();
+  };
   $d('stForm').addEventListener('submit', e => {
     e.preventDefault(); if (!data) return;
     const v = readMoney($d('stAmount')); if (!v || v <= 0) { $d('stAmount').focus(); return; }
+    const pctEl = $d('stPct'), pct = Math.round(Number(pctEl.value));
+    if (!(pct >= 1 && pct <= 100)) { pctEl.setCustomValidity('1~100 사이로 적어 주세요.'); pctEl.reportValidity(); pctEl.setCustomValidity(''); return; }
     const base = readMoney($d('stBase')) || 0, name = $d('stName').value.trim().slice(0, 20);
-    const prev = data.saveTarget || {}, since = prev.since || todayKey().slice(0, 7);
-    data.saveTarget = { amount: v, since, ...(name ? { name } : {}), ...(base > 0 ? { base } : {}) }; // 금액을 바꾸면 축하도 다시 할 수 있게 해요
-    if (prev.celebrated && prev.amount === v) data.saveTarget.celebrated = true;
-    stEditing = false; document.activeElement && document.activeElement.blur(); save(); renderSaveTarget();
+    if (!Array.isArray(data.saveTargets)) data.saveTargets = [];
+    const prev = stEditing && stEditing !== 'new' ? data.saveTargets.find(g => g.id === stEditing) : null;
+    if (!prev && data.saveTargets.length >= ST_MAX) return;
+    const next = { id: prev ? prev.id : newAcctId(), amount: v, since: (prev && prev.since) || todayKey().slice(0, 7), pct, ...(name ? { name } : {}), ...(base > 0 ? { base } : {}) };
+    if (prev && prev.celebrated && prev.amount === v) next.celebrated = true; // 금액을 바꾸면 축하도 다시 할 수 있게 해요
+    if (prev) data.saveTargets[data.saveTargets.indexOf(prev)] = next; else data.saveTargets.push(next);
+    stEditing = null; delete $d('stForm').dataset.for; document.activeElement && document.activeElement.blur(); save(); render();
   });
   // ── 다음 달 1일 예상 잔액 ─────────────────────────
   // 오늘 마감 잔액 + 말일까지 예정된 수입·적금(날짜대로) − 하루 평균 지출 × 남은 날.
@@ -2557,8 +2603,7 @@
     if (bs) out.push({ id: `a-bud-${n.cyc}-${bs}`, tone: bs >= 80 ? 'bad' : 'warn', icon: { 30: '🙂', 50: '😮', 80: '😰', 100: '🚨' }[bs], title: bs >= 100 ? '이번 달 지출 목표를 넘었어요' : `이번 달 지출 목표의 ${bs}%를 넘었어요`, html: n.left >= 0 ? `목표 ${amt(n.goal)} 중 ${amt(n.spent)} 사용 · 남은 금액 ${amt(n.left)} · 남은 ${n.daysLeft}일` : `목표보다 ${amt(-n.left)} 더 썼어요`, tab: 'tab-plan', box: 'budgetBox' });
     const pr = paydayReport();
     if (pr) { const mo = ym => `${Number(ym.slice(5))}월`, less = pr.diff < 0; out.push({ id: `a-pay-${pr.last}`, tone: pr.diff > 0 ? 'warn' : 'good', icon: pr.diff > 0 ? '💸' : pr.diff < 0 ? '👏' : '🙂', title: pr.diff ? `${mo(pr.last)}엔 ${mo(pr.prev)}보다 ${money(Math.abs(pr.diff))} ${less ? '덜' : '더'} 썼어요` : `${mo(pr.last)}엔 ${mo(pr.prev)}과 똑같이 썼어요`, html: `월급날 리포트 · ${mo(pr.last)} ${amt(pr.a)} / ${mo(pr.prev)} ${amt(pr.b)}${pr.diff > 0 ? ' · 이번 달은 조금 아껴 볼까요?' : pr.diff < 0 ? ' · 잘하고 있어요!' : ''}`, tab: 'tab-annual', box: 'annualList' }); }
-    const st = saveTargetNow(), ss = st && step(st.pct);
-    if (ss) out.push({ id: `a-st-${st.goal}-${ss}`, tone: 'good', icon: { 30: '🌱', 50: '🙌', 80: '🔥', 100: '🎉' }[ss], title: { 30: '목표 금액의 30%를 모았어요!', 50: '벌써 절반을 모았어요!', 80: '80% 달성! 거의 다 왔어요', 100: '목표 금액을 다 모았어요! 축하해요' }[ss], html: `${st.name ? escapeHtml(st.name) + ' · ' : ''}${amt(st.saved)} / ${amt(st.goal)}`, tab: 'tab-plan', box: 'stBox' });
+    saveTargetsNow().forEach(st => { const ss = step(st.progress); if (ss) out.push({ id: st.id === 'st1' ? `a-st-${st.goal}-${ss}` : `a-st-${st.id}-${st.goal}-${ss}`, tone: 'good', icon: { 30: '🌱', 50: '🙌', 80: '🔥', 100: '🎉' }[ss], title: { 30: '목표 금액의 30%를 모았어요!', 50: '벌써 절반을 모았어요!', 80: '80% 달성! 거의 다 왔어요', 100: '목표 금액을 다 모았어요! 축하해요' }[ss], html: `${st.name ? escapeHtml(st.name) + ' · ' : ''}${amt(st.saved)} / ${amt(st.goal)}`, tab: 'tab-plan', box: 'stBox' }); });
     return out;
   }
   function notiItems() { return { mine: safe('noti-mine', myAlerts) || [], news: NEWS }; }
@@ -3041,7 +3086,7 @@
   }
   function lock(reason) {
     keyMeta = { it: KDF_OLD, sk: 0 }; pinStrong = false; currentNameKey = null; $d('pwForm').hidden = true; ['pwOld', 'pwNew', 'pwNew2'].forEach(id => { $d(id).value = ''; });
-    document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; stEditing = false; applyTheme('blue'); if ($d('notiSheet').open) $d('notiSheet').close(); ['stName', 'stAmount', 'stBase'].forEach(id => { $d(id).value = ''; }); $d('setTitle').value = '';
+    document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; stEditing = null; applyTheme('blue'); if ($d('notiSheet').open) $d('notiSheet').close(); ['stName', 'stAmount', 'stBase'].forEach(id => { $d(id).value = ''; }); $d('setTitle').value = '';
     closeGuide();
     if (dialog.open) dialog.close();
     if (dayDialog.open) dayDialog.close();

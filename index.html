@@ -61,6 +61,7 @@
     .lv-btn{position:fixed;left:28px;bottom:28px;z-index:39;width:76px;height:76px;padding:5px;border:0;border-radius:50%;background:#fff;box-shadow:0 10px 30px #1147a833;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s ease}.lv-btn[hidden]{display:none}.lv-btn:hover{transform:translateY(-2px) scale(1.04)}.lv-btn:active{transform:scale(.95)}.lv-btn:focus-visible{outline:3px solid #1975ff;outline-offset:2px}.lv-btn img{width:100%;height:100%;object-fit:contain;display:block}.lv-badge{position:absolute;right:-6px;bottom:-2px;padding:2px 8px;border-radius:99px;background:#1975ff;color:#fff;font-size:11.5px;font-weight:800;box-shadow:0 2px 6px #1147a833;white-space:nowrap}
     @media(max-width:700px){.lv-btn{left:auto;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:60px;height:60px;padding:4px}.lv-badge{right:auto;left:-6px;font-size:10.5px;padding:1px 6px}}
     #lvSheet{width:100%;max-width:520px;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));color:#142c52;background:#fff;box-shadow:0 -10px 40px #103d9126;max-height:88vh;overflow:auto}#lvSheet::backdrop{background:#09255288}#lvSheet:focus{outline:none}@media(min-width:701px){#lvSheet{max-width:440px;margin:auto;border-radius:22px;padding:16px 20px 20px;max-height:min(760px,calc(100vh - 60px));box-shadow:0 20px 50px #1147a833}#lvSheet .sheet-grip{display:none}}.lv-hero{text-align:center;padding:4px 0 6px}.lv-hero img{width:min(220px,58vw);height:auto;max-height:200px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(28,66,130,.16))}.lv-hero h3{margin:8px 0 2px;font-size:22px;color:#142c52;letter-spacing:-.02em}.lv-hero h3 b{color:#1975ff}.lv-hero p{margin:0;font-size:14px;font-weight:700;color:#6b83a6}.lv-prog{height:12px;margin:14px 0 6px;border-radius:99px;background:#e8f0fc;overflow:hidden}.lv-prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#6aa4ff,#1975ff)}.lv-next{margin:0 0 14px;font-size:13px;color:#4c6489;text-align:center}.lv-next b{color:#1975ff}.lv-sec{margin:14px 0 8px;font-size:13px;font-weight:800;color:#8399b8}.lv-rows{display:grid;gap:6px}.lv-row{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#f7faff;font-size:13.5px;color:#142c52}.lv-row b{color:#1975ff;white-space:nowrap}.lv-tips{margin:0;padding-left:18px;font-size:13px;line-height:1.8;color:#4c6489}.lv-steps{display:flex;gap:4px;margin-top:10px}.lv-steps span{flex:1;height:6px;border-radius:99px;background:#e8f0fc}.lv-steps span.on{background:#1975ff}
+    .st-split{margin:0 0 10px;font-size:13px;color:#4c6489;line-height:1.6}.st-split b{color:#142c52}.st-split .warn{color:#a15c00}.st-list{display:grid;gap:12px}.st-item{padding:14px 16px;border-radius:16px;background:#f7faff;border:1px solid #e6eef9}.st-item-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.st-item-head b{font-size:15px;color:#142c52}.st-share{margin-left:6px;padding:2px 8px;border-radius:99px;background:#eef4ff;color:#1975ff;font-size:11.5px;font-weight:800;white-space:nowrap}.st-item .bg-nums{margin-top:4px}.st-form{margin-top:12px;padding:14px 16px;border-radius:16px;border:1px dashed #c9d9f0}.st-form-title{margin:0;font-size:14px;font-weight:800;color:#142c52}.st-pct-note{font-size:12px;color:#8399b8;font-weight:600}
     .metric-note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}@media(max-width:360px){.metrics .metric .metric-note{font-size:10px;letter-spacing:-.04em}}
     .cat-sum{grid-template-columns:1fr 1fr!important}.cat-help{margin:10px 2px 0;font-size:12px;color:#8399b8}.dn-row,.category{cursor:pointer}.category:hover .name{color:#1975ff}
     .brand>span:last-child,footer{font-feature-settings:'zero'}
@@ -685,19 +686,18 @@
             <form class="bg-form" id="sgForm"><label class="loan-input"><span>한 달 목표 저축 금액</span><input id="sgInput" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 500,000" aria-label="한 달 목표 저축 금액"></label><div class="loan-actions"><button type="button" class="loan-btn" id="sgClear" hidden>목표 지우기</button><button type="button" class="loan-btn" id="sgCancel" hidden>취소</button><button type="submit" class="loan-btn solid">저장</button></div></form>
             <p class="sg-foot">구분을 ‘적금’으로 기록한 내역·적금 자동이체와, 소비분류를 ‘저축’·‘적금’으로 고른 지출만 더해요.</p>
           </section>
-          <section class="card plan-box budget sgoal" id="stBox"><div class="bg-head"><h2>🏁 목표 금액, 언제 모을까?</h2><button type="button" class="loan-btn" id="stEdit" hidden>수정</button></div>
-            <p class="plan-help" id="stHelp">모으고 싶은 금액을 정하면, 이번 달에 남기는 돈(수입 − 지출)을 매달 이어 갈 때 언제 닿을지 알려 드려요.</p>
-            <div class="bg-view" id="stView" hidden>
-              <div class="bg-nums"><div><small id="stSavedLabel">지금 모아 둔 돈</small><b class="amt" tabindex="0" role="button" id="stSaved"></b></div><div class="bg-goal"><small id="stGoalLabel">목표</small><b class="amt" tabindex="0" role="button" id="stGoal"></b></div></div>
-              <div class="bg-bar sg-bar" id="stBar" role="img"><i id="stFill"></i></div>
-              <p class="bg-note" id="stNote"></p>
-            </div>
-            <form class="bg-form st-form" id="stForm">
+          <section class="card plan-box budget sgoal" id="stBox"><div class="bg-head"><h2>🏁 목표 금액, 언제 모을까?</h2><button type="button" class="loan-btn" id="stAdd" hidden>+ 목표 추가</button></div>
+            <p class="plan-help" id="stHelp">모으고 싶은 금액을 정하면, 이번 달에 남기는 돈(수입 − 지출)을 매달 이어 갈 때 언제 닿을지 알려 드려요. 목표는 5개까지 만들 수 있고, 매달 남는 돈을 정한 비율대로 나눠 모아요.</p>
+            <p class="st-split" id="stSplit" hidden></p>
+            <div class="st-list" id="stList"></div>
+            <form class="bg-form st-form" id="stForm" hidden>
+              <p class="st-form-title" id="stFormTitle">새 목표</p>
               <label class="loan-input"><span>목표 이름 (선택)</span><input id="stName" type="text" maxlength="20" autocomplete="off" placeholder="예: 여행 자금, 비상금"></label>
               <label class="loan-input"><span>목표 금액</span><input id="stAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 10,000,000" aria-label="목표 저축 금액"></label>
               <label class="loan-input"><span>지금 모아 둔 돈 (선택)</span><input id="stBase" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="지금 모아 둔 돈"></label>
-              <div class="loan-actions"><button type="button" class="loan-btn" id="stClear" hidden>목표 지우기</button><button type="button" class="loan-btn" id="stCancel" hidden>취소</button><button type="submit" class="loan-btn solid">저장</button></div></form>
-            <p class="sg-foot">모아 둔 돈 = 입력한 금액 + 목표를 정한 달부터 지난달까지 달마다 남긴 돈. 남기는 돈 = 수입 − 지출(이번 달은 오늘까지 쓴 돈 + 남은 날은 최근 30일 하루 평균). 적금 입금과 ‘저축’·‘적금’ 지출은 빼고 계산해요.</p>
+              <label class="loan-input"><span>매달 남는 돈 중 이 목표에 쓸 비율 (%)</span><input id="stPct" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="예: 60"><small class="st-pct-note" id="stPctNote"></small></label>
+              <div class="loan-actions"><button type="button" class="loan-btn" id="stClear" hidden>목표 지우기</button><button type="button" class="loan-btn" id="stCancel">취소</button><button type="submit" class="loan-btn solid">저장</button></div></form>
+            <p class="sg-foot">모아 둔 돈 = 입력한 금액 + 목표를 정한 달부터 지난달까지 달마다 남긴 돈 × 비율. 남기는 돈 = 수입 − 지출(이번 달은 오늘까지 쓴 돈 + 남은 날은 최근 30일 하루 평균). 적금 입금과 ‘저축’·‘적금’ 지출은 빼고 계산해요. 비율 합계가 100%가 아니면 비율에 맞춰 나눠요.</p>
           </section>
           <section class="card plan-box fc" id="fcBox"><h2>🔮 다음 달엔 얼마 남을까?</h2><p class="plan-help">요즘 쓰는 속도 그대로 이번 달을 지내면 다음 달 1일에 잔액이 얼마나 남는지 예상해요. 아끼는 정도를 골라 비교해 보세요.</p>
             <div class="seg fc-seg" role="radiogroup" aria-label="아끼는 정도"><button type="button" role="radio" data-fc="10" aria-checked="true">10% 아끼기</button><button type="button" role="radio" data-fc="20" aria-checked="false">20% 아끼기</button><button type="button" role="radio" data-fc="30" aria-checked="false">30% 아끼기</button></div>
@@ -889,6 +889,6 @@
   </dialog>
   <script src="supabase-2.118.0.js"></script>
   <!-- app.js를 고치면 아래 ?v= 값을 바꿔 주세요(서비스 워커가 예전 파일을 쓰지 않게) -->
-  <script src="app.js?v=8e670fb375"></script>
+  <script src="app.js?v=ec388aaca1"></script>
 </body>
 </html>
