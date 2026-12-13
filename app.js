@@ -1916,8 +1916,10 @@
     const am = v => `<span class="amt" tabindex="0" role="button">${escapeHtml(money(v))}</span>`, ICON = ['🥇', '🥈', '🥉'];
     const rows = picks.map((x, i) => `<div class="cut-row"><i aria-hidden="true">${ICON[i]}</i><span><b>${escapeHtml(x.n)}</b><small>${x.up ? `이번 달 ${am(x.v)} · 지난 ${prev.length}개월 평균보다 ${am(x.v - Math.round(x.avg))} 더 썼어요` : `이번 달 ${am(x.v)} · 줄이기 쉬운 지출 중 ${rankOf(x.n) === 1 ? '가장' : rankOf(x.n) + '번째로'} 커요`}</small></span><span class="cut-save">${x.up ? '평균만큼 쓰면' : '20% 줄이면'}<br>−${am(x.save)}</span></div>`).join('');
     const total = picks.reduce((a, x) => a + x.save, 0);
-    box.innerHTML = `<h3>💡 다음 달에 줄여 볼 만한 항목</h3><div class="cut-list">${rows}${subs ? `<div class="cut-row"><i aria-hidden="true">↻</i><span><b>구독</b><small>매달 나가는 구독료 ${am(subs)} · 잘 안 쓰는 구독이 있는지 확인해 보세요</small></span><span class="cut-save"></span></div>` : ''}</div>
-      ${total ? `<p class="cut-sum">모두 실천하면 다음 달 약 ${am(total)} 아낄 수 있어요</p>` : ''}<p class="cut-note">대출·병원비·보험·월세 같은 줄이기 어려운 분류만 빼고, 할부·통신·구독 같은 고정 지출도 넣어서 골랐어요.</p>`;
+    const cutOpen = store.get('money-flow-cut-open') === '1'; // 처음엔 접혀 있고(제목만), 펼치면 이 기기에서 기억해요
+    box.innerHTML = `<h3><button type="button" class="cut-toggle" aria-expanded="${cutOpen}" aria-controls="cutBody">💡 다음 달에 줄여 볼 만한 항목<span class="cut-chev" aria-hidden="true">⌄</span></button></h3><div class="cut-body" id="cutBody"${cutOpen ? '' : ' hidden'}><div class="cut-list">${rows}${subs ? `<div class="cut-row"><i aria-hidden="true">↻</i><span><b>구독</b><small>매달 나가는 구독료 ${am(subs)} · 잘 안 쓰는 구독이 있는지 확인해 보세요</small></span><span class="cut-save"></span></div>` : ''}</div>
+      ${total ? `<p class="cut-sum">모두 실천하면 다음 달 약 ${am(total)} 아낄 수 있어요</p>` : ''}<p class="cut-note">대출·병원비·보험·월세 같은 줄이기 어려운 분류만 빼고, 할부·통신·구독 같은 고정 지출도 넣어서 골랐어요.</p></div>`;
+    box.querySelector('.cut-toggle').onclick = e => { const b = e.currentTarget, open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(open)); $d('cutBody').hidden = !open; store.set('money-flow-cut-open', open ? '1' : '0'); };
     box.hidden = false;
   }
   function renderDonut(expenses, pm) {
