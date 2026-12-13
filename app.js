@@ -2607,7 +2607,7 @@
       tour.name = name; tour.steps = tourSteps(name); tour.i = 0;
       if (!tour.el) {
         tour.el = document.createElement('div'); tour.el.className = 'tour'; tour.el.setAttribute('role', 'dialog'); tour.el.setAttribute('aria-modal', 'true'); tour.el.setAttribute('aria-label', '뮤숭이와 둘러보기');
-        tour.el.innerHTML = '<div class="tour-dim"></div><div class="tour-spot" aria-hidden="true"></div><div class="tour-card"><img class="tour-mascot" src="mascot.webp" alt="뮤숭이" width="96" height="95"><div class="tour-bubble"><p class="tour-text" aria-live="polite"></p><div class="tour-foot"><span class="tour-step"></span><button type="button" class="tour-skip"></button><button type="button" class="tour-next"></button></div></div></div>';
+        tour.el.innerHTML = '<div class="tour-dim"></div><div class="tour-spot" aria-hidden="true"></div><div class="tour-card"><img class="tour-mascot" src="mascot-v2.webp" alt="뮤숭이" width="96" height="95"><div class="tour-bubble"><p class="tour-text" aria-live="polite"></p><div class="tour-foot"><span class="tour-step"></span><button type="button" class="tour-skip"></button><button type="button" class="tour-next"></button></div></div></div>';
         document.body.appendChild(tour.el);
         tour.el.querySelector('.tour-skip').onclick = () => endTour(tour.steps[tour.i].intro ? 'later' : 'done');
         tour.el.querySelector('.tour-next').onclick = () => tourGo(tour.i + 1);
@@ -2649,7 +2649,7 @@
     if (!tour.el) return;
     tour.el.hidden = true; document.body.classList.remove('touring');
     if (how !== 'later' && data) { data.tourDone = 1; save(); }
-    if (how === 'finish') { showConfetti('준비 완료!', '뮤숭이와 함께 차곡차곡 기록해요 💙', 'mascot.webp'); const add = tourMobile() ? $d('bnAdd') : null; if (add) { add.classList.add('tour-pulse'); setTimeout(() => add.classList.remove('tour-pulse'), 6000); } }
+    if (how === 'finish') { showConfetti('준비 완료!', '뮤숭이와 함께 차곡차곡 기록해요 💙', 'mascot-v2.webp'); const add = tourMobile() ? $d('bnAdd') : null; if (add) { add.classList.add('tour-pulse'); setTimeout(() => add.classList.remove('tour-pulse'), 6000); } }
   }
   $('guideSkip').onclick = closeGuide;
   $('guidePrev').onclick = () => guideGo(guide.i - 1);
@@ -2681,7 +2681,7 @@
     try { localStorage.setItem('money-flow-welcome', JSON.stringify(seen)); } catch {}
     showConfetti(`${name}님, 환영해요!`, WELCOME_SUB, WELCOME_IMG);
   }
-  const WELCOME_SUB = (document.querySelector('#welcome .welcome-sub') || {}).textContent || '', WELCOME_IMG = 'welcome-party.webp';
+  const WELCOME_SUB = (document.querySelector('#welcome .welcome-sub') || {}).textContent || '', WELCOME_IMG = 'welcome-mascot.webp';
   function showConfetti(title, sub, img) {
     const w = $('welcome'); if (!w) return;
     w.querySelectorAll('.welcome-emoji').forEach(im => { if (im.getAttribute('src') !== img) im.setAttribute('src', img); });
