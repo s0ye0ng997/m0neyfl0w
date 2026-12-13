@@ -2,8 +2,8 @@
 // - 페이지(HTML)는 항상 최신을 먼저 받아오고, 실패할 때만 저장해 둔 화면을 씁니다.
 // - 글꼴·이미지 같은 파일은 저장해 둔 것을 바로 쓰고, 뒤에서 새로 받아 둡니다.
 // - Supabase·카카오 같은 다른 주소, 영수증 인식(ocr/) 파일은 건드리지 않습니다.
-const CACHE = 'm0neyfl0w-v18';
-const SHELL = ['/', '/frame-guard.js', '/privacy.html', '/terms.html', '/legal.css', '/supabase-2.118.0.js', '/site.webmanifest', '/favicon.svg', '/brand-logo.png', '/icon-192.png',
+const CACHE = 'm0neyfl0w-v19';
+const SHELL = ['/', '/frame-guard.js', '/privacy.html', '/terms.html', '/legal.css', '/supabase-2.118.0.js', '/site.webmanifest', '/favicon.svg', '/wonce-favicon-32.png', '/wonce-favicon-96.png', '/icon-192.png',
   '/Pretendard-Regular.subset.woff2', '/Pretendard-Medium.subset.woff2', '/Pretendard-SemiBold.subset.woff2',
   '/Pretendard-Bold.subset.woff2', '/Pretendard-ExtraBold.subset.woff2',
   '/top-banner.webp', '/top-banner-1000.webp', '/welcome-mascot.webp', '/bell.webp', '/goal-party.webp', '/mascot-v2.webp', '/mascot-receipt.webp', '/mascot-buy.webp', '/mascot-note.webp', '/mascot-key.webp', '/lv1.webp', '/lv2.webp', '/lv3.webp', '/lv4.webp', '/lv4-btn.webp', '/lv5.webp', '/dash-default.webp', '/dash-default-900.webp'];
