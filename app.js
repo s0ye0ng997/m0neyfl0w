@@ -35,6 +35,7 @@
     if (!result.loan || typeof result.loan !== 'object') result.loan = {};
     if (!result.savings || typeof result.savings !== 'object') result.savings = { auto: false, amount: null, day: 25, start: null, exclude: false };
     if (!Array.isArray(result.recurring)) result.recurring = [];
+    if (!result.manualSpend || typeof result.manualSpend !== 'object') result.manualSpend = {}; // 직접 입력한 달별 총 지출 { 'YYYY-MM': 원 }
     // 적금·대출 여러 개: 예전에 하나로 저장하던 값은 ‘적금 1’·‘대출 1’로 옮기고, 기존 내역을 거기에 연결해요.
     if (!Array.isArray(result.savingAccts)) {
       result.savingAccts = []; const sv = result.savings;
@@ -397,6 +398,7 @@
     const ids = new Set(base.entries.map(item => item.id));
     extra.entries.forEach(item => { if (!ids.has(item.id)) base.entries.push(item); });
     Object.entries(extra.cardAmounts).forEach(([month, amount]) => { if (!(month in base.cardAmounts)) base.cardAmounts[month] = amount; });
+    Object.entries(extra.manualSpend || {}).forEach(([month, amount]) => { if (!(month in base.manualSpend)) base.manualSpend[month] = amount; });
     const removed = new Set([...(base.removedCategories || []), ...(extra.removedCategories || [])]); base.removedCategories = [...removed];
     extra.categories.forEach(name => { if (!base.categories.includes(name) && !removed.has(name)) base.categories.push(name); });
     if (base.loan.principal == null && extra.loan && extra.loan.principal != null) base.loan.principal = extra.loan.principal;
@@ -665,16 +667,54 @@
     safe('donut', () => renderDonut(expenses, pm)); safe('cuttips', () => renderCutTips(expenses, pm));
     safe('dash', () => { renderDash(); applyDashBg(); }); safe('today', renderToday); safe('cap', renderCap);
     // 월별 총 사용금액: 월간 일정표의 지출을 달마다 자동으로 더해요(대출이자는 '제외하기'를 켰을 때만 빼요).
-    const sA = startOf('annual'), cardByMonth = pm.map(ym => { const r = rangeOf(ym, sA); return itemsBetween(r.from, r.to); }).map(list => list.filter(item => item.kind === 'expense' && !item.noSum && !(data.loan.exclude && isLoanCat(item.category))).reduce((t, item) => t + Number(item.amount), 0));
+    const cardByMonth = pm.map(monthSpend);
     const cardTop = Math.max(...cardByMonth, 1), cardYear = cardByMonth.reduce((a, b) => a + b, 0);
-    document.getElementById('annualList').innerHTML = cardByMonth.map((v, i) => `<div class="annual-row loan-row"><b>${rowLabel(pm, i)}</b><div class="bar" aria-hidden="true"><i style="width:${v ? Math.max(4, v / cardTop * 100) : 0}%"></i></div><span class="value amt${v ? '' : ' zero'}" tabindex="0" role="button">${v ? escapeHtml(money(v)) : '—'}</span></div>`).join('')
+    document.getElementById('annualList').innerHTML = cardByMonth.map((v, i) => `<div class="annual-row loan-row"><b>${rowLabel(pm, i)}</b><div class="bar" aria-hidden="true"><i style="width:${v ? Math.max(4, v / cardTop * 100) : 0}%"></i></div><span class="value${v ? '' : ' zero'}"><span class="amt" tabindex="0" role="button">${v ? escapeHtml(money(v)) : '—'}</span>${manualOf(pm[i]) != null ? '<span class="man" title="직접 입력한 금액">✍️</span>' : ''}</span></div>`).join('')
       + `<div class="annual-row loan-row"><b>합계</b><div></div><span class="value amt" tabindex="0" role="button">${escapeHtml(money(cardYear))}</span></div>`;
     document.getElementById('yearTotal').textContent = money(cardYear);
+    safe('manual', renderManual);
     safe('noti', renderNotiDot);
     safe('theme', () => { const want = (data.settings && data.settings.theme) || 'blue'; if (document.documentElement.dataset.theme !== want) applyTheme(want); renderThemeSw(); });
     safe('loan', renderLoan); safe('saving', renderSaving); safe('inst', renderInst); safe('plan', renderPlan); safe('budget', checkBudget); safe('savegoal', checkSaveGoal); safe('savetarget', checkSaveTarget);
     if (dayDialog.open) renderDay();
     { const ct = document.getElementById('calToday'), n = new Date(), cur = year === n.getFullYear() && month === n.getMonth(); if (ct) { ct.textContent = `${year}년 ${month + 1}월`; ct.title = cur ? '이번 달' : '눌러서 이번 달로'; ct.setAttribute('aria-label', cur ? `${year}년 ${month + 1}월 (이번 달)` : `${year}년 ${month + 1}월 · 눌러서 이번 달로 이동`); if (cur) ct.setAttribute('aria-current', 'date'); else ct.removeAttribute('aria-current'); } }
+  }
+  // 달별 총 사용금액: 직접 입력한 금액이 있으면 그 금액, 없으면 기록한 지출 합계(설정 탭 ‘월별 총 사용금액’ 기간 기준)
+  const manualOf = ym => data.manualSpend && Number.isSafeInteger(data.manualSpend[ym]) ? data.manualSpend[ym] : null;
+  function monthSpend(ym) {
+    const m = manualOf(ym); if (m != null) return m;
+    const r = rangeOf(ym, startOf('annual'));
+    return itemsBetween(r.from, r.to).filter(item => item.kind === 'expense' && !item.noSum && !item.sim && !(data.loan.exclude && isLoanCat(item.category))).reduce((t, item) => t + Number(item.amount), 0);
+  }
+  function renderManual() {
+    const cur = curYmOf(startOf('annual')), last = addMonths(cur, -1), ymEl = $d('manualYm');
+    ymEl.max = last; if (!ymEl.value || ymEl.value > last) ymEl.value = last;
+    const list = Object.entries(data.manualSpend || {}).filter(([, v]) => Number.isSafeInteger(v)).sort((a, b) => b[0].localeCompare(a[0]));
+    $d('manualList').innerHTML = list.map(([ym, v]) => `<div class="manual-row"><span>${escapeHtml(ymText(ym))}</span><b class="amt" tabindex="0" role="button">${escapeHtml(money(v))}</b><button type="button" data-man-del="${escapeHtml(ym)}">지우기</button></div>`).join('');
+  }
+  bindMoneyInput($d('manualAmt'), false);
+  $d('manualSave').addEventListener('click', () => {
+    if (!data) return;
+    const ymEl = $d('manualYm'), amtEl = $d('manualAmt'), ym = ymEl.value, v = Number((amtEl.value || '').replace(/\D/g, ''));
+    const bad = (el, msg) => { el.setCustomValidity(msg); el.reportValidity(); el.setCustomValidity(''); };
+    if (!/^\d{4}-\d{2}$/.test(ym) || ym > ymEl.max) return bad(ymEl, '지난 달 중에서 골라 주세요.');
+    if (!amtEl.value.trim() || !Number.isSafeInteger(v)) return bad(amtEl, '그 달 총 지출을 적어 주세요.');
+    data.manualSpend = { ...(data.manualSpend || {}), [ym]: v }; amtEl.value = '';
+    save(); render(); toast(`${ymText(ym)} 지출을 ${money(v)}으로 적었어요`);
+  });
+  $d('manualAmt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $d('manualSave').click(); } });
+  $d('manualList').addEventListener('click', e => {
+    const b = e.target.closest('[data-man-del]'); if (!b || !data) return;
+    const ym = b.dataset.manDel, old = data.manualSpend[ym]; delete data.manualSpend[ym]; save(); render();
+    toast(`${ymText(ym)} 직접 입력을 지웠어요`, '되돌리기', () => { if (!data) return; data.manualSpend[ym] = old; save(); render(); });
+  });
+  // 월급날 리포트: 월급날부터 일주일 동안 ‘지난달이 그 전달보다 얼마나 덜(더) 썼는지’를 알림에 띄워요.
+  function paydayReport() {
+    const t = todayKey(), p = payday(), sA = startOf('annual'), pd = ym => `${ym}-${pad(Math.min(p, lastDayOf(ym)))}`;
+    const D = [ymOf(t), addMonths(ymOf(t), -1)].map(pd).find(d => d <= t && daysBetween(d, t) <= 6); if (!D) return null;
+    const cur = D > rangeOf(ymOf(D), sA).to ? addMonths(ymOf(D), 1) : ymOf(D), last = addMonths(cur, -1), prev = addMonths(cur, -2);
+    const a = monthSpend(last), b = monthSpend(prev); if (!a || !b) return null;
+    return { D, last, prev, a, b, diff: a - b };
   }
   function renderSaving() {
     if (!data) return;
@@ -2464,6 +2504,7 @@
   // ── 알림: 내 알림(잔액·다가오는 지출·월 목표) + M0NEY FL0W 소식 ─────────────
   // 읽음 표시는 이 기기에만 남겨요(알림 id만 저장, 금액·내역은 저장하지 않음).
   const NEWS = [
+    { id: 'n-20261213-manual', date: '2026-12-13', icon: '✍️', title: '지난 지출 직접 입력 · 월급날 리포트', body: '월별 사용금액 탭에서 지난 달 총 지출을 직접 적을 수 있어요. 월급날엔 지난달이 그 전달보다 얼마나 덜(더) 썼는지 알려 드려요.', tab: 'tab-annual', box: 'manualYm' },
     { id: 'n-20261213-inst', date: '2026-12-13', icon: '💳', title: '카드 할부를 적어 둬요', body: '‘내 할부’에 할부를 등록하면 매달 결제일에 회차(예: 3/12)와 함께 달력에 들어가요. 이미 진행 중인 할부도 낸 회차부터 이어서 적을 수 있어요.', tab: 'tab-inst', box: 'instAccts' },
     { id: 'n-20261211-tour', date: '2026-12-11', icon: '💙', title: '뮤숭이와 둘러보기', body: '뮤숭이가 화면을 하나씩 짚으며 M0NEY FL0W를 소개해 드려요. 설정 → 사용설명서에서 다시 볼 수 있어요.', tab: 'tab-settings', box: 'setGuide' },
     { id: 'n-20261208-theme', date: '2026-12-08', icon: '🎨', title: '포인트 색을 골라요', body: '설정 → 화면에서 기본 파랑이나 빨주노초파남보 파스텔 중 마음에 드는 색으로 앱을 꾸밀 수 있어요.', tab: 'tab-settings', box: 'themeSw' },
@@ -2489,6 +2530,8 @@
     const step = pct => [100, 80, 50, 30].find(x => pct >= x);
     const n = budgetNow(), bs = n && step(n.pct);
     if (bs) out.push({ id: `a-bud-${n.cyc}-${bs}`, tone: bs >= 80 ? 'bad' : 'warn', icon: { 30: '🙂', 50: '😮', 80: '😰', 100: '🚨' }[bs], title: bs >= 100 ? '이번 달 지출 목표를 넘었어요' : `이번 달 지출 목표의 ${bs}%를 넘었어요`, html: n.left >= 0 ? `목표 ${amt(n.goal)} 중 ${amt(n.spent)} 사용 · 남은 금액 ${amt(n.left)} · 남은 ${n.daysLeft}일` : `목표보다 ${amt(-n.left)} 더 썼어요`, tab: 'tab-plan', box: 'budgetBox' });
+    const pr = paydayReport();
+    if (pr) { const mo = ym => `${Number(ym.slice(5))}월`, less = pr.diff < 0; out.push({ id: `a-pay-${pr.last}`, tone: pr.diff > 0 ? 'warn' : 'good', icon: pr.diff > 0 ? '💸' : pr.diff < 0 ? '👏' : '🙂', title: pr.diff ? `${mo(pr.last)}엔 ${mo(pr.prev)}보다 ${money(Math.abs(pr.diff))} ${less ? '덜' : '더'} 썼어요` : `${mo(pr.last)}엔 ${mo(pr.prev)}과 똑같이 썼어요`, html: `월급날 리포트 · ${mo(pr.last)} ${amt(pr.a)} / ${mo(pr.prev)} ${amt(pr.b)}${pr.diff > 0 ? ' · 이번 달은 조금 아껴 볼까요?' : pr.diff < 0 ? ' · 잘하고 있어요!' : ''}`, tab: 'tab-annual', box: 'annualList' }); }
     const st = saveTargetNow(), ss = st && step(st.pct);
     if (ss) out.push({ id: `a-st-${st.goal}-${ss}`, tone: 'good', icon: { 30: '🌱', 50: '🙌', 80: '🔥', 100: '🎉' }[ss], title: { 30: '목표 금액의 30%를 모았어요!', 50: '벌써 절반을 모았어요!', 80: '80% 달성! 거의 다 왔어요', 100: '목표 금액을 다 모았어요! 축하해요' }[ss], html: `${st.name ? escapeHtml(st.name) + ' · ' : ''}${amt(st.saved)} / ${amt(st.goal)}`, tab: 'tab-plan', box: 'stBox' });
     return out;
