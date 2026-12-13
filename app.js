@@ -663,7 +663,7 @@
       return `<div class="category" data-cat="${escapeHtml(name)}"><span class="name"><button type="button" class="cat-handle" aria-label="${escapeHtml(name)} 순서 바꾸기 (위·아래 화살표)" title="끌어서 순서 바꾸기"><i></i><i></i><i></i></button><i class="swatch" aria-hidden="true"></i><span class="cat-nm">${escapeHtml(name)}</span></span>${isLoanCat(name) ? `<button type="button" class="cat-del cat-lock" data-cat="${escapeHtml(name)}" data-lock="1" aria-label="${escapeHtml(name)} 삭제 (대출 계산에 쓰는 분류)" title="대출 계산에 쓰는 분류라 지울 수 없어요">🔒</button>` : `<button type="button" class="cat-del" data-cat="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 분류 삭제" title="분류 삭제">×</button>`}</div>`;
     }).join('');
     safe('donut', () => renderDonut(expenses, pm));
-    safe('dash', () => { renderDash(); applyDashBg(); }); safe('today', renderToday);
+    safe('dash', () => { renderDash(); applyDashBg(); }); safe('today', renderToday); safe('cap', renderCap);
     // 월별 총 사용금액: 월간 일정표의 지출을 달마다 자동으로 더해요(대출이자는 '제외하기'를 켰을 때만 빼요).
     const sA = startOf('annual'), cardByMonth = pm.map(ym => { const r = rangeOf(ym, sA); return itemsBetween(r.from, r.to); }).map(list => list.filter(item => item.kind === 'expense' && !item.noSum && !(data.loan.exclude && isLoanCat(item.category))).reduce((t, item) => t + Number(item.amount), 0));
     const cardTop = Math.max(...cardByMonth, 1), cardYear = cardByMonth.reduce((a, b) => a + b, 0);
@@ -1057,6 +1057,34 @@
     return { t, mode: 'goal', goal: n.goal, before, upcoming, spent, fixedToday, days, perDay, left: perDay - spent, end: n.r.to, label: n.label };
   }
   const todayView = () => todayMode() === 'goal' ? goalBudget() : todayBudget();
+  // 이번 달 저축할 수 있는 돈 = 이번 달 수입(예정 포함) − 오늘까지 쓴 돈(고정 지출·대출 포함) − 남은 예정 지출
+  // ‘지출 합계에서 제외’한 내역과 적금 입금은 지출로 보지 않아요. 기간은 설정 탭 ‘월 잔액’ 기준을 따라요.
+  function saveCap() {
+    const sN = startOf('net'), cyc = curYmOf(sN), r = rangeOf(cyc, sN), t = todayKey(), items = itemsBetween(r.from, r.to).filter(it => !it.sim), sumOf = list => list.reduce((a, it) => a + Number(it.amount), 0);
+    const inc = items.filter(it => it.kind === 'income'), ex = items.filter(it => it.kind === 'expense' && !it.noSum);
+    const income = sumOf(inc), incomePlan = sumOf(inc.filter(it => it.date > t)), spent = sumOf(ex.filter(it => it.date <= t)), planned = sumOf(ex.filter(it => it.date > t));
+    return { income, incomePlan, spent, planned, cap: income - spent - planned, label: sN > 1 ? rangeTxt(r) : `${Number(cyc.slice(5))}월` };
+  }
+  function renderCap() {
+    const box = $d('capCard'); if (!box || !data) return;
+    const c = saveCap(), am = v => `<span class="amt" tabindex="0" role="button" title="눌러서 금액 가리기/보이기">${escapeHtml(v)}</span>`;
+    if (!c.income) {
+      box.innerHTML = `<div class="tc-top"><p class="tc-label" id="capLabel">💰 이번 달 저축할 수 있는 돈</p><span class="tc-dday">${escapeHtml(c.label)}</span></div><p class="tc-sub" style="margin-top:8px;color:#4c6489">이번 달 수입(월급 등)을 기록하면, 쓴 돈과 남은 예정 지출을 빼고 얼마나 저축할 수 있는지 알려 드려요.</p>`;
+      return;
+    }
+    const neg = c.cap < 0, pct = v => Math.max(0, Math.min(100, v / c.income * 100)), rate = Math.round(c.cap / c.income * 100);
+    box.innerHTML = `<div class="tc-top"><p class="tc-label" id="capLabel">💰 이번 달 저축할 수 있는 돈</p><span class="tc-dday">${escapeHtml(c.label)}</span></div>
+      <b class="tc-big${neg ? ' neg' : ''}">${am((neg ? '−' : '') + money(Math.abs(c.cap)))}</b>
+      <p class="tc-sub">${neg ? `이대로면 수입보다 ${am(money(-c.cap))} 더 쓰게 돼요` : `수입의 <b>${rate}%</b>를 남길 수 있어요`}</p>
+      <div class="cap-bar" role="img" aria-label="수입 중 쓴 돈 ${Math.round(pct(c.spent))}%, 예정 지출 ${Math.round(pct(c.planned))}%"><i class="sp" style="width:${pct(c.spent)}%"></i><i class="pl" style="width:${Math.min(pct(c.planned), 100 - pct(c.spent))}%"></i></div>
+      <div class="cap-legend"><span class="sp">쓴 돈</span><span class="pl">예정 지출</span><span class="sv">저축 가능</span></div>
+      <details class="tc-why"><summary>계산 근거 보기</summary><div class="tc-rows">
+        <div class="tc-row"><span>이번 달 수입${c.incomePlan ? ' (들어올 돈 포함)' : ''}</span><b>${am(money(c.income))}</b></div>
+        <div class="tc-row"><span>오늘까지 쓴 돈 (고정 지출 포함)</span><b>−${am(money(c.spent))}</b></div>
+        <div class="tc-row"><span>남은 예정 지출</span><b>−${am(money(c.planned))}</b></div>
+        <div class="tc-row eq"><span>저축할 수 있는 돈</span><b>${am((neg ? '−' : '') + money(Math.abs(c.cap)))}</b></div>
+      </div><p class="tc-note">고정 지출·대출 납부·할부까지 모두 지출로 세요. ‘지출 합계에서 제외’한 내역과 적금 입금은 빼고 계산해요.</p></details>`;
+  }
   function renderToday() {
     const box = $d('todayCard'); if (!box) return;
     if (todayMode() === 'goal') return renderTodayGoal(box);
@@ -2718,6 +2746,7 @@
     return [
       { intro: true, html: `<b>${escapeHtml(name)}님 안녕하세요!</b><br>저는 뮤숭이에요.<br>M0NEY FL0W를 소개해 드릴게요💙` },
       { sel: '#todayCard', html: '<b>오늘 쓸 수 있는 돈</b>이에요. 월급날까지 하루에 얼마씩 써도 괜찮은지 알려 드려요. ‘이거 사도 될까?’로 사기 전에 미리 따져 볼 수도 있어요.' },
+      { sel: '#capCard', html: '<b>이번 달 저축할 수 있는 돈</b>이에요. 이번 달 수입에서 쓴 돈과 남은 예정 지출(고정 지출 포함)을 빼고 얼마나 남길 수 있는지 보여 드려요.' },
       m ? { sel: '#bnAdd', html: '<b>＋ 기록</b> 버튼이에요. 금액과 분류만 고르면 바로 기록돼요. 영수증 사진으로 채울 수도 있어요.' }
         : { sel: '.calendar-card .day.today', html: '날짜 칸을 누르면 <b>내역을 바로 기록</b>할 수 있어요. 영수증 사진으로 채울 수도 있어요.' },
       { sel: '.calendar-card .card-heading', html: '<b>달력</b>이에요. 날짜를 누르면 그날 내역이 보이고, 위의 ‹ › 로 달을 바꿀 수 있어요. 앞으로 나갈 돈도 미리 적어 두면 잔액을 예상해 드려요.' },
@@ -2879,7 +2908,7 @@
     document.getElementById('introTitle').textContent = DEFAULT_TITLE; document.getElementById('titleForm').hidden = true; document.querySelector('.intro-title').hidden = false; key = null; data = null; categories = []; vaultSalt = null; remoteRef = null; remoteOk = false; localKey = null; setupName = null;
     ['weeks', 'categories', 'annualList', 'loanList', 'savingList', 'entryCategory', 'userName', 'donutSvg', 'donutLegend', 'planAlert', 'recList', 'recTotal', 'simResult'].forEach(id => { $(id).innerHTML = ''; });
     ['anchorAmount', 'bufferAmount', 'simAmount', 'simMemo'].forEach(id => { $(id).value = ''; }); ['savingAccts', 'loanAccts'].forEach(id => { $(id).innerHTML = ''; }); acctEdit.saving = acctEdit.loan = null; simExtra = []; ixCache = null;
-    ['totalExpense', 'savingSum', 'totalIncome', 'monthNet', 'yearTotal', 'donutTotal', 'loanPaid', 'loanBalance', 'savingTotal'].forEach(id => { $(id).textContent = '—'; }); $('savingExclude').checked = false; $('loanExclude').checked = false;
+    ['totalExpense', 'savingSum', 'totalIncome', 'monthNet', 'yearTotal', 'donutTotal', 'loanPaid', 'loanBalance', 'savingTotal'].forEach(id => { $(id).textContent = '—'; }); $('capCard').innerHTML = ''; $('savingExclude').checked = false; $('loanExclude').checked = false;
     shell.hidden = true; gate.hidden = false;
     gateForm.reset();
     refreshMode(reason);
