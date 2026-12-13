@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://xinlvvuohkhszokaolvc.supabase.co; font-src 'self'; connect-src 'self' https://xinlvvuohkhszokaolvc.supabase.co wss://xinlvvuohkhszokaolvc.supabase.co; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <style id="antiClickjack">html{display:none!important}</style>
+  <script src="/frame-guard.js"></script>
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1975ff">
@@ -55,7 +57,7 @@
     .manual-box{margin:0 24px 24px;padding:18px;border-radius:16px;background:#f7faff}.manual-form{max-width:520px}@media(max-width:700px){.manual-box{margin:0 14px 16px;padding:14px}}.manual-box h3{margin:0 0 6px;font-size:15px;color:#142c52}.manual-box>p{margin:0 0 12px;font-size:12.5px;line-height:1.6;color:#6b83a6}.manual-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}.manual-form .loan-btn{grid-column:1/-1;min-height:42px}.manual-list{display:grid;gap:6px;margin-top:12px}.manual-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:12px;background:#fff;max-width:496px;font-size:13.5px;color:#142c52}.manual-row b{margin-left:auto;font-weight:800}.manual-row button{border:0;background:none;color:#8399b8;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:4px}.annual-row .value .man{font-size:11px;font-weight:700;color:#1975ff;margin-left:3px}
     .gate-mascot{display:flex;align-items:center;justify-content:center;gap:8px;margin:-8px 0 -6px}.gate-mascot img{width:84px;height:auto;filter:drop-shadow(0 8px 14px rgba(28,66,130,.16));will-change:transform}.gate-bubble{position:relative;padding:9px 13px;border-radius:14px;background:#eef4ff;color:#1975ff;font-size:13px;font-weight:800;line-height:1.4;transition:opacity .35s ease .15s,transform .35s ease .15s}.gate-bubble:before{content:"";position:absolute;left:-6px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:0;border-right-color:#eef4ff}
     .gate-card{transition:background-color .4s ease,border-color .4s ease,box-shadow .4s ease}.gate-card>*{transition:opacity .45s ease}
-    .gate.intro .gate-card{background-color:transparent;border-color:transparent;box-shadow:none}.gate.intro .gate-card>:not(.gate-mascot),.gate.intro .gate-bubble{opacity:0}.gate.intro .gate-bubble{transform:translateX(-6px)}.gate.intro .gate-mascot img{position:relative;z-index:5}
+    .gate.intro .gate-card{background-color:transparent;border-color:transparent;box-shadow:none}.gate.intro .gate-card>:not(.gate-mascot),.gate.intro .gate-bubble{opacity:0}.gate.intro .gate-card *{pointer-events:none}.gate.intro .gate-bubble{transform:translateX(-6px)}.gate.intro .gate-mascot img{position:relative;z-index:5}
     .metric-note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}@media(max-width:360px){.metrics .metric .metric-note{font-size:10px;letter-spacing:-.04em}}
     .cat-sum{grid-template-columns:1fr 1fr!important}.cat-help{margin:10px 2px 0;font-size:12px;color:#8399b8}.dn-row,.category{cursor:pointer}.category:hover .name{color:#1975ff}
     .brand>span:last-child,footer{font-feature-settings:'zero'}
