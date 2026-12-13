@@ -227,7 +227,7 @@
   // 배너는 여러 개 둘 수 있고, 앱에서는 5초마다 다음 배너로 넘어가요.
   // 사진은 브라우저에서 WebP로 줄인 뒤 공개 저장소(site)에 올리고, 목록은 admin_set_banner 로 저장해요.
   // 저장 형식: { slides: [{pc, mobile, alt}, …], interval: 5, ...첫 배너(pc·mobile·alt) } — 첫 배너를 맨 위에도 두어 예전 형식과 호환돼요.
-  const BN_ALT = 'M0NEY FL0W · 내 돈의 흐름을 한번에 — MZ들의 수기형 가계부';
+  const BN_ALT = 'Wonce · 내 돈의 흐름을 한번에 — MZ들의 수기형 가계부';
   const BN_DEFAULT_SLIDE = () => ({ pc: { url: '../top-banner.webp', url1000: '../top-banner-1000.webp', w: 2000, h: 400, builtin: true }, mobile: null, alt: BN_ALT });
   const BN_DEV = { pc: { w: 1440, label: '웹(PC) 1440px' }, tablet: { w: 1024, label: '태블릿 1024px' }, mobile: { w: 390, label: '모바일 390px' } };
   let bnSaved = { slides: [BN_DEFAULT_SLIDE()], isDefault: true }, bnDraft = null, bnSel = 0, bnDev = 'pc', bnLoaded = false, bnRollTimer = null, bnRollIdx = 0;

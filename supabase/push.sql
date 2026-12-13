@@ -1,4 +1,4 @@
--- M0NEY FL0W 푸시 알림 (Supabase SQL Editor에서 한 번 실행하세요. 여러 번 실행해도 안전합니다.)
+-- Wonce 푸시 알림 (Supabase SQL Editor에서 한 번 실행하세요. 여러 번 실행해도 안전합니다.)
 -- 보내는 알림: ① 기록 리마인더(매일 고른 시간) ② 월급날(당일 오전 9시) ③ 결제일(전날 저녁 8시)
 --
 -- 개인정보 원칙
@@ -165,7 +165,7 @@ grant execute on function public.push_report(text, boolean) to service_role;
 do $$
 begin
   if not exists (select 1 from vault.secrets where name = 'm0neyfl0w_push_cron') then
-    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'm0neyfl0w_push_cron', 'M0NEY FL0W 푸시 발송 호출 비밀 값');
+    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'm0neyfl0w_push_cron', 'Wonce 푸시 발송 호출 비밀 값');
   end if;
 end $$;
 

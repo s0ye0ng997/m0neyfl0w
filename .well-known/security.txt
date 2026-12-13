@@ -1,4 +1,4 @@
-# M0NEY FL0W 보안 취약점 제보 안내 (RFC 9116)
+# Wonce 보안 취약점 제보 안내 (RFC 9116)
 # 취약점을 발견하셨다면 공개 게시 전에 아래 주소로 비공개 제보해 주세요.
 Contact: https://github.com/s0ye0ng997/m0neyfl0w/security/advisories/new
 Expires: 2027-12-13T00:00:00.000Z

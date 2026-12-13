@@ -1,4 +1,4 @@
--- M0NEY FL0W 도배 방지 강화 (Supabase SQL Editor에서 한 번 실행하세요. 여러 번 실행해도 안전합니다.)
+-- Wonce 도배 방지 강화 (Supabase SQL Editor에서 한 번 실행하세요. 여러 번 실행해도 안전합니다.)
 -- 1) 접속지(IP)를 보낸 사람이 바꿀 수 없는 값(Cloudflare가 확인한 주소)으로 확인해요.
 -- 2) 접속지는 서버 비밀 값을 섞고 날짜마다 바뀌는 방식으로만 바꿔서 저장해요. 운영자도 원래 IP를 알아낼 수 없어요.
 -- 3) 방문 통계도 같은 접속지에서 하루 200건까지만 받아, 가짜 기록으로 통계를 채우거나 망가뜨리지 못하게 해요.
@@ -9,7 +9,7 @@ begin;
 do $$
 begin
   if not exists (select 1 from vault.secrets where name = 'm0neyfl0w_client_salt') then
-    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'm0neyfl0w_client_salt', 'M0NEY FL0W 도배 방지용 접속지 해시 비밀 값');
+    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'm0neyfl0w_client_salt', 'Wonce 도배 방지용 접속지 해시 비밀 값');
   end if;
 end $$;
 

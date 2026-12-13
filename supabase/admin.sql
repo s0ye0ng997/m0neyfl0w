@@ -1,4 +1,4 @@
--- M0NEY FL0W 관리자 페이지(/admin/)용 Supabase 설정
+-- Wonce 관리자 페이지(/admin/)용 Supabase 설정
 -- Supabase 대시보드 → SQL Editor 에 이 파일 전체를 붙여넣고 Run 하세요. 여러 번 실행해도 안전합니다.
 --
 -- 모든 함수는 security definer 로 실행되지만, 맨 앞에서 호출자가 public.admins 에 있는지 확인합니다.

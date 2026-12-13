@@ -1,4 +1,4 @@
--- M0NEY FL0W 서버 잠금키 + 카카오 계정으로 비밀번호 다시 정하기 + 관리자가 링크 미리보기 이미지 바꾸기
+-- Wonce 서버 잠금키 + 카카오 계정으로 비밀번호 다시 정하기 + 관리자가 링크 미리보기 이미지 바꾸기
 -- (Supabase SQL Editor에서 한 번 실행하세요. 여러 번 실행해도 안전합니다.)
 -- 카카오로 로그인한 본인에게만, 시도 횟수를 제한하며 ‘서버 비밀 값으로 만든 HMAC’을 돌려줘요.
 -- 브라우저는 (이름+비밀번호로 만든 값) + (이 HMAC)을 합쳐 암호화 키를 만들어요.
@@ -12,7 +12,7 @@ begin;
 do $$
 begin
   if not exists (select 1 from vault.secrets where name = 'm0neyfl0w_unlock_pepper') then
-    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'm0neyfl0w_unlock_pepper', 'M0NEY FL0W 서버 잠금키 (지우거나 바꾸면 기존 내역을 열 수 없게 됩니다)');
+    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'm0neyfl0w_unlock_pepper', 'Wonce 서버 잠금키 (지우거나 바꾸면 기존 내역을 열 수 없게 됩니다)');
   end if;
 end $$;
 
@@ -51,7 +51,7 @@ grant execute on function public.unlock_key(text) to authenticated;
 do $$
 begin
   if not exists (select 1 from vault.secrets where name = 'm0neyfl0w_recovery_key') then
-    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'm0neyfl0w_recovery_key', 'M0NEY FL0W 비밀번호 복구 열쇠 (지우거나 바꾸면 기존 내역의 카카오 복구가 안 됩니다)');
+    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'm0neyfl0w_recovery_key', 'Wonce 비밀번호 복구 열쇠 (지우거나 바꾸면 기존 내역의 카카오 복구가 안 됩니다)');
   end if;
 end $$;
 
