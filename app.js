@@ -2510,9 +2510,9 @@
   // ── 포인트 색(테마) ─────────────────────────
   // 기본(지금의 파랑) + 빨주노초파남보 파스텔 7가지. CSS의 강조 파랑(채도 높은 파랑 계열)만 골라 바꿔요.
   // 배경·테두리·그림자 → 파스텔 색(원래가 연한 톤이면 더 연하게), 글자색 → 같은 색 계열의 진한 색(읽히도록),
-  // 강조 배경 위의 흰 글씨 → 남색 글씨(파스텔 위에서 잘 보이게). 남색 글자·배경·빨강/초록 같은 의미 색은 그대로예요.
+  // 강조 배경 위의 흰 글씨 → 남색 글씨(파스텔 위에서 잘 보이게, 보라는 진해서 흰 글씨 그대로). 남색 글자·배경·빨강/초록 같은 의미 색은 그대로예요.
   const THEMES = [{ id: 'blue', name: '기본', p: '#1975ff', base: true }, { id: 'red', name: '빨강', p: '#ffc4dc' }, { id: 'orange', name: '주황', p: '#ffc79b' },
-    { id: 'yellow', name: '노랑', p: '#ffe98a' }, { id: 'green', name: '초록', p: '#c8f59a' }, { id: 'sky', name: '파랑', p: '#b4d0ff' }, { id: 'indigo', name: '남색', p: '#91a3ff' }, { id: 'violet', name: '보라', p: '#ab89f7' }];
+    { id: 'yellow', name: '노랑', p: '#ffe98a' }, { id: 'green', name: '초록', p: '#c8f59a' }, { id: 'sky', name: '파랑', p: '#b4d0ff' }, { id: 'indigo', name: '남색', p: '#91a3ff' }, { id: 'violet', name: '보라', p: '#ab89f7', white: true }];
   const themeStyle = document.querySelector('head style'), THEME_ORIG = themeStyle ? themeStyle.textContent : '';
   const themeMeta = document.querySelector('meta[name="theme-color"]'), THEME_META_ORIG = themeMeta ? themeMeta.getAttribute('content') : '';
   function hexToHsl(h) {
@@ -2548,7 +2548,7 @@
         if (!text && nv !== val && /^background/i.test(prop.trim())) accentBg = true;
         return sep + sp + prop + colon + nv;
       });
-      const out = accentBg ? decls.replace(/(^|;)(\s*color\s*:\s*)(#fff(?:fff)?|white)\b/gi, '$1$2#142c52') : decls;
+      const out = accentBg && !t.white ? decls.replace(/(^|;)(\s*color\s*:\s*)(#fff(?:fff)?|white)\b/gi, '$1$2#142c52') : decls;
       return sel + '{' + out + '}';
     });
   }
