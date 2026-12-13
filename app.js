@@ -3,7 +3,7 @@
   const now = new Date();
   let year = now.getFullYear(), month = now.getMonth();
   // 맨 위 제목: 사람마다 바꿀 수 있어요(비우면 기본 제목으로 돌아가요).
-  const DEFAULT_TITLE = '적어야 산다🖋️💗';
+  const DEFAULT_TITLE = 'Wonce 하세요🧚‍♀️🩷';
   function openTitleEdit(on) {
     const h = document.querySelector('.intro-title'), f = document.getElementById('titleForm'), inp = document.getElementById('titleInput');
     h.hidden = on; f.hidden = !on;
@@ -678,7 +678,7 @@
     document.getElementById('yearTotal').textContent = money(cardYear);
     safe('manual', renderManual);
     safe('noti', renderNotiDot); safe('level', renderLvBtn); safe('levelup', () => checkLevelUp());
-    safe('theme', () => { const want = (data.settings && data.settings.theme) || 'blue'; if (document.documentElement.dataset.theme !== want) applyTheme(want); renderThemeSw(); });
+    safe('theme', () => { const want = (data.settings && data.settings.theme) || DEFAULT_THEME; if (document.documentElement.dataset.theme !== want) applyTheme(want); renderThemeSw(); });
     safe('loan', renderLoan); safe('saving', renderSaving); safe('inst', renderInst); safe('plan', renderPlan); safe('budget', checkBudget); safe('savegoal', checkSaveGoal); safe('savetarget', checkSaveTarget);
     if (dayDialog.open) renderDay();
     { const ct = document.getElementById('calToday'), n = new Date(), cur = year === n.getFullYear() && month === n.getMonth(); if (ct) { ct.textContent = `${year}년 ${month + 1}월`; ct.title = cur ? '이번 달' : '눌러서 이번 달로'; ct.setAttribute('aria-label', cur ? `${year}년 ${month + 1}월 (이번 달)` : `${year}년 ${month + 1}월 · 눌러서 이번 달로 이동`); if (cur) ct.setAttribute('aria-current', 'date'); else ct.removeAttribute('aria-current'); } }
@@ -2511,8 +2511,10 @@
   // 기본(지금의 파랑) + 빨주노초파남보 파스텔 7가지. CSS의 강조 파랑(채도 높은 파랑 계열)만 골라 바꿔요.
   // 배경·테두리·그림자 → 파스텔 색(원래가 연한 톤이면 더 연하게), 글자색 → 같은 색 계열의 진한 색(읽히도록),
   // 강조 배경 위의 흰 글씨 → 남색 글씨(파스텔 위에서 잘 보이게, 보라는 진해서 흰 글씨 그대로). 남색 글자·배경·빨강/초록 같은 의미 색은 그대로예요.
-  const THEMES = [{ id: 'blue', name: '기본', p: '#1975ff', base: true }, { id: 'red', name: '빨강', p: '#ffc4dc' }, { id: 'orange', name: '주황', p: '#ffc79b' },
-    { id: 'yellow', name: '노랑', p: '#ffe98a' }, { id: 'green', name: '초록', p: '#c8f59a' }, { id: 'sky', name: '파랑', p: '#b4d0ff' }, { id: 'indigo', name: '남색', p: '#91a3ff' }, { id: 'violet', name: '보라', p: '#ab89f7', white: true }];
+  // 기본은 연보라(violet). 예전 기본이던 파랑은 ‘블루’로 남겨 둬요(원래 CSS 그대로).
+  const THEMES = [{ id: 'violet', name: '기본', p: '#ab89f7', white: true, tint: true }, { id: 'red', name: '빨강', p: '#ffc4dc' }, { id: 'orange', name: '주황', p: '#ffc79b' },
+    { id: 'yellow', name: '노랑', p: '#ffe98a' }, { id: 'green', name: '초록', p: '#c8f59a' }, { id: 'sky', name: '파랑', p: '#b4d0ff' }, { id: 'indigo', name: '남색', p: '#91a3ff' }, { id: 'blue', name: '블루', p: '#1975ff', base: true }];
+  const DEFAULT_THEME = 'violet';
   const themeStyle = document.querySelector('head style'), THEME_ORIG = themeStyle ? themeStyle.textContent : '';
   const themeMeta = document.querySelector('meta[name="theme-color"]'), THEME_META_ORIG = themeMeta ? themeMeta.getAttribute('content') : '';
   function hexToHsl(h) {
@@ -2537,7 +2539,12 @@
   function themedCss(t) {
     const ink = pastelInk(t), cache = new Map();
     const swap = (val, text) => val.replace(/#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?(?![0-9a-fA-F])/g, (m, hex, alpha) => {
-      const k = hex.toLowerCase(), hsl = hexToHsl('#' + k); if (!isAccent(hsl)) return m;
+      const k = hex.toLowerCase(), hsl = hexToHsl('#' + k);
+      if (!isAccent(hsl)) {
+        // 연보라 기본: 바탕의 아주 연한 하늘빛(#f4f8ff 등)도 같은 보라 빛으로
+        if (t.tint && hsl[0] >= 200 && hsl[0] <= 235 && hsl[1] >= 0.5 && hsl[2] > 0.9) return hslToHex(hexToHsl(t.p)[0], hsl[1], hsl[2]) + (alpha || '');
+        return m;
+      }
       const key = (text ? 't' : 'b') + k; if (!cache.has(key)) cache.set(key, text ? (hsl[2] > 0.8 ? pastelBg(t, hsl[2]) : ink) : pastelBg(t, hsl[2]));
       return cache.get(key) + (alpha || '');
     });
@@ -2553,22 +2560,23 @@
     });
   }
   function applyTheme(id) {
-    const t = THEMES.find(x => x.id === id) || THEMES[0];
+    const t = THEMES.find(x => x.id === id) || THEMES.find(x => x.id === DEFAULT_THEME);
     document.documentElement.dataset.theme = t.id;
     if (!themeStyle) return;
     if (t.base) { if (themeStyle.textContent !== THEME_ORIG) themeStyle.textContent = THEME_ORIG; if (themeMeta) themeMeta.setAttribute('content', THEME_META_ORIG); return; }
     themeStyle.textContent = themedCss(t);
     if (themeMeta) themeMeta.setAttribute('content', t.p);
   }
+  applyTheme(DEFAULT_THEME); // 로그인 전 화면도 기본(연보라)으로
   function renderThemeSw() {
     const box = $d('themeSw'); if (!box) return;
-    const cur = (data && data.settings && data.settings.theme) || 'blue';
+    const cur = (data && data.settings && data.settings.theme) || DEFAULT_THEME;
     if (!box.childElementCount) box.innerHTML = THEMES.map(t => `<button type="button" role="radio" data-theme="${t.id}" aria-checked="false"><i style="background:${t.p}" aria-hidden="true"></i>${t.name}</button>`).join('');
     box.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.theme === cur)));
   }
   $d('themeSw').addEventListener('click', e => {
     const b = e.target.closest('[data-theme]'); if (!b || !data) return;
-    if (b.dataset.theme === 'blue') delete data.settings.theme; else data.settings.theme = b.dataset.theme;
+    if (b.dataset.theme === DEFAULT_THEME) delete data.settings.theme; else data.settings.theme = b.dataset.theme;
     applyTheme(b.dataset.theme); save(); renderThemeSw();
   });
   // ── 알림: 내 알림(잔액·다가오는 지출·월 목표) + ₩once 소식 ─────────────
@@ -2979,11 +2987,11 @@
       document.body.appendChild(dlg);
       dlg.addEventListener('cancel', e => e.preventDefault());
     }
-    let cur = (data.settings && data.settings.theme) || 'blue';
+    let cur = (data.settings && data.settings.theme) || DEFAULT_THEME;
     const mark = () => dlg.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.theme === cur)));
     dlg.querySelector('.theme-sw').onclick = e => { const b = e.target.closest('[data-theme]'); if (!b) return; cur = b.dataset.theme; applyTheme(cur); mark(); };
     dlg.querySelector('.tpick-go').onclick = () => {
-      if (data && data.settings) { if (cur === 'blue') delete data.settings.theme; else data.settings.theme = cur; data.settings.themePicked = 1; save(); }
+      if (data && data.settings) { if (cur === DEFAULT_THEME) delete data.settings.theme; else data.settings.theme = cur; data.settings.themePicked = 1; save(); }
       renderThemeSw(); dlg.close(); done();
     };
     mark(); applyTheme(cur);
@@ -3109,7 +3117,7 @@
   }
   function lock(reason) {
     keyMeta = { it: KDF_OLD, sk: 0 }; pinStrong = false; currentNameKey = null; $d('pwForm').hidden = true; ['pwOld', 'pwNew', 'pwNew2'].forEach(id => { $d(id).value = ''; });
-    document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; stEditing = null; applyTheme('blue'); if ($d('notiSheet').open) $d('notiSheet').close(); ['stName', 'stAmount', 'stBase'].forEach(id => { $d(id).value = ''; }); $d('setTitle').value = '';
+    document.getElementById('budgetPop').hidden = true; budgetEditing = false; sgEditing = false; stEditing = null; applyTheme(DEFAULT_THEME); if ($d('notiSheet').open) $d('notiSheet').close(); ['stName', 'stAmount', 'stBase'].forEach(id => { $d(id).value = ''; }); $d('setTitle').value = '';
     closeGuide();
     if (dialog.open) dialog.close();
     if (dayDialog.open) dayDialog.close();
