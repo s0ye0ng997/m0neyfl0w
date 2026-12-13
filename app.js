@@ -404,6 +404,7 @@
     if (base.loan.principal == null && extra.loan && extra.loan.principal != null) base.loan.principal = extra.loan.principal;
     if (!base.loan.maturity && extra.loan && extra.loan.maturity) base.loan.maturity = extra.loan.maturity;
     if (base.savings.amount == null && extra.savings && extra.savings.amount != null) base.savings = { ...extra.savings };
+    if (extra.lvSeen && !(Number(base.lvSeen) >= Number(extra.lvSeen))) base.lvSeen = extra.lvSeen; // 본 최고 레벨은 큰 쪽으로
     for (const k of ['savingAccts', 'loans']) { const ids = new Set(base[k].map(x => x.id)); (extra[k] || []).forEach(x => { if (!ids.has(x.id)) base[k].push(x); }); }
     const recIds = new Set(base.recurring.map(r => r.id)); (extra.recurring || []).forEach(r => { if (!recIds.has(r.id)) base.recurring.push(r); });
     if (extra.plan) Object.entries(extra.plan).forEach(([k, v]) => { if (base.plan[k] == null) base.plan[k] = v; });
@@ -673,7 +674,7 @@
       + `<div class="annual-row loan-row"><b>합계</b><div></div><span class="value amt" tabindex="0" role="button">${escapeHtml(money(cardYear))}</span></div>`;
     document.getElementById('yearTotal').textContent = money(cardYear);
     safe('manual', renderManual);
-    safe('noti', renderNotiDot); safe('level', renderLvBtn);
+    safe('noti', renderNotiDot); safe('level', renderLvBtn); safe('levelup', () => checkLevelUp());
     safe('theme', () => { const want = (data.settings && data.settings.theme) || 'blue'; if (document.documentElement.dataset.theme !== want) applyTheme(want); renderThemeSw(); });
     safe('loan', renderLoan); safe('saving', renderSaving); safe('inst', renderInst); safe('plan', renderPlan); safe('budget', checkBudget); safe('savegoal', checkSaveGoal); safe('savetarget', checkSaveTarget);
     if (dayDialog.open) renderDay();
@@ -2611,6 +2612,19 @@
     const L = levelInfo(), src = lvImg(L.lv, true);
     if ($d('lvBtnImg').getAttribute('src') !== src) $d('lvBtnImg').setAttribute('src', src);
     $d('lvBadge').textContent = `Lv.${L.lv}`; b.setAttribute('aria-label', `나는 지금 레벨 ${L.lv}단계 · ${LV_NAME[L.lv - 1]} · 눌러서 자세히 보기`);
+  }
+  // 레벨이 오르면 축하포를 한 번 터뜨려요. 본 레벨(data.lvSeen)은 동기화돼서 다른 기기에서 또 터지지 않아요.
+  // 처음(lvSeen 없음)에는 조용히 지금 레벨만 적어 둬요. 레벨이 내려가도 최고 레벨을 기억해서 같은 레벨로 또 축하하지 않아요.
+  let lvTimer = null;
+  function checkLevelUp(tries = 0) {
+    clearTimeout(lvTimer); if (!data) return;
+    const L = levelInfo(), seen = Number(data.lvSeen) || 0;
+    if (!seen) { data.lvSeen = L.lv; save(); return; }
+    if (L.lv <= seen) return;
+    const busy = shell.hidden || !$d('guide').hidden || !$d('welcome').hidden || !$d('budgetPop').hidden || document.querySelector('dialog[open]') || document.querySelector('.tour-dim');
+    if (busy) { if (tries < 240) lvTimer = setTimeout(() => checkLevelUp(tries + 1), 500); return; }
+    data.lvSeen = L.lv; save();
+    showConfetti(`🎉 레벨 ${L.lv} 달성!`, `‘${LV_NAME[L.lv - 1]}’${(c => c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가')(LV_NAME[L.lv - 1].charCodeAt(LV_NAME[L.lv - 1].length - 1))} 됐어요 💙 뮤숭이를 눌러 확인해 보세요`, lvImg(L.lv));
   }
   function openLevel() {
     if (!data) return;
