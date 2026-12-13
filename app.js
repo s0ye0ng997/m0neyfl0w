@@ -2813,8 +2813,8 @@
       { intro: true, html: `<b>${escapeHtml(name)}님 안녕하세요!</b><br>저는 뮤숭이에요.<br>M0NEY FL0W를 소개해 드릴게요💙` },
       { sel: '#todayCard', html: '<b>오늘 쓸 수 있는 돈</b>이에요. 월급날까지 하루에 얼마씩 써도 괜찮은지 알려 드려요. ‘이거 사도 될까?’로 사기 전에 미리 따져 볼 수도 있어요.' },
       { sel: '#capCard', html: '<b>이번 달 저축할 수 있는 돈</b>이에요. 이번 달 수입에서 쓴 돈과 남은 예정 지출(고정 지출 포함)을 빼고 얼마나 남길 수 있는지 보여 드려요.' },
-      m ? { sel: '#bnAdd', html: '<b>＋ 기록</b> 버튼이에요. 금액과 분류만 고르면 바로 기록돼요. 영수증 사진으로 채울 수도 있어요.' }
-        : { sel: '.calendar-card .day.today', html: '날짜 칸을 누르면 <b>내역을 바로 기록</b>할 수 있어요. 영수증 사진으로 채울 수도 있어요.' },
+      m ? { sel: '#bnAdd', img: 'mascot-receipt.webp', html: '<b>＋ 기록</b> 버튼이에요. 금액과 분류만 고르면 바로 기록돼요. <b>영수증을 찍어 올리면</b> 금액·날짜를 자동으로 채워 드려요.' }
+        : { sel: '.calendar-card .day.today', img: 'mascot-receipt.webp', html: '날짜 칸을 누르면 <b>내역을 바로 기록</b>할 수 있어요. <b>영수증을 찍어 올리면</b> 금액·날짜를 자동으로 채워 드려요.' },
       { sel: '.calendar-card .card-heading', html: '<b>달력</b>이에요. 날짜를 누르면 그날 내역이 보이고, 위의 ‹ › 로 달을 바꿀 수 있어요. 앞으로 나갈 돈도 미리 적어 두면 잔액을 예상해 드려요.' },
       { sel: '#notiBtn', html: '<b>알림</b>이에요. 잔액이 부족해지거나 목표에 가까워지면, 그리고 새 소식이 생기면 여기로 알려 드려요.' },
       { sel: m ? '[data-go=plan]' : '#tab-plan', html: '<b>자금 계획</b>에서 월급일·목표 금액을 정해 두면 계산이 더 정확해져요. 다음 달에 얼마나 남을지도 볼 수 있어요.' },
@@ -2850,6 +2850,7 @@
     if (i >= tour.steps.length) return endTour('done');
     tour.i = i; const st = tour.steps[i], el = tourTarget(st), real = tour.steps.filter(x => !x.intro && !x.outro).length, n = tour.steps.slice(0, i + 1).filter(x => !x.intro && !x.outro).length;
     tour.el.querySelector('.tour-text').innerHTML = st.html;
+    { const im = tour.el.querySelector('.tour-mascot'), want = st.img || 'mascot-v2.webp'; if (im.getAttribute('src') !== want) im.setAttribute('src', want); } // 영수증 안내에서는 영수증 든 뮤숭이
     tour.el.querySelector('.tour-step').textContent = st.intro || st.outro ? '' : `${n} / ${real}`;
     tour.el.querySelector('.tour-skip').textContent = st.intro ? '나중에' : st.outro ? '' : '건너뛰기'; tour.el.querySelector('.tour-skip').hidden = !!st.outro;
     tour.el.querySelector('.tour-next').textContent = st.intro ? '같이 둘러보기' : st.outro ? '시작하기' : '다음';
