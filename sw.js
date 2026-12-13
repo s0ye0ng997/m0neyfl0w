@@ -2,7 +2,7 @@
 // - 페이지(HTML)는 항상 최신을 먼저 받아오고, 실패할 때만 저장해 둔 화면을 씁니다.
 // - 글꼴·이미지 같은 파일은 저장해 둔 것을 바로 쓰고, 뒤에서 새로 받아 둡니다.
 // - Supabase·카카오 같은 다른 주소, 영수증 인식(ocr/) 파일은 건드리지 않습니다.
-const CACHE = 'm0neyfl0w-v11';
+const CACHE = 'm0neyfl0w-v12';
 const SHELL = ['/', '/privacy.html', '/terms.html', '/legal.css', '/supabase-2.118.0.js', '/site.webmanifest', '/favicon.svg', '/icon-192.png',
   '/Pretendard-Regular.subset.woff2', '/Pretendard-Medium.subset.woff2', '/Pretendard-SemiBold.subset.woff2',
   '/Pretendard-Bold.subset.woff2', '/Pretendard-ExtraBold.subset.woff2',
@@ -26,7 +26,8 @@ self.addEventListener('fetch', event => {
 
   if (req.mode === 'navigate') {
     // 로그인 후 돌아오는 주소(?code=…)도 그대로 서버에서 받아옵니다.
-    event.respondWith(fetch(req).then(res => {
+    // 브라우저가 10분간 저장해 둔 예전 페이지 대신 항상 서버의 최신 페이지를 받아요(끊겼을 땐 아래에서 저장본 사용).
+    event.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok && url.pathname === '/' && !url.search) caches.open(CACHE).then(c => c.put('/', res.clone()));
       return res;
     }).catch(() => caches.match(url.pathname.startsWith('/admin') || url.pathname.endsWith('.html') ? req : '/').then(r => r || Response.error())));
