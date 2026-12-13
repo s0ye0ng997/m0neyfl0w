@@ -1,4 +1,4 @@
-// Wonce 푸시 알림 보내기 (Supabase Edge Function)
+// ₩once 푸시 알림 보내기 (Supabase Edge Function)
 // - pg_cron이 5분마다 부릅니다(supabase/push.sql). 호출 비밀 값이 맞을 때만 동작해요.
 // - 보낼 차례인 알림을 push_claim_due()로 꺼내 Web Push로 보내요. 같은 알림은 하루 한 번만 꺼내져요.
 // - 문구에는 금액·분류를 넣지 않아요. 서버는 내역을 모르고, 잠금 화면에 보여도 안전하게요.

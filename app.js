@@ -190,7 +190,7 @@
   // 맨 위 배너: 관리자 화면에서 바꾼 배너가 있으면 그걸 쓰고, 없으면 기본 배너(top-banner.webp)를 써요.
   const BANNER_KEY = 'money-flow-banner';
   // 배너가 여러 개면 5초마다 오른쪽 배너로 넘어가요(마지막 다음은 처음으로). 손가락으로 밀거나 아래 점을 눌러도 넘어가요.
-  const DEFAULT_BANNER = { pc: { url: 'top-banner.webp', url1000: 'top-banner-1000.webp', w: 2000, h: 400 }, mobile: null, alt: 'Wonce · 내 돈의 흐름을 한번에 — MZ들의 수기형 가계부' };
+  const DEFAULT_BANNER = { pc: { url: 'top-banner.webp', url1000: 'top-banner-1000.webp', w: 2000, h: 400 }, mobile: null, alt: '₩once · 내 돈의 흐름을 한번에 — MZ들의 수기형 가계부' };
   const okUrl = u => /^https:\/\//.test(u || '');
   const bannerSlides = cfg => {
     const list = cfg && Array.isArray(cfg.slides) ? cfg.slides : cfg && cfg.pc ? [cfg] : [];
@@ -202,7 +202,7 @@
     if (sl.mobile) { const src = document.createElement('source'); src.media = '(max-width:700px)'; src.srcset = sl.mobile.url; pic.append(src); }
     if (okUrl(pc.url1000) || pc.url1000 === DEFAULT_BANNER.pc.url1000) { img.srcset = `${pc.url1000} 1000w, ${pc.url} ${Number(pc.w) || 2000}w`; img.sizes = '(max-width:1640px) 100vw, 1548px'; }
     img.src = pc.url; if (pc.w && pc.h) { img.width = pc.w; img.height = pc.h; }
-    img.alt = sl.alt || 'Wonce 배너'; img.decoding = 'async'; if (i > 0) img.loading = 'lazy';
+    img.alt = sl.alt || '₩once 배너'; img.decoding = 'async'; if (i > 0) img.loading = 'lazy';
     if (i === 0) img.id = 'topBannerImg';
     pic.append(img); img.draggable = false;
     const href = bannerLink(sl.link); if (!href) return pic;
@@ -1653,7 +1653,7 @@
     else hint.textContent = '휴대폰 잠금 화면으로 알려 드려요.';
   }
   async function pushEnable() {
-    if (!pushSupported()) { pushMsg(pushIOS && !pushStandalone() ? '아이폰은 Safari에서 공유 버튼 → ‘홈 화면에 추가’를 누른 뒤, 홈 화면의 Wonce 앱을 열어 다시 켜 주세요.' : '이 브라우저는 알림을 지원하지 않아요.'); return; }
+    if (!pushSupported()) { pushMsg(pushIOS && !pushStandalone() ? '아이폰은 Safari에서 공유 버튼 → ‘홈 화면에 추가’를 누른 뒤, 홈 화면의 ₩once 앱을 열어 다시 켜 주세요.' : '이 브라우저는 알림을 지원하지 않아요.'); return; }
     if (!sb) { pushMsg('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'); return; }
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') { pushMsg(perm === 'denied' ? '알림이 차단됐어요. 휴대폰·브라우저 설정에서 이 사이트(앱)의 알림을 허용한 뒤 다시 켜 주세요.' : '알림 허용을 눌러야 받을 수 있어요.'); return; }
@@ -2571,13 +2571,13 @@
     if (b.dataset.theme === 'blue') delete data.settings.theme; else data.settings.theme = b.dataset.theme;
     applyTheme(b.dataset.theme); save(); renderThemeSw();
   });
-  // ── 알림: 내 알림(잔액·다가오는 지출·월 목표) + Wonce 소식 ─────────────
+  // ── 알림: 내 알림(잔액·다가오는 지출·월 목표) + ₩once 소식 ─────────────
   // 읽음 표시는 이 기기에만 남겨요(알림 id만 저장, 금액·내역은 저장하지 않음).
   const NEWS = [
     { id: 'n-20261213-level', date: '2026-12-13', icon: '🐷', title: '나는 지금 레벨 몇 단계?', body: '화면 왼쪽 아래 뮤숭이를 눌러 보세요. 기록·목표 지킴·저축으로 점수를 모아 레벨 1~10단계까지 올라가요.' },
     { id: 'n-20261213-manual', date: '2026-12-13', icon: '✍️', title: '지난 지출 직접 입력 · 월급날 리포트', body: '월별 사용금액 탭에서 지난 달 총 지출을 직접 적을 수 있어요. 월급날엔 지난달이 그 전달보다 얼마나 덜(더) 썼는지 알려 드려요.', tab: 'tab-annual', box: 'manualYm' },
     { id: 'n-20261213-inst', date: '2026-12-13', icon: '💳', title: '카드 할부를 적어 둬요', body: '‘내 할부’에 할부를 등록하면 매달 결제일에 회차(예: 3/12)와 함께 달력에 들어가요. 이미 진행 중인 할부도 낸 회차부터 이어서 적을 수 있어요.', tab: 'tab-inst', box: 'instAccts' },
-    { id: 'n-20261211-tour', date: '2026-12-11', icon: '💙', title: '뮤숭이와 둘러보기', body: '뮤숭이가 화면을 하나씩 짚으며 Wonce를 소개해 드려요. 설정 → 사용설명서에서 다시 볼 수 있어요.', tab: 'tab-settings', box: 'setGuide' },
+    { id: 'n-20261211-tour', date: '2026-12-11', icon: '💙', title: '뮤숭이와 둘러보기', body: '뮤숭이가 화면을 하나씩 짚으며 ₩once를 소개해 드려요. 설정 → 사용설명서에서 다시 볼 수 있어요.', tab: 'tab-settings', box: 'setGuide' },
     { id: 'n-20261208-theme', date: '2026-12-08', icon: '🎨', title: '포인트 색을 골라요', body: '설정 → 화면에서 기본 파랑이나 빨주노초파남보 파스텔 중 마음에 드는 색으로 앱을 꾸밀 수 있어요.', tab: 'tab-settings', box: 'themeSw' },
     { id: 'n-20261208-steps', date: '2026-12-08', icon: '🔔', title: '목표 알림 · 달성 축하포', body: '지출 목표 30·50·80%를 넘으면 경고, 목표 금액을 30·50·80% 모으면 축하 알림을 드려요. 100% 모으면 축하포가 터져요!', tab: 'tab-plan', box: 'stBox' },
     { id: 'n-20261208-target', date: '2026-12-08', icon: '🏁', title: '목표 금액, 언제 모을까?', body: '자금 계획에서 목표 금액을 정하면 이번 달처럼 남길 때 언제 닿는지 알려 드려요.', tab: 'tab-plan', box: 'stBox' },
@@ -2616,7 +2616,7 @@
     if (!data) return;
     const seen = notiSeen(), { mine, news } = notiItems();
     const item = x => `<div class="noti-item ${x.tone || ''}"><i aria-hidden="true">${x.icon}</i><div><b class="noti-t">${escapeHtml(x.title)}${seen.has(x.id) ? '' : '<span class="new">NEW</span>'}</b><p>${x.html || escapeHtml(x.body || '')}</p>${x.date ? `<small>${escapeHtml(dayLabel(x.date))}</small>` : ''}${x.tab ? `<button type="button" class="noti-go" data-tab="${x.tab}" data-box="${x.box || ''}">보러 가기</button>` : ''}</div></div>`;
-    $d('notiBody').innerHTML = `<p class="noti-sec">내 알림</p>${mine.length ? `<div class="noti-list">${mine.map(item).join('')}</div>` : '<p class="noti-empty">지금은 챙길 알림이 없어요 👍</p>'}<p class="noti-sec">Wonce 소식</p><div class="noti-list">${news.map(item).join('')}</div>`;
+    $d('notiBody').innerHTML = `<p class="noti-sec">내 알림</p>${mine.length ? `<div class="noti-list">${mine.map(item).join('')}</div>` : '<p class="noti-empty">지금은 챙길 알림이 없어요 👍</p>'}<p class="noti-sec">₩once 소식</p><div class="noti-list">${news.map(item).join('')}</div>`;
     const ids = [...mine, ...news].map(x => x.id); store.set(notiKey(), JSON.stringify([...new Set([...ids, ...seen])].slice(0, 80)));
     $d('notiSheet').showModal(); renderNotiDot();
   }
@@ -2701,7 +2701,7 @@
     const go = sel === 'tab-plan' ? 'plan' : sel === 'tab-calendar' ? (bnavPick === 'cal' || (cal && cal.getBoundingClientRect().top < innerHeight * 0.45) ? 'cal' : 'home') : 'more';
     bnav.querySelectorAll('[data-go]').forEach(b => b.dataset.go === go ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   }
-  // 맨 위 로고(Wonce)를 누르면 홈(월간 일정표 맨 위)으로 가요.
+  // 맨 위 로고(₩once)를 누르면 홈(월간 일정표 맨 위)으로 가요.
   { const brand = document.querySelector('.topbar .brand-home');
     const goHome = () => { if (!data || shell.hidden) return; document.querySelectorAll('dialog[open]').forEach(d => d.close()); bnavPick = null; openTab('tab-calendar', 'top'); setTimeout(syncBnav, 400); };
     if (brand) { brand.addEventListener('click', goHome); brand.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } }); } }
@@ -2934,7 +2934,7 @@
   function tourSteps(name) {
     const m = tourMobile();
     return [
-      { intro: true, html: `<b>${escapeHtml(name)}님 안녕하세요!</b><br>저는 뮤숭이에요.<br>Wonce를 소개해 드릴게요💙` },
+      { intro: true, html: `<b>${escapeHtml(name)}님 안녕하세요!</b><br>저는 뮤숭이에요.<br>₩once를 소개해 드릴게요💙` },
       { sel: '#todayCard', html: '<b>오늘 쓸 수 있는 돈</b>이에요. 월급날까지 하루에 얼마씩 써도 괜찮은지 알려 드려요. ‘이거 사도 될까?’로 사기 전에 미리 따져 볼 수도 있어요.' },
       { sel: '#capCard', html: '<b>이번 달 저축할 수 있는 돈</b>이에요. 이번 달 수입에서 쓴 돈과 남은 예정 지출(고정 지출 포함)을 빼고 얼마나 남길 수 있는지 보여 드려요.' },
       m ? { sel: '#bnAdd', img: 'mascot-receipt.webp', html: '<b>＋ 기록</b> 버튼이에요. 금액과 분류만 고르면 바로 기록돼요. <b>영수증을 찍어 올리면</b> 금액·날짜를 자동으로 채워 드려요.' }

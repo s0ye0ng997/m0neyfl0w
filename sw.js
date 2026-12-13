@@ -1,8 +1,8 @@
-// Wonce 서비스 워커: 앱처럼 설치되고, 인터넷이 잠깐 끊겨도 화면이 열리게 합니다.
+// ₩once 서비스 워커: 앱처럼 설치되고, 인터넷이 잠깐 끊겨도 화면이 열리게 합니다.
 // - 페이지(HTML)는 항상 최신을 먼저 받아오고, 실패할 때만 저장해 둔 화면을 씁니다.
 // - 글꼴·이미지 같은 파일은 저장해 둔 것을 바로 쓰고, 뒤에서 새로 받아 둡니다.
 // - Supabase·카카오 같은 다른 주소, 영수증 인식(ocr/) 파일은 건드리지 않습니다.
-const CACHE = 'm0neyfl0w-v21';
+const CACHE = 'm0neyfl0w-v22';
 const SHELL = ['/', '/frame-guard.js', '/privacy.html', '/terms.html', '/legal.css', '/supabase-2.118.0.js', '/site.webmanifest', '/favicon.svg', '/wonce-favicon-32.png', '/wonce-favicon-96.png', '/icon-192.png',
   '/Pretendard-Regular.subset.woff2', '/Pretendard-Medium.subset.woff2', '/Pretendard-SemiBold.subset.woff2',
   '/Pretendard-Bold.subset.woff2', '/Pretendard-ExtraBold.subset.woff2',
@@ -43,11 +43,11 @@ self.addEventListener('fetch', event => {
 });
 
 // ── 푸시 알림: 기록 리마인더·월급날·결제일 (설정 탭 ‘🔔 알림’에서 켜요, 서버: supabase/push.sql) ──
-// 문구에는 금액·분류가 없어요. 알림을 누르면 열려 있는 Wonce 창으로 가거나 새로 열어요.
+// 문구에는 금액·분류가 없어요. 알림을 누르면 열려 있는 ₩once 창으로 가거나 새로 열어요.
 self.addEventListener('push', event => {
   let msg = {};
   try { msg = event.data ? event.data.json() : {}; } catch { msg = { body: event.data ? event.data.text() : '' }; }
-  const title = String(msg.title || 'Wonce').slice(0, 80);
+  const title = String(msg.title || '₩once').slice(0, 80);
   event.waitUntil(self.registration.showNotification(title, {
     body: String(msg.body || '').slice(0, 200),
     tag: String(msg.tag || 'm0neyfl0w'),
