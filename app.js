@@ -2624,7 +2624,7 @@
     const busy = shell.hidden || !$d('guide').hidden || !$d('welcome').hidden || !$d('budgetPop').hidden || document.querySelector('dialog[open]') || document.querySelector('.tour-dim');
     if (busy) { if (tries < 240) lvTimer = setTimeout(() => checkLevelUp(tries + 1), 500); return; }
     data.lvSeen = L.lv; save();
-    showConfetti(`🎉 레벨 ${L.lv} 달성!`, `‘${LV_NAME[L.lv - 1]}’${(c => c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가')(LV_NAME[L.lv - 1].charCodeAt(LV_NAME[L.lv - 1].length - 1))} 됐어요 💙 뮤숭이를 눌러 확인해 보세요`, lvImg(L.lv));
+    showConfetti(`🎉 레벨 ${L.lv} 달성!`, `‘${LV_NAME[L.lv - 1]}’${(c => c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가')(LV_NAME[L.lv - 1].charCodeAt(LV_NAME[L.lv - 1].length - 1))} 됐어요 💙\n뮤숭이를 눌러 확인해 보세요`, lvImg(L.lv));
   }
   function openLevel() {
     if (!data) return;
