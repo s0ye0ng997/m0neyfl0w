@@ -1850,27 +1850,27 @@
     set(store.get(KEY) === '1');
     btn.onclick = () => { const open = !dash.classList.contains('side-open'); set(open); store.set(KEY, open ? '1' : '0'); };
   }
-  // 다음 달에 줄여 볼 항목: 이번 달 지출(할부 포함, 반복 고정 지출·대출·병원비 같은 줄이기 어려운 분류 제외)을
+  // 다음 달에 줄여 볼 항목: 이번 달 지출(할부·고정 지출 포함, 대출·병원비 같은 줄이기 어려운 분류 제외)을
   // 지난 3개월 평균과 비교해 많이 늘었거나 큰 분류를 최대 3개 골라요. 아낄 금액은 평균만큼(늘었을 때) 또는 20%예요.
   const HARD_CUT = /대출|병원|의료|약국|보험|세금|월세|관리비|학비|교육|경조사/;
   function renderCutTips(expenses, pm) {
     const box = $d('cutTips'); if (!box) return;
     if (pm.length !== 1) { box.hidden = true; return; }
-    const sE = startOf('expense'), instIds = new Set(data.recurring.filter(r => r.inst).map(r => r.id)), soft = it => (!it.rec || it.inst || instIds.has(it.rec)) && !it.sim && !HARD_CUT.test(it.category || '기타'); // 할부는 넣고, 매달 반복하는 고정 지출은 빼요
+    const sE = startOf('expense'), soft = it => !it.sim && !HARD_CUT.test(it.category || '기타'); // 할부·통신·구독 같은 고정 지출도 넣고, 줄이기 어려운 분류만 빼요
     const byCat = list => { const m = new Map(); list.forEach(it => { const n = it.category || '기타'; m.set(n, (m.get(n) || 0) + Number(it.amount)); }); return m; };
     const cur = byCat(expenses.filter(soft));
     const prev = [1, 2, 3].map(k => { const r = rangeOf(addMonths(pm[0], -k), sE); return itemsBetween(r.from, r.to).filter(it => it.kind === 'expense' && !it.noSum); }).filter(list => list.length);
     const avgOf = n => prev.length ? prev.reduce((t, list) => t + list.filter(soft).filter(it => (it.category || '기타') === n).reduce((a, it) => a + Number(it.amount), 0), 0) / prev.length : 0;
     const picks = [...cur.entries()].filter(([, v]) => v >= 10000).map(([n, v]) => { const avg = avgOf(n), up = avg > 0 && v > avg * 1.15 && v - avg >= 10000; const save = Math.floor((up ? v - avg : v * 0.2) / 1000) * 1000; return { n, v, avg, up, save, score: v + (up ? v - avg : 0) }; })
       .filter(x => x.save >= 1000).sort((a, b) => b.score - a.score).slice(0, 3);
-    const subs = expenses.filter(it => it.rec && !it.inst && /구독/.test(it.category || '')).reduce((a, it) => a + Number(it.amount), 0);
+    const subs = picks.some(x => /구독/.test(x.n)) ? 0 : expenses.filter(it => it.rec && !it.inst && /구독/.test(it.category || '')).reduce((a, it) => a + Number(it.amount), 0); // 구독이 순위에 없을 때만 따로 점검 안내
     if (!picks.length && !subs) { box.hidden = true; return; }
     const order = [...cur.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n), rankOf = n => order.indexOf(n) + 1;
     const am = v => `<span class="amt" tabindex="0" role="button">${escapeHtml(money(v))}</span>`, ICON = ['🥇', '🥈', '🥉'];
     const rows = picks.map((x, i) => `<div class="cut-row"><i aria-hidden="true">${ICON[i]}</i><span><b>${escapeHtml(x.n)}</b><small>${x.up ? `이번 달 ${am(x.v)} · 지난 ${prev.length}개월 평균보다 ${am(x.v - Math.round(x.avg))} 더 썼어요` : `이번 달 ${am(x.v)} · 줄이기 쉬운 지출 중 ${rankOf(x.n) === 1 ? '가장' : rankOf(x.n) + '번째로'} 커요`}</small></span><span class="cut-save">${x.up ? '평균만큼 쓰면' : '20% 줄이면'}<br>−${am(x.save)}</span></div>`).join('');
     const total = picks.reduce((a, x) => a + x.save, 0);
     box.innerHTML = `<h3>💡 다음 달에 줄여 볼 만한 항목</h3><div class="cut-list">${rows}${subs ? `<div class="cut-row"><i aria-hidden="true">↻</i><span><b>구독</b><small>매달 나가는 구독료 ${am(subs)} · 잘 안 쓰는 구독이 있는지 확인해 보세요</small></span><span class="cut-save"></span></div>` : ''}</div>
-      ${total ? `<p class="cut-sum">모두 실천하면 다음 달 약 ${am(total)} 아낄 수 있어요</p>` : ''}<p class="cut-note">대출·병원비·보험·월세 같은 줄이기 어려운 분류와 매달 반복하는 고정 지출은 빼고, 할부는 넣어서 골랐어요.</p>`;
+      ${total ? `<p class="cut-sum">모두 실천하면 다음 달 약 ${am(total)} 아낄 수 있어요</p>` : ''}<p class="cut-note">대출·병원비·보험·월세 같은 줄이기 어려운 분류만 빼고, 할부·통신·구독 같은 고정 지출도 넣어서 골랐어요.</p>`;
     box.hidden = false;
   }
   function renderDonut(expenses, pm) {
