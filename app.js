@@ -33,6 +33,8 @@
     if (!result.loanCategoryAdded) { if (!result.categories.includes('대출이자')) result.categories.push('대출이자'); result.loanCategoryAdded = true; }
     if (!result.loanRepayAdded) { const i = result.categories.indexOf('대출이자'); if (!result.categories.includes('대출상환')) result.categories.splice(i >= 0 ? i + 1 : result.categories.length, 0, '대출상환'); result.loanRepayAdded = true; }
     if (!result.loan || typeof result.loan !== 'object') result.loan = {};
+    // 대출이자·대출상환은 기본으로 지출 합계에서 빼요. 직접 끈 사람(false)만 그대로 포함.
+    if (typeof result.loan.exclude !== 'boolean') result.loan.exclude = true;
     if (!result.savings || typeof result.savings !== 'object') result.savings = { auto: false, amount: null, day: 25, start: null, exclude: false };
     if (!Array.isArray(result.recurring)) result.recurring = [];
     if (!result.manualSpend || typeof result.manualSpend !== 'object') result.manualSpend = {};
