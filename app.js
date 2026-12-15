@@ -670,7 +670,7 @@
     document.getElementById('categories').innerHTML = categories.map(name => {
       return `<div class="category" data-cat="${escapeHtml(name)}"><span class="name"><button type="button" class="cat-handle" aria-label="${escapeHtml(name)} 순서 바꾸기 (위·아래 화살표)" title="끌어서 순서 바꾸기"><i></i><i></i><i></i></button><i class="swatch" aria-hidden="true"></i><span class="cat-nm">${escapeHtml(name)}</span></span>${isLoanCat(name) ? `<button type="button" class="cat-del cat-lock" data-cat="${escapeHtml(name)}" data-lock="1" aria-label="${escapeHtml(name)} 삭제 (대출 계산에 쓰는 분류)" title="대출 계산에 쓰는 분류라 지울 수 없어요">🔒</button>` : `<button type="button" class="cat-del" data-cat="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 분류 삭제" title="분류 삭제">×</button>`}</div>`;
     }).join('');
-    safe('donut', () => renderDonut(expenses, pm)); safe('cuttips', () => renderCutTips(expenses, pm));
+    safe('donut', () => renderDonut(data.loan.exclude ? expenses.filter(it => !isLoanCat(it.category)) : expenses, pm)); safe('cuttips', () => renderCutTips(expenses, pm));
     safe('dash', () => { renderDash(); applyDashBg(); }); safe('today', renderToday); safe('cap', renderCap);
     // 월별 총 사용금액: 월간 일정표의 지출을 달마다 자동으로 더해요(대출이자는 '제외하기'를 켰을 때만 빼요).
     const cardByMonth = pm.map(monthSpend);
@@ -1739,7 +1739,7 @@
   // 소비분류 도넛: 이번 달 지출을 큰 순서로 5개 + 그 외로 묶어 보여 줍니다.
   const DONUT_COLORS = ['#7fa9ee', '#f5a98a', '#c9a8ef', '#7fcfb6', '#f1c86e'], DONUT_OTHER = '#a3adbd';
   const donutSvg = document.getElementById('donutSvg'), donutLegend = document.getElementById('donutLegend'), donutTip = document.getElementById('donutTip'), donutWrap = document.getElementById('donutWrap');
-  let donutParts = [], donutSum = 0;
+  let donutParts = [], donutSum = 0, donutSorted = [], donutOtherOpen = false;
   // 한눈에 보기: 개인 배경 + 오늘/최근 7일/다가오는 지출 + 최근 7일 막대 + 최근 30일 분류 도넛 (실제 오늘 기준)
   let dashSel = 0;
   const dayKeyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -1933,6 +1933,7 @@
     donutSum = sorted.reduce((t, [, v]) => t + v, 0);
     // 좁은 화면(380px 이하)에서는 도넛 가운데에 짧은 금액(예: 180만원)을 보여 줘요.
     document.getElementById('donutTotal').innerHTML = `<span class="dn-full">${money(donutSum)}</span><span class="dn-short">${donutSum >= 10000 ? shortMoney(donutSum) + '원' : money(donutSum)}</span>`;
+    donutSorted = sorted;
     donutParts = sorted.slice(0, 5).map(([name, value], i) => ({ name, value, color: DONUT_COLORS[i] }));
     if (sorted.length > 5) donutParts.push({ name: '그 외', value: sorted.slice(5).reduce((t, [, v]) => t + v, 0), color: DONUT_OTHER, note: sorted.slice(5).map(([n]) => n).join('·') });
     hideDonutTip();
@@ -1950,11 +1951,27 @@
       const large = a1 - a0 > Math.PI ? 1 : 0;
       return `<path data-i="${i}" fill="${part.color}" d="M${pt(R, a0)}A${R} ${R} 0 ${large} 1 ${pt(R, a1)}L${pt(r, a1)}A${r} ${r} 0 ${large} 0 ${pt(r, a0)}Z"/>`;
     }).join('');
-    donutLegend.innerHTML = donutParts.map((part, i) => `<div class="dn-row" data-i="${i}"><i class="dn-sw" style="background:${part.color}" aria-hidden="true"></i><span class="dn-name" title="${escapeHtml(part.note || part.name)}">${escapeHtml(part.name)}${part.note ? ` <small>(${escapeHtml(part.note)})</small>` : ''}</span><span class="dn-amt amt-in">${escapeHtml(money(part.value))}</span><span class="dn-pct">${Math.round(part.value / donutSum * 100)}%</span></div>`).join('');
+    renderDonutLegend();
+  }
+  // 범례: 상위 5개 + ‘그 외’. ‘그 외’를 누르면 6~10위를 바로 아래에 펼치고, 그보다 아래는 ‘나머지’ 한 줄로 묶어요.
+  function renderDonutLegend() {
+    const pct = v => `${Math.round(v / donutSum * 100)}%`, oi = donutParts.findIndex(p => p.note);
+    const row = (part, i) => {
+      const other = !!part.note;
+      return `<div class="dn-row${other ? ' dn-other' : ''}" data-i="${i}"${other ? ` role="button" tabindex="0" aria-expanded="${donutOtherOpen}"` : ''}><i class="dn-sw" style="background:${part.color}" aria-hidden="true"></i><span class="dn-name" title="${escapeHtml(part.note || part.name)}">${escapeHtml(part.name)}${other ? '<span class="dn-chev" aria-hidden="true">⌄</span>' : ''}</span><span class="dn-amt amt-in">${escapeHtml(money(part.value))}</span><span class="dn-pct">${pct(part.value)}</span></div>`;
+    };
+    let html = donutParts.map(row).join('');
+    if (oi >= 0 && donutOtherOpen) {
+      const subs = donutSorted.slice(5, 10).map(([name, value], k) => `<div class="dn-row dn-sub" data-i="${oi}" data-sub="${escapeHtml(name)}"><i class="dn-rank" aria-hidden="true">${k + 6}</i><span class="dn-name">${escapeHtml(name)}</span><span class="dn-amt amt-in">${escapeHtml(money(value))}</span><span class="dn-pct">${pct(value)}</span></div>`);
+      const rest = donutSorted.slice(10);
+      if (rest.length) subs.push(`<div class="dn-row dn-sub" data-i="${oi}" data-rest="1"><i class="dn-rank" aria-hidden="true">…</i><span class="dn-name">나머지 ${rest.length}개</span><span class="dn-amt amt-in">${escapeHtml(money(rest.reduce((t, [, v]) => t + v, 0)))}</span><span class="dn-pct">${pct(rest.reduce((t, [, v]) => t + v, 0))}</span></div>`);
+      html = html.replace(/(<div class="dn-row dn-other"[\s\S]*?<\/div>)/, `$1<div class="dn-subs">${subs.join('')}</div>`);
+    }
+    donutLegend.innerHTML = html;
   }
   function setDonutActive(i) {
     donutSvg.querySelectorAll('[data-i]').forEach(el => el.classList.toggle('dim', i !== null && el.dataset.i !== String(i)));
-    donutLegend.querySelectorAll('.dn-row').forEach(el => el.classList.toggle('on', el.dataset.i === String(i)));
+    donutLegend.querySelectorAll('.dn-row:not(.dn-sub)').forEach(el => el.classList.toggle('on', el.dataset.i === String(i)));
   }
   function showDonutTip(i, x, y) {
     const part = donutParts[i]; if (!part) return;
@@ -1976,6 +1993,7 @@
   document.addEventListener('pointerdown', event => { if (!donutWrap.contains(event.target)) hideDonutTip(); });
   donutLegend.addEventListener('pointerover', event => { const row = event.target.closest('.dn-row'); setDonutActive(row ? Number(row.dataset.i) : null); });
   donutLegend.addEventListener('pointerleave', () => setDonutActive(null));
+  donutLegend.addEventListener('keydown', event => { const row = event.target.closest('.dn-other'); if (row && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); row.click(); } });
   // 소비분류 순서: 왼쪽 삼단 바를 끌어 옮기거나, 바를 고른 뒤 위·아래 화살표로 옮겨요. 내역 입력 창의 분류 순서도 같이 바뀌어요.
   const catListEl = document.getElementById('categories');
   let catDrag = null;
@@ -2065,8 +2083,11 @@
   function openCategory(label, names) { openCat = { label, names }; renderCat(); catDialog.showModal(); }
   donutLegend.addEventListener('click', event => {
     const row = event.target.closest('.dn-row'); if (!row || event.target.closest('.amt')) return;
+    if (row.dataset.sub) { openCategory(row.dataset.sub, [row.dataset.sub]); return; }
+    if (row.dataset.rest) { const names = donutSorted.slice(10).map(([n]) => n); openCategory(`나머지 (${names.join('·')})`, names); return; }
     const part = donutParts[Number(row.dataset.i)]; if (!part) return;
-    openCategory(part.note ? `그 외 (${part.note})` : part.name, part.note ? part.note.split('·') : [part.name]);
+    if (part.note) { donutOtherOpen = !donutOtherOpen; renderDonutLegend(); return; }
+    openCategory(part.name, [part.name]);
   });
   document.getElementById('catList').addEventListener('click', event => {
     const row = event.target.closest('[data-id]'); if (!row) return;
