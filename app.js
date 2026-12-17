@@ -1638,14 +1638,14 @@
     store.set(pushKey, JSON.stringify({ ...pushCfg(), sig }));
   }
   // ── 🐾 배순이 알리미로 결제 예정일 보내기 ──
-  // 이 기기에서 연결 코드를 넣은 사람만 동작해요. 금액은 보내지 않고 날짜와 이름(메모·분류)만 보내요.
+  // 이 기기에서 연결 코드를 넣은 사람만 동작해요. 내일 이후 내역의 날짜와 이름(메모·분류)만 보내고 금액은 보내지 않아요.
   // 설정 카드는 로고를 5번 누르거나 주소 끝에 #baesoon 을 붙여 한 번 연 기기, 이미 연결한 기기에서만 보여요.
   const BS_URL = 'https://alimi.baesoon.workers.dev/api/bills', bsKey = 'baesoon-link';
   const bsCfg = () => { try { const c = JSON.parse(store.get(bsKey) || 'null'); return c && /^bs-[\w-]{20,}$/.test(c.code) ? c : null; } catch { return null; } };
   function bsItems() {
     const t = todayKey();
     return itemsBetween(t, addDays(t, 60))
-      .filter(it => (it.kind === 'expense' || it.kind === 'saving') && !String(it.id || '').startsWith('sim-'))
+      .filter(it => (it.kind === 'expense' || it.kind === 'saving') && it.date > t && !String(it.id || '').startsWith('sim-')) // 내일 이후만(결제일 알림과 같은 기준)
       .map(it => ({ date: it.date, title: String(entryLabel(it) || '결제').slice(0, 60) }))
       .slice(0, 200);
   }
