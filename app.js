@@ -1574,7 +1574,7 @@
     $d('setLoanEx').checked = !!data.loan.exclude; $d('setSavingEx').checked = !!data.savings.exclude;
     if (document.activeElement !== $d('setTitle')) $d('setTitle').value = data.title || '';
     $d('setTitle').placeholder = DEFAULT_TITLE;
-    renderPush();
+    renderPush(); renderBs();
   }
   $d('setRanges').addEventListener('change', e => {
     const row = e.target.closest('.set-range'); if (!row || !data) return;
@@ -1637,9 +1637,58 @@
     }
     store.set(pushKey, JSON.stringify({ ...pushCfg(), sig }));
   }
+  // ── 🐾 배순이 알리미로 결제 예정일 보내기 ──
+  // 이 기기에서 연결 코드를 넣은 사람만 동작해요. 금액은 보내지 않고 날짜와 이름(메모·분류)만 보내요.
+  // 설정 카드는 주소 끝에 #baesoon 을 붙여 한 번 열었거나 이미 연결한 기기에서만 보여요.
+  const BS_URL = 'https://alimi.baesoon.workers.dev/api/bills', bsKey = 'baesoon-link';
+  const bsCfg = () => { try { const c = JSON.parse(store.get(bsKey) || 'null'); return c && /^bs-[\w-]{20,}$/.test(c.code) ? c : null; } catch { return null; } };
+  function bsItems() {
+    const t = todayKey();
+    return itemsBetween(t, addDays(t, 60))
+      .filter(it => (it.kind === 'expense' || it.kind === 'saving') && !String(it.id || '').startsWith('sim-'))
+      .map(it => ({ date: it.date, title: String(entryLabel(it) || '결제').slice(0, 60) }))
+      .slice(0, 200);
+  }
+  async function bsSync(force) {
+    const cfg = bsCfg(); if (!cfg || !data) return;
+    const items = bsItems(), sig = todayKey() + JSON.stringify(items);
+    if (!force && cfg.sig === sig) return;
+    const r = await withTimeout(fetch(BS_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.code }, body: JSON.stringify({ items }) }), 12000, null);
+    if (!r) throw new Error('인터넷 연결을 확인해 주세요.');
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || '보내지 못했어요.');
+    store.set(bsKey, JSON.stringify({ ...cfg, sig, at: Date.now(), count: d.count }));
+  }
+  let bsTimer = null;
+  function scheduleBsSync() { try { if (!bsCfg()) return; clearTimeout(bsTimer); bsTimer = setTimeout(() => bsSync().catch(() => {}), 3500); } catch {} }
+  function renderBs() {
+    try { if (location.hash === '#baesoon') store.set('baesoon-show', '1'); } catch {}
+    const cfg = bsCfg();
+    $d('bsCard').hidden = !cfg && store.get('baesoon-show') !== '1';
+    $d('bsOff').hidden = !cfg;
+    $d('bsGo').textContent = cfg ? '다시 보내기' : '연결';
+    $d('bsCode').closest('.loan-input').hidden = !!cfg;
+    $d('bsHint').textContent = cfg ? (cfg.at ? `연결됨 · 결제 예정 ${cfg.count ?? 0}건을 ${new Date(cfg.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}에 보냈어요.` : '연결됨') : '배순이 알리미 설정에서 만든 연결 코드를 넣어 주세요.';
+  }
+  const bsMsg = t => { $d('bsMsg').textContent = t || ''; $d('bsMsg').hidden = !t; };
+  $d('bsForm').addEventListener('submit', async e => {
+    e.preventDefault(); bsMsg('');
+    if (!data) { bsMsg('먼저 가계부 잠금을 풀어 주세요.'); return; }
+    const code = bsCfg()?.code || $d('bsCode').value.trim();
+    if (!/^bs-[\w-]{20,}$/.test(code)) { bsMsg('연결 코드 모양이 아니에요. 배순이 알리미에서 복사한 코드를 그대로 붙여 넣어 주세요.'); return; }
+    const prev = store.get(bsKey);
+    store.set(bsKey, JSON.stringify({ ...(bsCfg() || {}), code }));
+    try { await bsSync(true); $d('bsCode').value = ''; flashSaved('bsSaved'); }
+    catch (err) { if (prev) store.set(bsKey, prev); else store.del(bsKey); bsMsg(err.message); }
+    renderBs();
+  });
+  $d('bsOff').addEventListener('click', () => { store.del(bsKey); bsMsg(''); renderBs(); });
+  window.addEventListener('hashchange', renderBs);
+  renderBs();
+
   let pushTimer = null;
   // render()가 부르므로 함수 선언으로 둬요(스크립트가 다 읽히기 전에 불려도 안전하게)
-  function schedulePushSync() { try { if (!pushCfg()) return; clearTimeout(pushTimer); pushTimer = setTimeout(() => pushSync().catch(() => {}), 3000); } catch {} }
+  function schedulePushSync() { try { scheduleBsSync(); } catch {} try { if (!pushCfg()) return; clearTimeout(pushTimer); pushTimer = setTimeout(() => pushSync().catch(() => {}), 3000); } catch {} }
   const pushMsg = text => { const m = $d('pushMsg'); m.textContent = text || ''; m.hidden = !text; };
   function renderPush() {
     const cfg = pushCfg(), on = !!cfg && pushSupported() && Notification.permission === 'granted';
