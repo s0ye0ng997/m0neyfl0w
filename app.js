@@ -1639,7 +1639,7 @@
   }
   // ── 🐾 배순이 알리미로 결제 예정일 보내기 ──
   // 이 기기에서 연결 코드를 넣은 사람만 동작해요. 금액은 보내지 않고 날짜와 이름(메모·분류)만 보내요.
-  // 설정 카드는 주소 끝에 #baesoon 을 붙여 한 번 열었거나 이미 연결한 기기에서만 보여요.
+  // 설정 카드는 로고를 5번 누르거나 주소 끝에 #baesoon 을 붙여 한 번 연 기기, 이미 연결한 기기에서만 보여요.
   const BS_URL = 'https://alimi.baesoon.workers.dev/api/bills', bsKey = 'baesoon-link';
   const bsCfg = () => { try { const c = JSON.parse(store.get(bsKey) || 'null'); return c && /^bs-[\w-]{20,}$/.test(c.code) ? c : null; } catch { return null; } };
   function bsItems() {
@@ -2787,6 +2787,15 @@
   { const brand = document.querySelector('.topbar .brand-home');
     const goHome = () => { if (!data || shell.hidden) return; document.querySelectorAll('dialog[open]').forEach(d => d.close()); bnavPick = null; openTab('tab-calendar', 'top'); setTimeout(syncBnav, 400); };
     if (brand) { brand.addEventListener('click', goHome); brand.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } }); } }
+  // 숨은 스위치: 맨 위 ₩once 로고를 3초 안에 5번 누르면 ‘배순이 알리미 연결’ 카드를 켜요(홈 화면 앱엔 주소창이 없어서)
+  { const brand = document.querySelector('.topbar .brand-home'); let taps = [];
+    if (brand) brand.addEventListener('click', () => {
+      const now = Date.now(); taps = taps.filter(t => now - t < 3000).concat(now);
+      if (taps.length < 5 || !data) return;
+      taps = []; store.set('baesoon-show', '1'); renderBs();
+      document.getElementById('tab-settings').click();
+      setTimeout(() => { $d('bsCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('배순이 알리미 연결을 켰어요'); }, 450);
+    }); }
   bnav.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !data) return;
     if (b.id === 'bnAdd') { openQuick(todayKey()); return; }
